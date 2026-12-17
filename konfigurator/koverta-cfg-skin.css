@@ -2352,3 +2352,74 @@ html.kvx .kv-tabrow { margin-bottom: 0; }
      Konfigurátor tu aj tak vypĺňa celé okno, tlačidlo netreba. */
   html.kvx #SoltecPremium .kvx-tools__full { display: none !important; }
 }
+
+/* Hlavička panela (logo + názov) a kroky zaberali na PC ~140 px a
+   tlačili voľby pod okraj (pokyn majiteľa 17. 12. 2026). Prístrešok sa
+   volí v 1. kroku a je v súhrne, preto hlavička odchádza a kroky sú
+   v tenkom riadku. */
+html.kvx #SoltecPremium .kvx-head { display: none !important; }
+html.kvx #SoltecPremium .kvx-steps { margin: 10px 24px 0; padding-bottom: 8px; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail { padding-top: 3px !important; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button { gap: 3px; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button i { width: 22px; height: 22px; font-size: 11px; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button i .kvx-fajka { width: 11px; height: 11px; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button span:not(.kvx-n) { font-size: 11px; line-height: 13px; }
+html.kvx #SoltecPremium .kvx-steps__track,
+html.kvx #SoltecPremium .kvx-steps__prog { top: 13px; }
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .kvx-steps { margin: 8px 16px 0; padding-bottom: 6px; }
+  html.kvx #SoltecPremium .kvx-steps .sp-rail button span:not(.kvx-n) { font-size: 10px; line-height: 12px; }
+}
+/* Ťuknutie na mobile nesmie ukázať šedý/modrý rámik okolo prvku. */
+html.kvx, html.kvx * { -webkit-tap-highlight-color: transparent; }
+
+/* Posuvník s malým počtom bodov (hĺbka Koverty): čiara + body s popisom.
+   Stred bežca je 22 px od vrchu pravítka (margin-top 7 px + polovica 30 px). */
+html.kvx #SoltecPremium .kvx-rl--body { height: 58px; }
+html.kvx #SoltecPremium .kvx-rl--body .kvx-rl__ticks::before,
+html.kvx #SoltecPremium .kvx-rl--body .kvx-rl__ticks::after { content: ""; position: absolute; left: 0; top: 21px; height: 2px; border-radius: 2px; }
+html.kvx #SoltecPremium .kvx-rl--body .kvx-rl__ticks::before { right: 0; background: rgba(18,23,26,.15); }
+html.kvx #SoltecPremium .kvx-rl--body .kvx-rl__ticks::after { width: calc(var(--kvx-p, 0) * 100%); background: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-rl--body .kvx-tk,
+html.kvx #SoltecPremium .kvx-rl--body .kvx-tk--big,
+html.kvx #SoltecPremium .kvx-rl--body .kvx-tk.is-at { bottom: auto; top: 17px; z-index: 1; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px rgba(18,23,26,.3); }
+html.kvx #SoltecPremium .kvx-rl--body .kvx-tk.is-on { background: var(--kvx-ink); box-shadow: none; }
+html.kvx #SoltecPremium .kvx-rl--body .kvx-tk::after { content: attr(data-m); position: absolute; top: 24px; left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 14px; font-weight: 600; white-space: nowrap; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-rl--body .kvx-tk.is-at::after { color: var(--kvx-ink); font-weight: 700; }
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .kvx-rozmer .kvx-rl--body { height: 56px; }
+}
+/* Pod krokmi boli dve čiary nad sebou (spodok krokov + vrch sekcie). */
+html.kvx #SoltecPremium .kvx-steps { border-bottom: 0; }
+
+/* „Ďalšie voľby nižšie“: pláva nad spodkom zoznamu volieb, kým je pod
+   okrajom ďalší obsah (kv-ui.js). Záporný okraj ho vytiahne nad posúvaný
+   zoznam bez toho, aby zaberal miesto. */
+html.kvx #SoltecPremium .kvx-viac {
+  position: relative; z-index: 6; flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; margin: -44px 0 12px; padding: 0 12px 0 14px; border: 0; border-radius: 999px;
+  background: var(--kvx-ink); color: #fff; font: inherit; font-size: 12.5px; font-weight: 600; letter-spacing: -0.005em;
+  box-shadow: 0 6px 18px rgba(18,23,26,.22); cursor: pointer; animation: kvxViac .25s ease both;
+}
+html.kvx #SoltecPremium .kvx-viac[hidden] { display: none; }
+html.kvx #SoltecPremium .kvx-viac svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; animation: kvxViacS 1.6s ease-in-out infinite; }
+html.kvx #SoltecPremium .kvx-viac:hover { background: #000; }
+html.kvx #SoltecPremium .kvx-viac:focus-visible { outline: 2px solid var(--kvx-yellow); outline-offset: 2px; }
+@keyframes kvxViac { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes kvxViacS { 0%, 100% { transform: none; } 50% { transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  html.kvx #SoltecPremium .kvx-viac, html.kvx #SoltecPremium .kvx-viac svg { animation: none; }
+}
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .kvx-viac { height: 30px; margin-top: -40px; margin-bottom: 10px; font-size: 12px; }
+}
+
+/* Kombinácie ISO panela (vrch/spodok) v dvoch stĺpcoch: deväť riadkov pod
+   sebou bol najdlhší scroll celého konfigurátora (pokyn majiteľa,
+   17. 12. 2026). Vzorka hore, popis „9002 · spodok 9006“ pod ňou. */
+html.kvx #SoltecPremium [data-sp-roof-colors] { grid-template-columns: 1fr 1fr; gap: 6px; }
+html.kvx #SoltecPremium [data-sp-roof-colors] .sp-roofchip { grid-template-columns: 1fr; gap: 6px; min-height: 0; padding: 6px 6px 8px; border-radius: 10px; }
+html.kvx #SoltecPremium [data-sp-roof-colors] .sp-roofchip__sample { height: 26px; border-radius: 6px; }
+html.kvx #SoltecPremium [data-sp-roof-colors] .sp-roofchip strong { font-size: 13px; line-height: 16px; }
+html.kvx #SoltecPremium [data-sp-roof-colors] .sp-roofchip small { margin-top: 0; font-size: 11.5px; line-height: 14px; }
+html.kvx #SoltecPremium [data-sp-roof-colors-wrap] .sp-roof-finish__legend { display: none; }

@@ -15118,3 +15118,10 @@ body.ma-kh-modal { overflow: hidden; }
   .k .kh-vcene__body { gap: 4px; }
   .k .kh-vcene__body li { font-size: 12.5px; line-height: 1.4; }
 }
+
+/* Ťuknutie na mobile neukazuje šedý/modrý rámik okolo odkazov a tlačidiel
+   (pokyn majiteľa 17. 12. 2026). Klávesnicový :focus-visible ostáva. */
+html, html * { -webkit-tap-highlight-color: transparent; }
+/* Štítok „3D“ na karte je v mobile malý (38 × 26 px); ťukacia plocha je
+   neviditeľne väčšia, aby prst netrafil kartu pod ním. */
+.k .kh-karta__3d::before { content:""; position:absolute; inset:-9px -6px; }

@@ -6877,6 +6877,11 @@ function kvAdresa(kluc, zaloha) {
              model na zodpovedajúci z druhej rady (F170 ↔ G170). */
           const parF = volitelna ? parKrytiny(false) : state.model;
           const parG = volitelna ? state.model : parKrytiny(true);
+          /* Jediná možnosť (autoprístrešok má len ISO panel) nie je voľba:
+             sekcia s jedným zamknutým tlačidlom len odsúvala ďalšie voľby pod
+             okraj. ISO panel pomenúva hneď nasledujúca sekcia „Strešný ISO
+             panel“ (pokyn majiteľa, 17. 12. 2026). */
+          if (!parG) { wrap.hidden = true; host.textContent = ''; return; }
           const chosen = roofSkin();
           const value = wrap.querySelector('[data-sp-roof-skin-val]');
           if (value) value.textContent = chosen ? chosen.label : ROOF_FIXED.label;

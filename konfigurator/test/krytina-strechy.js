@@ -112,20 +112,22 @@ const adresaStranky = (name) => (/[?&]page=[a-z]+/.test(BASE) ? BASE.replace(/([
     chyba(f === m, `canopy/${m}: ISO panel nevrátil model ${m} (je ${f})`);
   }
 
-  /* Autoprístrešok inú krytinu nemá: ISO panel je napísaný, ale nie je to
-     voľba — bez toho zoznam krytín vyzeral tak, že ISO panel neexistuje. */
+  /* Autoprístrešok inú krytinu nemá. Sekcia s jedným zamknutým tlačidlom
+     len odsúvala ďalšie voľby pod okraj, preto sa nezobrazuje; ISO panel
+     pomenúva nasledujúca sekcia „Strešný ISO panel“ (pokyn majiteľa,
+     17. 12. 2026). */
   for (const [stranka, modely] of [['carport', ['F170', 'SL170']]]) {
     await page.goto(adresaStranky(stranka), { waitUntil: 'load', timeout: 60000 });
     await page.waitForTimeout(2000);
     for (const m of modely) {
       await model(m);
       const s = await stav();
-      chyba(s.viditeľné, `${stranka}/${m}: krytina strechy sa vôbec nezobrazuje`);
-      chyba(s.volieb === 1, `${stranka}/${m}: ISO panel sa ponúka ako voľba (${s.volieb} tlačidiel)`);
-      chyba(/ISO panel/i.test(s.hodnota || ''), `${stranka}/${m}: krytina nie je pomenovaná ako ISO panel`);
-      const zamknuté = await page.evaluate(() =>
-        [...document.querySelectorAll('[data-sp-roof-skin-wrap] .sp-roofchip')].every(b => b.disabled));
-      chyba(zamknuté, `${stranka}/${m}: ISO panel sa dá preklikať, hoci voľba to nie je`);
+      chyba(!s.viditeľné, `${stranka}/${m}: zbytočná sekcia krytiny s jedinou možnosťou je viditeľná`);
+      const isoNazov = await page.evaluate(() => {
+        const w = document.querySelector('[data-sp-roof-colors-wrap]');
+        return Boolean(w && !w.hidden && /Strešný ISO panel/.test(w.textContent));
+      });
+      chyba(isoNazov, `${stranka}/${m}: ISO panel nie je nikde pomenovaný`);
     }
   }
 
@@ -152,5 +154,5 @@ const adresaStranky = (name) => (/[?&]page=[a-z]+/.test(BASE) ? BASE.replace(/([
     console.error(zle.join('\n'));
     throw new Error(`Krytina strechy: ${zle.length} nezrovnalostí`);
   }
-  console.log('Roof covering PASS: G ponúka sklo aj zelenú strechu, cena sa nemení, dopyt to hovorí, terasa ponúka všetky tri krytiny, autoprístrešok má ISO panel napevno a boky nenesú strešný plášť.');
+  console.log('Roof covering PASS: G ponúka sklo aj zelenú strechu, cena sa nemení, dopyt to hovorí, terasa ponúka všetky tri krytiny, autoprístrešok má ISO panel napevno bez zbytočnej voľby a boky nenesú strešný plášť.');
 })().catch((error) => { console.error(error.message || error); process.exit(1); });
