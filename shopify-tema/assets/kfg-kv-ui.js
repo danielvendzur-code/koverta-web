@@ -281,6 +281,33 @@
       vykresli();
       if (d.step >= 2) scenaPrvyKrat();
     });
+
+    /* Náznak, že pod okrajom panela sú ďalšie voľby (pokyn majiteľa,
+       17. 12. 2026): bez neho zákazník nevedel, že má scrollovať. Tlačidlo
+       sa ukáže, len keď je pod okrajom viac než 24 px obsahu, a posunie
+       panel o kus nižšie. */
+    var scrollBox = panel.querySelector('.sp-steps');
+    if (scrollBox) {
+      var viac = el('button', { type: 'button', class: 'kvx-viac', 'aria-label': 'Ďalšie voľby nižšie', hidden: '' },
+        '<span>Ďalšie voľby nižšie</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+      scrollBox.parentNode.insertBefore(viac, scrollBox.nextSibling);
+      var viacRaf = 0;
+      var viacStav = function () {
+        viacRaf = 0;
+        var zvysok = scrollBox.scrollHeight - scrollBox.clientHeight - scrollBox.scrollTop;
+        var ukaz = scrollBox.clientHeight > 0 && zvysok > 24;
+        if (viac.hidden === ukaz) viac.hidden = !ukaz;
+      };
+      var viacPlan = function () { if (!viacRaf) viacRaf = requestAnimationFrame(viacStav); };
+      scrollBox.addEventListener('scroll', viacPlan, { passive: true });
+      window.addEventListener('resize', viacPlan, { passive: true });
+      new MutationObserver(viacPlan).observe(scrollBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+      if (window.ResizeObserver) new ResizeObserver(viacPlan).observe(scrollBox);
+      viac.addEventListener('click', function () {
+        scrollBox.scrollBy({ top: Math.round(scrollBox.clientHeight * 0.7), behavior: REDUCED.matches ? 'auto' : 'smooth' });
+      });
+      viacPlan();
+    }
     /* Zachytenie pred konfigurátorom: Ďalej na úvode, Späť v prvom kroku
        a klik na krok v ukazovateli. */
     navrow.addEventListener('click', function (e) {
@@ -668,9 +695,15 @@
         var body = zoznam().filter(function (x) { return x >= lo && x <= hi; });
         /* Čiarky sú presne body, na ktoré posuvník skáče (cenník). */
         var hlavne = [lo, hi];
+        /* Málo bodov (hĺbka Koverty 5,2 / 5,6 / 6,0 m): samé čiarky bez
+           osi pôsobili chaoticky (pokyn majiteľa, 17. 12. 2026). Vtedy je to
+           čiara s bodmi a pod každým bodom jeho rozmer. */
+        var malo = body.length > 1 && body.length <= 5;
+        rl.classList.toggle('kvx-rl--body', malo);
         body.forEach(function (x) {
           var t = el('span', { class: 'kvx-tk' + (hlavne.indexOf(x) > -1 ? ' kvx-tk--big' : '') + (x <= v ? ' is-on' : '') + (Math.abs(x - v) < 1 ? ' is-at' : '') });
           t.style.setProperty('--p', ((x - lo) / (hi - lo)).toFixed(4));
+          if (malo) t.setAttribute('data-m', (x / 1000).toFixed(1).replace('.', ',') + ' m');
           ticks.appendChild(t);
         });
         var p = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));

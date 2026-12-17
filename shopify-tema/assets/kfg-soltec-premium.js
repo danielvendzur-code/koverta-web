@@ -1971,7 +1971,10 @@ function kvAdresa(kluc, zaloha) {
         let manualZoom = 1;
         const zoomPan = { x:0, y:0 };
         let cameraRun = 0;
-        const stopCamera = () => { if (cameraRun) cancelAnimationFrame(cameraRun); cameraRun = 0; };
+        /* Zruší aj dobiehanie otáčania (orbitKrok nižšie), aby tlačidlo
+           pohľadu či šípky neťahal späť nedobehnutý ťah. */
+        let orbitZrus = () => {};
+        const stopCamera = () => { if (cameraRun) cancelAnimationFrame(cameraRun); cameraRun = 0; orbitZrus(); };
         const animateCamera = (az, el) => {
           stopCamera();
           const a0 = view.az, e0 = view.el;
@@ -6877,6 +6880,11 @@ function kvAdresa(kluc, zaloha) {
              model na zodpovedajúci z druhej rady (F170 ↔ G170). */
           const parF = volitelna ? parKrytiny(false) : state.model;
           const parG = volitelna ? state.model : parKrytiny(true);
+          /* Jediná možnosť (autoprístrešok má len ISO panel) nie je voľba:
+             sekcia s jedným zamknutým tlačidlom len odsúvala ďalšie voľby pod
+             okraj. ISO panel pomenúva hneď nasledujúca sekcia „Strešný ISO
+             panel“ (pokyn majiteľa, 17. 12. 2026). */
+          if (!parG) { wrap.hidden = true; host.textContent = ''; return; }
           const chosen = roofSkin();
           const value = wrap.querySelector('[data-sp-roof-skin-val]');
           if (value) value.textContent = chosen ? chosen.label : ROOF_FIXED.label;
@@ -8178,6 +8186,29 @@ function kvAdresa(kluc, zaloha) {
             drawStage();
           });
         }
+        /* Plynulé dobiehanie otáčania. Za snímok sa prejde časť zvyšnej
+           vzdialenosti podľa skutočného času (polčas ~28 ms), takže pohyb je
+           rovnako hladký pri 60 aj 120 Hz a za prstom nezaostáva citeľne.
+           Kreslí sa najviac raz za snímok (scheduleStage). */
+        let orbitCiel = null, orbitRaf = 0, orbitCas = 0;
+        orbitZrus = () => { orbitCiel = null; if (orbitRaf) cancelAnimationFrame(orbitRaf); orbitRaf = 0; };
+        const orbitKrok = (t) => {
+          orbitRaf = 0;
+          if (!orbitCiel) return;
+          const dt = orbitCas ? Math.min(64, Math.max(1, t - orbitCas)) : 16.7;
+          orbitCas = t;
+          const k = reducedMotion ? 1 : 1 - Math.pow(0.5, dt / 28);
+          const dAz = orbitCiel.az - view.az, dEl = orbitCiel.el - view.el;
+          if (Math.abs(dAz) < 0.0004 && Math.abs(dEl) < 0.0004) {
+            view.az = orbitCiel.az; view.el = orbitCiel.el;
+            orbitCiel = null;
+            scheduleStage();
+            return;
+          }
+          view.az += dAz * k; view.el += dEl * k;
+          scheduleStage();
+          orbitRaf = requestAnimationFrame(orbitKrok);
+        };
         if (stageEl) {
           /* Na dotykovej obrazovke otáča model len dotyk na prístrešku;
              okolo neho sa stránka normálne posúva. */
@@ -8197,6 +8228,7 @@ function kvAdresa(kluc, zaloha) {
             orbitPointers.set(e.pointerId,[e.clientX,e.clientY]);
             if(orbitPointers.size===2){setZoomMode(true);const p=[...orbitPointers.values()];pinchDistance=Math.hypot(p[1][0]-p[0][0],p[1][1]-p[0][1]);}
             dragging = true; interacting = true; lastX = e.clientX; lastY = e.clientY;
+            orbitCiel = null;
             /* Zachytenie ukazovateľa je pohodlie, nie podmienka: keď prehliadač
                ukazovateľ medzitým uvoľní, ťahanie musí ísť ďalej, nie spadnúť. */
             try { stageEl.setPointerCapture(e.pointerId); } catch (err) {}
@@ -8218,13 +8250,16 @@ function kvAdresa(kluc, zaloha) {
               lastX=e.clientX;lastY=e.clientY;scheduleStage();return;
             }
             viewTouched = true;
-            view.az += (e.clientX - lastX) * 0.006;
-            view.el = Math.max(EL_FLOOR(), Math.min(1.45, view.el + (e.clientY - lastY) * 0.005));
+            /* Ťah nemení pohľad priamo, ale cieľ, ku ktorému pohľad plynule
+               dobieha (orbitKrok). Udalosti myši či prsta neprichádzajú
+               v rytme snímok — raz dve na snímok, raz žiadna — a model sa
+               potom otáčal po nerovnakých krokoch, čo oko vidí ako sekanie
+               (hlásenie majiteľa, 17. 12. 2026). */
+            if (!orbitCiel) orbitCiel = { az: view.az, el: view.el };
+            orbitCiel.az += (e.clientX - lastX) * 0.006;
+            orbitCiel.el = Math.max(EL_FLOOR(), Math.min(1.45, orbitCiel.el + (e.clientY - lastY) * 0.005));
             lastX = e.clientX; lastY = e.clientY;
-            /* Camera drag changes only the view. Rebuilding all controls, price
-               rows and option groups on every pointer frame is unnecessary for
-               Soltec. Koverta deliberately keeps its existing full-render path. */
-            scheduleStage();
+            if (!orbitRaf) { orbitCas = 0; orbitRaf = requestAnimationFrame(orbitKrok); }
           });
           const stop = (e) => {
             orbitPointers.delete(e.pointerId);pinchDistance=0;
