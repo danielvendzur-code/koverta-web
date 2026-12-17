@@ -43,9 +43,11 @@ const { prepareContext, watchErrors, setModelColors } = require('./browser-qa');
         /* štvorstĺpová: tri väznice v strede ± (L/4 + 250), stĺpy pod krajnými */
         const sm = L / 4 + band.vaznicStred;
         vaz = [stred - sm, stred, stred + sm];
-        /* pri hĺbke 5,2 m stoja stĺpy na krajných osiach rámu (pokyn
-           majiteľa, 16. 12. 2026) — rovnako ako kvBand v engine */
-        osi = (band.stlpyNaVaznici && L === 5200) ? [zad, odk] : [vaz[0], vaz[2]];
+        /* pri hĺbke 5,2 m (výkres 05000520-04, pokyn majiteľa 17. 12. 2026)
+           predné stĺpy stoja pod prvým priečnym profilom 1 099 mm od vjazdu,
+           zadné v rohoch pri odkvape — rovnako ako kvBand v engine */
+        if (band.stlpyNaVaznici && L === 5200) vaz[0] = 1099;
+        osi = (band.stlpyNaVaznici && L === 5200) ? [1099, odk] : [vaz[0], vaz[2]];
       } else {
         const nv = band.vaznicPole > 0
           ? Math.max(1, Math.ceil((odk - zad) / band.vaznicPole) - 1)
