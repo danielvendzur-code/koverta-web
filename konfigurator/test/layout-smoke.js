@@ -346,7 +346,7 @@ function assert(condition, message) {
     assert(cfg.customText && cfg.customText.length > 5, 'Custom-size enquiry entry point is missing');
     assert(cfg.spTest, 'Koverta geometry test hooks are not available');
     assert(/Prístrešky Koverta/.test(cfg.title), 'Document title does not reflect Koverta configurator');
-    assert(/Prístrešok Koverta|prístrešok Koverta/i.test(cfg.bodyText), 'Koverta configurator content is not rendered');
+    assert(/Prístrešok Koverta|prístrešok Koverta|Oceľový prístrešok pre auto/i.test(cfg.bodyText), 'Koverta configurator content is not rendered');
     await cfgCtx.close();
 
     await require('./routing-smoke')(browser);

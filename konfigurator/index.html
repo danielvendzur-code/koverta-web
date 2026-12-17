@@ -380,10 +380,15 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <!-- Latest shared configurator skin. Kept external so customer fixes can be
      deployed without regenerating the large embedded price catalogue. -->
 <!-- Štýl webu: konfigurátor je jeho stránka, nie samostatná appka. -->
-<link rel="stylesheet" href="../assets/koverta-2026.css?v=d0e2b2c353">
+<link rel="stylesheet" href="../assets/koverta-2026.css?v=889d3d5337">
 <link rel="stylesheet" href="./soltec-premium.css?v=90b2a19859">
 <!-- Vzhľad zhodný s webom. Iba kozmetika — logika a cenník ostávajú v súbore vyššie. -->
-<link rel="stylesheet" href="./koverta-cfg-skin.css?v=837345cb76">
+<link rel="stylesheet" href="./koverta-cfg-skin.css?v=d480d949fa">
+<script>
+/* Nový vzhľad konfigurátora sa zapne hneď, aby pri načítaní neblikol starý.
+   Keby sa vrstva vzhľadu (kv-ui.js) do 12 s nenačítala, vráti sa pôvodný. */
+(function(d){d.classList.add('kvx');setTimeout(function(){if(!d.classList.contains('kvx-ready'))d.classList.remove('kvx');},12000);})(document.documentElement);
+</script>
 <style>
   /* Konfigurátor stojí na premenných zo starej témy: nadpisy v Titilliu a
      text s prestrkom 0,06 rem. Dopytová sekcia pod ním patrí zvyšku webu a
@@ -811,7 +816,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 </div>
 </main>
 
-<script src="./cfg-pages.js?v=6447c8c923"></script>
+<script src="./cfg-pages.js?v=6fa95d1358"></script>
 <script>
 (function () {
   var PAGES = window.KV_PAGES || {};
@@ -909,12 +914,16 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 </script>
 <script src="./scene-surface.js?v=5b130edc03"></script>
 <script src="./kv-render3d.js?v=0d47628849"></script>
-<script src="./scene-life.js?v=3a3475f9eb"></script>
-<script charset="utf-8" src="./soltec-premium.js?v=598b134cb6"></script>
+<script src="./scene-life.js?v=3e1eb4531e"></script>
+<script charset="utf-8" src="./soltec-premium.js?v=c9e3869da9"></script>
 
 <!-- Doplnky ku konfigurátoru: zadanie rozmeru číslom, fullscreen bez scrollovania.
      Nadstavba nad runtime, nič v ňom neprepisuje. -->
-<script src="./koverta-cfg-enhance.js?v=73cbe07f8c"></script>
+<script src="./koverta-cfg-enhance.js?v=4d5460d325"></script>
+
+<!-- Vzhľad konfigurátora 2026 (návrh Claude Design): hlavička panela, kroky,
+     cenová lišta, nástroje nad 3D a okno scény. Logiku nemení. -->
+<script src="./kv-ui.js?v=2f0b18ee27"></script>
 
 <!-- Rozmer z adresy. Tabuľky rozmerov na podstránkach viedli do e-shopu,
      ktorý končí. Teraz vedú sem a rovno s rozmerom: ?w= je šírka, ?l= je
@@ -1115,6 +1124,6 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
     <div class="kf__bottom"><span>© 2026 Koverta. Všetky práva vyhradené.</span><nav aria-label="Právne informácie"><a href="../ochrana-sukromia/">Ochrana súkromia</a><a href="../obchodne-podmienky/">Obchodné podmienky</a><a href="../reklamacie/">Reklamácie</a></nav></div>
   </div>
 </footer>
-<script src="../assets/koverta-2026.js?v=550cf31a73" defer></script>
+<script src="../assets/koverta-2026.js?v=8b4bab9ffc" defer></script>
 </body>
 </html>

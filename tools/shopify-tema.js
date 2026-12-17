@@ -177,7 +177,7 @@ function najdiStranky(adresar, zoznam = []) {
   return zoznam;
 }
 
-/* Stránky katalógových rozmerov. Je ich 66 a generuje ich
+/* Stránky katalógových rozmerov. Je ich 72 a generuje ich
    `tools/generuj-rozmery.py` do `pristresky-pre-auta/rozmer/2500x5200/`
    a `zahradne-pristresky/rozmer/3000x3000/`. */
 const ROZMER = /^(?:pristresky-pre-auta|zahradne-pristresky)\/rozmer\/\d+x\d+$/;
@@ -221,7 +221,14 @@ function produktovaAdresa(cesta) {
   const h = produktovyHandle(cesta);
   if (!h) return null;
   const stary = STARE_PRODUKTY.get(h);
-  if (!stary) { chyby.push('rozmer ' + cesta + ' nemá starý produkt v shopify-product-redirects.json'); return '/products/' + h; }
+  if (!stary) {
+    /* Rozmer pridaný po migrácii (6,4 a 6,8 m z cenníka 15. 12. 2026) nemá
+       starý produkt. Kým jeho nový produkt nie je zverejnený, odkaz vedie do
+       konfigurátora s týmto rozmerom, nie na adresu, ktorá by vrátila 404. */
+    const m = cesta.match(/^(pristresky-pre-auta|zahradne-pristresky)\/rozmer\/(\d+)x(\d+)$/);
+    const cfg = '/pages/konfigurator?page=' + (m[1] === 'zahradne-pristresky' ? 'zahrada' : 'koverta') + '&amp;w=' + m[2] + '&amp;l=' + m[3];
+    return "{% if kv_zive contains '|" + h + "|' %}/products/" + h + "{% else %}" + cfg + "{% endif %}";
+  }
   return "{% if kv_zive contains '|" + h + "|' %}/products/" + h + "{% else %}/products/" + stary + "{% endif %}";
 }
 
@@ -803,6 +810,11 @@ ${v.spolocnaHlava.filter((p) => !/KV_SUHLAS_KLUC|Meranie: súhlas/.test(p)).map(
 {%- if request.page_type == 'page' and page.handle == 'konfigurator' %}
 <link rel="stylesheet" href="{{ 'kfg-soltec-premium.css' | asset_url }}">
 <link rel="stylesheet" href="{{ 'kfg-koverta-cfg-skin.css' | asset_url }}">
+<script>
+/* Nový vzhľad konfigurátora sa zapne hneď, aby pri načítaní neblikol starý.
+   Keby sa vrstva vzhľadu (kv-ui.js) do 12 s nenačítala, vráti sa pôvodný. */
+(function(d){d.classList.add('kvx');setTimeout(function(){if(!d.classList.contains('kvx-ready'))d.classList.remove('kvx');},12000);})(document.documentElement);
+</script>
 {%- endif %}
 </head>
 <body class="{% if template.name == 'index' %}k-home{% endif %}">

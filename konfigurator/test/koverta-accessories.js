@@ -1,6 +1,14 @@
 'use strict';
 
 const fs = require('node:fs');
+
+/* Nový panel: na telefóne sa pohľad vyberá zo zoznamu a celá obrazovka
+   je ikonou v nástrojoch nad 3D. Klikne sa na to, čo človek naozaj vidí. */
+async function zvolPohlad(page, view) {
+  const btn = page.locator(`[data-sp-view="${view}"]`).first();
+  if (await btn.isVisible()) return btn.click();
+  return page.locator('.kvx-viewsel').selectOption(view);
+}
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const { prepareContext, watchErrors } = require('./browser-qa');
 
@@ -382,7 +390,7 @@ function validateAccessoryContacts(snap, label) {
       /* Izolácia strechy už nie je v ponuke doplnkov; ostalo len svetlo a
          elektrická prípojka. Overuje sa z podhľadu, kde by izolácia bola
          vidieť, že sa medzi doplnky nevrátila. */
-      await page.locator('[data-sp-view="under"]').click();
+      await zvolPohlad(page, 'under');
       await page.waitForTimeout(220);
       assert(await page.locator('[data-sp-x="kv-izol"]').count() === 0,
         `${device}: odstránená izolácia strechy sa vrátila medzi doplnky`);
@@ -400,13 +408,13 @@ function validateAccessoryContacts(snap, label) {
       /* Preserve visual evidence for manual QA in the workflow artifact. */
       await setSize(page, 7000, 6000);
       for (const viewName of ['front', 'side', 'corner', 'under']) {
-        await page.locator(`[data-sp-view="${viewName}"]`).click();
+        await zvolPohlad(page, viewName);
         await page.waitForTimeout(180);
         await page.locator('.sp-stage').screenshot({
           path: `qa-artifacts/koverta-accessories-${viewName}-7000x6000-${device}.png`
         });
       }
-      await page.locator('[data-sp-view="under"]').click();
+      await zvolPohlad(page, 'under');
       await page.waitForTimeout(120);
 
       /* Verify all three current Koverta side-wall materials are selectable

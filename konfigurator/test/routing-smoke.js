@@ -1,4 +1,12 @@
 const fs = require('fs');
+
+/* Nový panel: na telefóne sa pohľad vyberá zo zoznamu a celá obrazovka
+   je ikonou v nástrojoch nad 3D. Klikne sa na to, čo človek naozaj vidí. */
+async function zvolPohlad(page, view) {
+  const btn = page.locator(`[data-sp-view="${view}"]`).first();
+  if (await btn.isVisible()) return btn.click();
+  return page.locator('.kvx-viewsel').selectOption(view);
+}
 const path = require('path');
 const { prepareContext, watchErrors } = require('./browser-qa');
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
@@ -54,6 +62,15 @@ module.exports = async function routingSmoke(browser) {
       const initial = await snapshot();
       assert(initial.page === route, `${route}: incorrect runtime/template`);
       assert(await page.locator(`[data-kv-tab="${route}"]`).getAttribute('aria-current') === 'page', `${route}: incorrect tab`);
+      /* Prvý krok nového vzhľadu je výber prístrešku: otvorený prístrešok je
+         označený a „Začať“ vedie na prvý krok konfigurátora. */
+      await page.waitForFunction(() => document.documentElement.classList.contains('kvx-ready'));
+      const uvod = page.locator('#SoltecPremium .kvx-uvod');
+      if (await uvod.isVisible()) {
+        assert(await uvod.locator(`[data-kvx-produkt="${route}"]`).getAttribute('aria-current') === 'page', `${route}: product step does not mark the open product`);
+        await page.locator('[data-sp-next]').click();
+        assert(!(await uvod.isVisible()), `${route}: product step did not continue`);
+      }
       if (kv) {
         /* Odkvap so zvodom je v cene, takže základná zostava má celú cenu. */
         assert(initial.price.open === false && initial.price.total > 0 && Number.isFinite(initial.price.total),
@@ -148,11 +165,11 @@ module.exports = async function routingSmoke(browser) {
         assert(Object.values(withExtra.extras).some(v => v > 0), `${route}: extra did not change`);
         assert(withExtra.price.total > beforeExtra, `${route}: selected extra did not increase price`);
       }
-      await page.locator('[data-sp-cfg-open]').click();
+      await page.locator('[data-sp-cfg-open]:visible, .kvx-tools__full:visible').first().click();
       assert(await page.locator('[data-sp-section]').evaluate(el => el.classList.contains('is-full')), `${route}: fullscreen did not open`);
       assert(await overflow() <= 4, `${route}/${device}: fullscreen overflow`);
       await page.screenshot({path:`qa-artifacts/config-${route}-${device}-fullscreen.png`});
-      await page.locator('[data-sp-cfg-close]').click();
+      await page.locator('[data-sp-cfg-close]:visible, .kvx-tools__full:visible').first().click();
       assert(!(await page.locator('[data-sp-section]').evaluate(el => el.classList.contains('is-full'))), `${route}: fullscreen did not close`);
 
       /* Odmerané scény z Expivi existujú len pre prístrešok pre auto — sú to
@@ -170,7 +187,7 @@ module.exports = async function routingSmoke(browser) {
           await page.waitForTimeout(180);
           verifyMeasuredScene(await snapshot());
           for (const view of ['front','side','corner','under']) {
-            await page.locator(`[data-sp-view="${view}"]`).click();
+            await zvolPohlad(page, view);
             await page.waitForTimeout(300);
             await page.locator('.sp-stage').screenshot({path:`qa-artifacts/koverta-7000x${length}-${device}-${view}.png`});
           }

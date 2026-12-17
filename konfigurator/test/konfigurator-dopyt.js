@@ -44,7 +44,9 @@ const ok = (p, m) => { if (!p) chyby.push(m); };
     const kroky = p.locator('.sp-rail [data-sp-goto]');
     const kolko = await kroky.count();
     if (kolko) { await kroky.nth(kolko - 1).click().catch(() => {}); await p.waitForTimeout(500); }
-    const tl = p.locator('[data-sp-cfg-quote], [data-sp-quote]').first();
+    /* V novom vzhľade je tlačidlo ponuky v cenovej lište posledného kroku
+       („Chcem presnú ponuku“); pôvodné tlačidlo v súhrne je skryté. */
+    const tl = p.locator('[data-sp-cfg-quote]:visible, [data-sp-quote]:visible, #SoltecPremium [data-sp-next][data-sp-final="1"]').first();
     if (await tl.count()) {
       await tl.scrollIntoViewIfNeeded().catch(() => {});
       await tl.click({ timeout: 10000 }).catch((e) => chyby.push(stranka + ': tlačidlo ponuky sa nedalo kliknúť: ' + e.message));
@@ -52,6 +54,9 @@ const ok = (p, m) => { if (!p) chyby.push(m); };
       const telo = await p.inputValue('#sp-dopyt textarea[name="contact[body]"]').catch(() => '');
       ok(/konfigurátora|rozmer|Mám záujem/i.test(telo), stranka + ': zostava sa nezapísala do správy: ' + telo.slice(0, 120));
       ok(p.url().indexOf('mailto:') < 0, stranka + ': stránka odišla do pošty');
+      const okno = await p.evaluate(() => { const o = document.querySelector('.kvx-sf'); return !o || !o.hidden; });
+      ok(okno, stranka + ': okno dopytu sa neotvorilo');
+      await p.keyboard.press('Escape').catch(() => {});
     } else {
       chyby.push(stranka + ': tlačidlo ponuky sa nenašlo');
     }
