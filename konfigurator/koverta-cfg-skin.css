@@ -2347,3 +2347,8 @@ html.kvx .kv-tabrow { margin-bottom: 0; }
   /* Lišta s cenou je plná, nič cez ňu nepresvitá. */
   html.kvx #SoltecPremium .sp-navrow { background: #fff !important; }
 }
+@media (max-width: 989px) {
+  /* Celá obrazovka na telefóne schovala tlačidlá pod lištu prehliadača.
+     Konfigurátor tu aj tak vypĺňa celé okno, tlačidlo netreba. */
+  html.kvx #SoltecPremium .kvx-tools__full { display: none !important; }
+}
