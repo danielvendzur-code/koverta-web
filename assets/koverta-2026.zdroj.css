@@ -12654,15 +12654,26 @@ body:not(.k-home) .k .kh-hero__chip strong {
 
 /* Bespoke dimensions: a short decision band instead of a pale text slab. */
 .k .kh-size-custom {
+  position:relative;
   grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:28px;
-  margin-top:24px; padding:24px 28px; border:0; border-left:5px solid var(--k-amber);
+  margin-top:24px; padding:24px 28px 24px 34px; border:0;
   border-radius:0 16px 16px 0; background:var(--k-ink); color:#fff;
+}
+/* Namiesto žltého pásika na okraji žltá zátvorka z loga (tvar pri K):
+   zvislá čiara po ľavom okraji, hore a dole krátke ramená so šikmým koncom. */
+.k .kh-size-custom::before {
+  --t:6px; --r:72px;
+  content:""; position:absolute; left:0; top:0; bottom:0; width:var(--r);
+  background:var(--k-amber); pointer-events:none;
+  clip-path:polygon(0 0, 100% 0, calc(100% - var(--t)) var(--t), var(--t) var(--t),
+    var(--t) calc(100% - var(--t)), calc(100% - var(--t)) calc(100% - var(--t)), 100% 100%, 0 100%);
 }
 .k .kh-size-custom__eyebrow { margin-bottom:7px; color:var(--k-amber); }
 .k .kh-size-custom__text { max-width:760px; color:#fff; font-size:clamp(18px,1.55vw,23px); }
 .k .kh-size-custom .k-btn--primary { justify-self:end; white-space:nowrap; }
 @media (max-width:819px) {
   .k .kh-size-custom { grid-template-columns:1fr; align-items:start; }
+  .k .kh-size-custom::before { --t:5px; --r:56px; }
   .k .kh-size-custom .k-btn--primary { justify-self:start; }
 }
 @media (max-width:619px) {
