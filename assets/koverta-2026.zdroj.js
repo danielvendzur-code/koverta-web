@@ -3820,36 +3820,46 @@ if (typeof window !== 'undefined' && !window.kvChat
        prepína triedu, takže pri scrollovaní nič neposkočí. */
     const hero = doc.querySelector('.kh-hero');
     const nastavHeroDok = (skryt) => {
+      if (dok.classList.contains('je-hero-skryty') === skryt) return;
       dok.classList.toggle('je-hero-skryty', skryt);
       doc.documentElement.classList.toggle('ma-hero-dok-skryty', skryt);
     };
     const jeMobil = () => window.matchMedia('(max-width: 759px)').matches;
-    if (hero && 'IntersectionObserver' in window) {
-      /* Dve hranice namiesto jednej: pás sa skryje, až keď je úvodu vidieť
-         viac ako 30 %, a vráti sa, až keď ho je menej ako 12 %. Pri jednej
-         hranici pás pri pomalom scrollovaní okolo nej poskakoval dnu a von. */
-      let skryty = false;
-      const heroPozor = new IntersectionObserver((zaznamy) => {
-        const zaznam = zaznamy[0];
-        const r = zaznam.isIntersecting ? zaznam.intersectionRatio : 0;
-        if (!jeMobil()) skryty = false;
-        else if (!skryty && r > 0.3) skryty = true;
-        else if (skryty && r < 0.12) skryty = false;
-        nastavHeroDok(skryty);
-      }, { threshold: [0, 0.12, 0.3, 0.5] });
-      heroPozor.observe(hero);
-      window.addEventListener('resize', () => {
-        if (!jeMobil()) nastavHeroDok(false);
-      }, { passive: true });
-    } else if (hero) {
-      const prepniHeroDok = () => {
-        const r = hero.getBoundingClientRect();
-        nastavHeroDok(jeMobil() && r.bottom > window.innerHeight * 0.16 && r.top < window.innerHeight);
-      };
-      window.addEventListener('scroll', prepniHeroDok, { passive: true });
-      window.addEventListener('resize', prepniHeroDok, { passive: true });
-      prepniHeroDok();
+    /* Na telefóne sa pás ukáže až po odscrollovaní: hore na úvode by len
+       zdvojoval žlté tlačidlo z hero a pri formulári dopytu tlačidlo
+       Odoslať. Hranica sa ráta zo skutočného spodku hero (alebo z polovice
+       okna, keď stránka hero nemá) a pri scrollovaní sa číta iba scrollY —
+       žiadne meranie rozloženia, takže sa nič netrasie. Dve hranice (skryť
+       pod 60 %, ukázať nad 100 %) zabránia poskakovaniu okolo jednej. */
+    let hranica = 0;
+    const prepocitaj = () => {
+      const r = hero ? hero.getBoundingClientRect() : null;
+      hranica = r && r.height > 0 ? Math.max(120, r.bottom + window.scrollY - window.innerHeight * 0.55) : window.innerHeight * 0.5;
+    };
+    let pritomnyFormular = false;
+    let skryty = true;
+    const vyhodnot = () => {
+      if (!jeMobil()) { skryty = false; nastavHeroDok(false); return; }
+      const y = window.scrollY;
+      if (skryty && y > hranica) skryty = false;
+      else if (!skryty && y < hranica * 0.6) skryty = true;
+      nastavHeroDok(skryty || pritomnyFormular);
+    };
+    let cakaS = false;
+    const naScroll = () => { if (!cakaS) { cakaS = true; requestAnimationFrame(() => { cakaS = false; vyhodnot(); }); } };
+    prepocitaj();
+    vyhodnot();
+    window.addEventListener('scroll', naScroll, { passive: true });
+    window.addEventListener('resize', () => { prepocitaj(); naScroll(); }, { passive: true });
+    window.addEventListener('load', () => { prepocitaj(); naScroll(); }, { once: true });
+    const formular = doc.getElementById('ponuka');
+    if (formular && 'IntersectionObserver' in window) {
+      new IntersectionObserver((z) => {
+        pritomnyFormular = z[0].isIntersecting && z[0].intersectionRect.height > window.innerHeight * 0.35;
+        vyhodnot();
+      }, { threshold: [0, 0.15, 0.3, 0.5, 0.7, 1] }).observe(formular);
     }
+    dok.classList.add('je-pripraveny');
 
     /* Pás je `position: fixed` k spodku okna. Klávesnica na telefóne okno
        nezmenší — zmenší len viditeľnú časť, takže pás ostal sedieť pod ňou

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler from '../api/dopyt.js';
+import handler, { odkazStranky } from '../api/dopyt.js';
 
 /* Testy nikdy nesmú poslať skutočný e-mail. Aj keď je v prostredí ostrý
    kľúč (napr. po `vercel env pull`), tu sa zahodí — handler si ho číta až
@@ -149,4 +149,13 @@ test('vymyslené číslo 0900 000 000 sa berie ako test a nič sa neodošle', as
   await handler(poziadavka({ meno: 'Test', telefon: '+421 900 000 000', startedAt: Date.now() - 5000 }), res);
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.test, true);
+});
+
+/* Odkaz na zostavu z konfigurátora má aj vyše 800 znakov. Orezaný odkaz
+   otvoril majiteľovi prázdny konfigurátor. */
+test('dlhý odkaz na zostavu ostane v e-maile celý', () => {
+  const z = 'eyJ2IjoxLCJwIjoia292ZXJ0YSJ9' + 'A'.repeat(1800);
+  const url = 'https://koverta.sk/pages/konfigurator?page=koverta&z=' + z + '&w=3000&l=6000';
+  const a = odkazStranky(url);
+  assert.ok(a.includes(`href="${url.replace(/&/g, '&amp;')}"`));
 });

@@ -2320,3 +2320,30 @@ html.kvx #SoltecPremium .kvx-steps .sp-rail { padding-top: 5px !important; }
 html.kvx #SoltecPremium .kvx-steps__track,
 html.kvx #SoltecPremium .kvx-steps__prog { top: 20px; }
 @keyframes kvxPop { 0% { transform: scale(.7); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+
+/* Krok Rozmer na telefóne: šírka aj hĺbka bez scrollu. Nadpis „Vyberte
+   veľkosť“ opakuje názov kroku nad ním, preto na telefóne odchádza. */
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .kvx-rozmer > .sp-step__label { display: none; }
+  html.kvx #SoltecPremium .kvx-rozmer .sp-field.kvx-field { gap: 2px; margin: 0 0 6px; }
+  html.kvx #SoltecPremium .kvx-rozmer .kvx-big { font-size: 28px; line-height: 36px; }
+  html.kvx #SoltecPremium .kvx-rozmer .kvx-fhead__r .kvx-nudge { width: 38px; height: 38px; }
+  html.kvx #SoltecPremium .kvx-rozmer .kvx-rl { height: 44px; margin-top: 0; }
+  html.kvx #SoltecPremium .kvx-rozmer .kvx-rl--zony { height: 64px; }
+  html.kvx #SoltecPremium .kvx-rozmer .kvx-vlastny { font-size: 11.5px; line-height: 16px; }
+}
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .sp-modelgrid { gap: 6px; }
+  html.kvx #SoltecPremium .sp-modelgrid button { gap: 2px; padding: 7px 10px; }
+  html.kvx #SoltecPremium .sp-modelgrid button strong { font-size: 14px; line-height: 18px; }
+  html.kvx #SoltecPremium .sp-modelgrid button small { font-size: 11.5px; line-height: 15px; }
+  html.kvx #SoltecPremium .sp-modelgrid__cena { font-size: 12.5px; line-height: 16px; }
+  html.kvx #SoltecPremium .kvx-rozmer .sp-step__label { margin-bottom: 8px; }
+}
+/* Prázdny riadok záložiek mal pod sebou 14 px okraj a o toľko bol
+   konfigurátor vyšší ako okno: spodná lišta s cenou vytŕčala pod okraj. */
+html.kvx .kv-tabrow { margin-bottom: 0; }
+@media (max-width: 989px) {
+  /* Lišta s cenou je plná, nič cez ňu nepresvitá. */
+  html.kvx #SoltecPremium .sp-navrow { background: #fff !important; }
+}
