@@ -759,9 +759,9 @@ function kvAdresa(kluc, zaloha) {
           if (cap) cap.textContent = 'Krok 1 z ' + STEPS;
           if (name) name.textContent = STEP_NAMES[0];
         };
-        /* Panel s modelom stojí v zdroji pred panelom s rozmerom, lebo tak
-           išli pôvodné malé kroky. V spoločnom kroku ho treba presunúť za
-           rozmer — poradie v DOM je poradie, v akom to zákazník číta. */
+        /* Model ide v spoločnom kroku PRED rozmer. Za rozmerom bol pod
+           okrajom panela a zákazníci ho preskakovali (pokyn majiteľa,
+           17. 12. 2026) — a model určuje, aké rozmery sa vôbec dajú. */
         const modelPanelAfterSize = () => {
           if (ONE_MODEL) return;
           const modely = cfgRoot.querySelector('[data-sp-models]');
@@ -771,7 +771,7 @@ function kvAdresa(kluc, zaloha) {
           const panelRozmer = sirka.closest('.sp-step');
           if (!panelModel || !panelRozmer || panelModel === panelRozmer) return;
           if (panelModel.dataset.spStepno !== panelRozmer.dataset.spStepno) return;
-          panelRozmer.after(panelModel);
+          panelRozmer.before(panelModel);
         };
         normalizeLegacySteps();
         modelPanelAfterSize();
@@ -1146,7 +1146,19 @@ function kvAdresa(kluc, zaloha) {
            tesne pred fasádou a v náhľade sa kreslili cez ňu. Strany, ktoré
            pripúšťa model, a strany pri dome sa preto skladajú do jedného
            pravidla. */
+        /* Soltec SL má spád priznaný po dĺžke, takže predná a zadná strana
+           (merajú dĺžku) majú šikmú hornú hranu. ZIP roleta ani panely sa na
+           ne nemontujú — v pôvodnom konfigurátore tie strany ponúkané neboli
+           (pokyn majiteľa, 17. 12. 2026). Koverta (kvGeom) steny na všetkých
+           stranách rieši vlastnými pravidlami nižšie. */
+        const sikmaStrana = (strana) => {
+          const m = model();
+          if (m.kvGeom) return false;
+          const priznany = m.fallShown === true || /priznan/i.test(m.roofNote || '');
+          return priznany && (strana === 'front' || strana === 'rear');
+        };
         const kvStenaSmie = (strana) => {
+          if (sikmaStrana(strana)) return false;
           const d = kvStranyStien();
           if (d && d.indexOf(strana) < 0) return false;
           return placementWalls().indexOf(strana) < 0;
@@ -6974,6 +6986,7 @@ function kvAdresa(kluc, zaloha) {
           const span = sideSpan(side);
           let note = `${SIDE_LABEL[side]} strana meria ${mm(side === 'front' || side === 'rear' ? lengthMM() : widthMM())}.`;
           if (plno) note += ' Prístrešok sa nedá uzavrieť zo všetkých štyroch strán, jedna ostáva otvorená na vjazd.';
+          if (sikmaStrana('front')) note += ' Predná a zadná strana sú pri modeli ' + (model().label || 'SL') + ' šikmé, výplň sa na ne nemontuje.';
           if (podBoxom) note = `${SIDE_LABEL[side]} stranu celú zaberá zadný box, výplň na ňu netreba.`;
           else if (boxNaStrane(side)) note += ` Časť pri boxe zakrýva jeho stena, výplň meria ${mm(span)}.`;
           if (state.sides[side] === 'zip' && span > zipMaxL(side)) {

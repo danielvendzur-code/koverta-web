@@ -2207,3 +2207,86 @@ html.kvx #SoltecPremium .kvx-uvod .kvx-produkt strong { font-size: 14.5px; line-
   html.kvx #SoltecPremium .kvx-steps .sp-rail:has(> button:nth-child(7)) button:not([aria-current="step"]) span:not(.kvx-n) { visibility: hidden; }
   html.kvx #SoltecPremium .kvx-steps .sp-rail:has(> button:nth-child(7)) button[aria-current="step"] span:not(.kvx-n) { overflow: visible; }
 }
+
+/* Pevná šírka (Soltec SL): len hodnota, bez posuvníka a − / +. */
+html.kvx #SoltecPremium .kvx-field.kvx-pevna .kvx-rl,
+html.kvx #SoltecPremium .kvx-field.kvx-pevna .kvx-fhead__r,
+html.kvx #SoltecPremium .kvx-field.kvx-pevna .kvx-scale { display: none; }
+html.kvx #SoltecPremium .kvx-field.kvx-pevna .kvx-big { border-bottom-color: transparent; cursor: default; }
+html.kvx #SoltecPremium .kvx-pevna__pozn { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--kvx-mut, #6b6b6b); }
+
+/* Pás „Na celej obrazovke…“ zaberal výšku a odtláčal tlačidlo Ďalej pod okraj
+   okna. Celú obrazovku zapína ikonka v lište pohľadov. */
+html.kvx .kv-fs { display: none !important; }
+
+/* Krok 1: všetkých päť prístreškov naraz, bez posúvania. */
+html.kvx #SoltecPremium .kvx-uvod__title { margin: 0 0 2px; font-size: 21px; line-height: 27px; }
+html.kvx #SoltecPremium .kvx-uvod__group { margin: 10px 0 6px; }
+html.kvx #SoltecPremium .kvx-uvod__grp { gap: 6px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt { min-height: 54px; padding: 6px 12px 6px 8px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__ikona { width: 30px; height: 20px; padding: 7px 7px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__text { gap: 2px; }
+
+/* Model (Soltec) stojí v kroku Rozmer navrchu — kompaktne 2 × 2. */
+html.kvx #SoltecPremium .sp-modelgrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+html.kvx #SoltecPremium .sp-modelgrid button { min-height: 0; padding: 9px 12px; text-align: left; align-items: flex-start; }
+html.kvx #SoltecPremium .sp-modelgrid button small { font-size: 12px; line-height: 1.35; }
+html.kvx #SoltecPremium .sp-modelgrid__cena { font-size: 13px; }
+
+/* Nápoveda pri štítku scény (namiesto okna, ktoré samo vyskočilo). */
+html.kvx #SoltecPremium .kvx-scenechip { overflow: visible; }
+html.kvx #SoltecPremium .kvx-scenetip {
+  position: absolute; left: 0; top: calc(100% + 10px); z-index: 3; white-space: nowrap;
+  padding: 8px 12px; border-radius: 10px; background: var(--kvx-ink, #12171a); color: #fff;
+  font-size: 13px; font-weight: 600; line-height: 1.2; pointer-events: none;
+  box-shadow: 0 8px 22px rgba(18,23,26,.18); animation: kvxIn .35s cubic-bezier(.2,.8,.2,1) both;
+}
+html.kvx #SoltecPremium .kvx-scenetip::before {
+  content: ""; position: absolute; left: 22px; top: -5px; width: 10px; height: 10px;
+  background: inherit; transform: rotate(45deg); border-radius: 2px;
+}
+html.kvx #SoltecPremium .kvx-scenetip[hidden] { display: none; }
+
+html.kvx #SoltecPremium .kvx-odo.kvx-odo--ticho .kvx-odo__s { transition: none !important; }
+
+/* Krok 1 „Čo chcete prestrešiť?“ — dlaždice 2 × N s veľkou ikonou namiesto
+   úzkych riadkov; hlavička panela (značka + názov) by len opakovala zvolenú
+   dlaždicu, preto sa v tomto kroku skryje (pokyn majiteľa, 17. 12. 2026). */
+html.kvx #SoltecPremium.kvx-uvod-on .kvx-head { display: none; }
+html.kvx #SoltecPremium .kvx-uvod__title { margin: 0 0 4px; }
+html.kvx #SoltecPremium .kvx-uvod__grp { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt {
+  flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 10px;
+  min-height: 0; height: 100%; padding: 12px 12px 12px; border-radius: 14px;
+}
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__ikona {
+  width: 84px; height: 56px; padding: 0; border: 0; border-radius: 0; background: none; stroke-width: 1.3;
+}
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__text { gap: 6px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__logo { height: 17px !important; max-width: 130px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt strong { font-size: 16px; line-height: 21px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt { padding: 14px; gap: 12px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kvx-tick { position: absolute; top: 10px; right: 10px; margin: 0; }
+/* Nižšie obrazovky (notebooky 768–900 px): dlaždica vodorovne — veľká ikona
+   vľavo, značka a názov vpravo — aby všetkých 5 produktov bolo vidno bez scrollu. */
+@media (min-width: 900px) and (max-height: 900px) {
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt { flex-direction: row; align-items: center; gap: 12px; padding: 12px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__ikona { width: 60px; height: 40px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__text { flex: 1 1 auto; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__logo { height: 14px !important; max-width: 100%; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kvx-tick { top: -7px; right: -7px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt strong { font-size: 15px; line-height: 19px; }
+  html.kvx #SoltecPremium .kvx-uvod__group { margin: 10px 0 6px; }
+}
+/* Mobil: rovnaké vodorovné dlaždice, aby sa 5 produktov zmestilo bez scrollu. */
+@media (max-width: 899px) {
+  html.kvx #SoltecPremium .kvx-uvod__title { font-size: 19px; line-height: 24px; margin: 0; }
+  html.kvx #SoltecPremium .kvx-uvod__group { margin: 8px 0 5px; font-size: 10px; }
+  html.kvx #SoltecPremium .kvx-uvod__grp { gap: 6px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt { flex-direction: row; align-items: center; gap: 8px; padding: 8px 9px; border-radius: 12px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__ikona { width: 44px; height: 30px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__text { flex: 1 1 auto; gap: 3px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__logo { height: 12px !important; max-width: 100%; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt strong { font-size: 13.5px; line-height: 17px; }
+  html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kvx-tick { top: -7px; right: -7px; width: 20px; height: 20px; }
+}
