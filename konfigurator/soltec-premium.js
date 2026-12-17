@@ -8315,9 +8315,38 @@ function kvAdresa(kluc, zaloha) {
         const ZOSTAVA_VERZIA = 1;
         const kodujZostavu = (data) => btoa(unescape(encodeURIComponent(JSON.stringify(data))))
           .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        /* Staré dopyty prišli s adresou orezanou na 800 znakov (server ju
+           skracoval), takže `z` je odseknuté uprostred. Taký odkaz sa
+           nezahodí: dekóduje sa, čo prišlo celé, a JSON sa uzavrie za
+           poslednou úplnou hodnotou. Chýbajúce voľby ostanú predvolené. */
+        const opravJson = (s) => {
+          for (let koniec = s.length; koniec > 0; koniec = s.lastIndexOf(',', koniec - 1)) {
+            if (koniec < 0) break;
+            const cast = s.slice(0, koniec);
+            const zasobnik = [];
+            let vText = false, esc = false;
+            for (const ch of cast) {
+              if (vText) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') vText = false; continue; }
+              if (ch === '"') vText = true;
+              else if (ch === '{') zasobnik.push('}');
+              else if (ch === '[') zasobnik.push(']');
+              else if (ch === '}' || ch === ']') zasobnik.pop();
+            }
+            if (vText) continue;
+            try { return JSON.parse(cast + zasobnik.reverse().join('')); } catch (e) {}
+          }
+          throw new Error('zostava');
+        };
         const dekodujZostavu = (text) => {
-          const b64 = String(text).replace(/-/g, '+').replace(/_/g, '/');
-          return JSON.parse(decodeURIComponent(escape(atob(b64 + '==='.slice((b64.length + 3) % 4)))));
+          let b64 = String(text).replace(/-/g, '+').replace(/_/g, '/').replace(/[^A-Za-z0-9+/]/g, '');
+          try { return JSON.parse(decodeURIComponent(escape(atob(b64 + '==='.slice((b64.length + 3) % 4))))); } catch (e) {}
+          b64 = b64.slice(0, b64.length - (b64.length % 4));
+          let bajty = atob(b64), s = null;
+          for (let i = 0; i < 4 && s === null; i++) {
+            try { s = decodeURIComponent(escape(bajty.slice(0, bajty.length - i))); } catch (e) {}
+          }
+          if (s === null) throw new Error('zostava');
+          return opravJson(s);
         };
         const ralFarby = (c) => (c && c.ral) || null;
         const farbaPodlaRal = (ral) => (typeof ral === 'string' && BIO.colors.find((c) => c.ral === ral)) || null;

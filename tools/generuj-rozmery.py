@@ -422,7 +422,8 @@ def katalog_sekcia():
     <div class="kh-kat__ovl">
       <label class="kh-kat__pole"><span>Počet áut</span>
         <select id="kat-a" name="kat-a">
-          <option value="1" selected>Pre 1 auto · od {medzery(od[1])} €</option>
+          <option value="0" selected>Všetky · od {medzery(min(od[1], od[2]))} €</option>
+          <option value="1">Pre 1 auto · od {medzery(od[1])} €</option>
           <option value="2">Pre 2 autá · od {medzery(od[2])} €</option>
           <option value="3">Pre 3 a viac áut · od {medzery(VIAC_AUT_OD)} €</option>
         </select></label>

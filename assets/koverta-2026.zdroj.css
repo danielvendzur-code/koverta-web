@@ -14610,8 +14610,13 @@ body.ma-kh-modal { overflow: hidden; }
 /* Spodný pás na telefóne: vlastná vrstva, aby sa pri scrollovaní a pri
    schovávaní adresného riadku netriasol, a o maličko väčší. */
 @media (max-width: 759px) {
-  .kh-dock { transform: none; backface-visibility: visible; will-change: auto; contain: none; }
-  .kh-dock.je-hero-skryty { transform: translate3d(0, calc(100% + 12px), 0); }
+  /* Vlastná vrstva (translate3d + will-change): iOS ju pri scrollovaní
+     a pri schovávaní adresného riadku len posúva, nič neprekresľuje, takže
+     pás drží na spodku a nelaguje. Kým skript nevyhodnotí polohu, je skrytý
+     — inak by pri otvorení stránky na sekundu prekryl úvod. */
+  .kh-dock { bottom: 0; transform: translate3d(0, 0, 0); backface-visibility: hidden; will-change: transform; contain: layout paint; }
+  .kh-dock.je-hero-skryty,
+  .kh-dock:not(.je-pripraveny) { transform: translate3d(0, calc(100% + 12px), 0); opacity: 0; pointer-events: none; }
   .kh-dock { grid-template-columns: 48px minmax(0, 1fr) 48px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
   .kh-dock .kh-dock__call { width: 48px; height: 48px; min-height: 48px; }
   .kh-dock .kh-dock__call svg { width: 19px; height: 19px; }

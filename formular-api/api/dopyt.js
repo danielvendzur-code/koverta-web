@@ -299,7 +299,7 @@ export function telOdkaz(telefon) {
 
 /* Stránka, z ktorej dopyt prišiel, je odkaz len vtedy, keď je naša. */
 export function odkazStranky(stranka) {
-  const t = text(stranka, 800);
+  const t = text(stranka, 6000);
   if (!/^https:\/\/((www\.)?koverta\.sk|danielvendzur-code\.github\.io)\//i.test(t)) return html(t);
   const kratka = t.replace(/^https:\/\/(www\.)?/i, '').replace(/[?#].*$/, '');
   return `<a href="${html(t)}" style="color:#12171a">${html(kratka)}</a>`;
@@ -359,7 +359,7 @@ export default async function handler(req, res) {
   const data = {
     typ: jedenRiadok(telo.typ, 120), meno: jedenRiadok(telo.meno, 160), telefon: jedenRiadok(telo.telefon, 80),
     email: jedenRiadok(telo.email, 254), miesto: jedenRiadok(telo.miesto, 200), sprava: text(telo.sprava, 5000),
-    suhlas: text(telo.suhlas, 300), stranka: text(telo.stranka, 800)
+    suhlas: text(telo.suhlas, 300), stranka: text(telo.stranka, 6000)
   };
   /* Povinné sú len meno a telefón. E-mail je nepovinný, ak ho však
      návštevník vyplní, musí byť platný. */

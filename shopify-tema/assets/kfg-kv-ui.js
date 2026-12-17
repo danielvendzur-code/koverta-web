@@ -530,7 +530,7 @@
   /* ------------------------------------------------------------------ ROZMER
      Veľké číslo, ktoré sa dá prepísať, tlačidlá − / + po katalógových
      rozmeroch, pravítko so žltou guličkou a pri Koverte pás „1 auto | 2 autá“.
-     Hĺbka Koverty (tri katalógové hodnoty) je prepínač. Napísaný rozmer mimo
+     Hĺbka má to isté pole ako šírka. Napísaný rozmer mimo
      katalógu sa pošle konfigurátoru ako rozmer na mieru (udalosť sp:namieru). */
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
   function cislo(t) { var d = String(t || '').replace(/[^\d]/g, ''); return d ? parseInt(d, 10) : null; }
@@ -570,8 +570,10 @@
       var snap = function () { return aktModel().snap === true; };
       field.classList.add('kvx-field');
 
-      /* Hĺbka Koverty: len pár katalógových hodnôt → prepínač. */
-      if (koverta && k === 'l' && zoznam().length && zoznam().length <= 4) {
+      /* Hĺbka Koverty mala prepínač troch hodnôt a nedala sa prepísať.
+         Teraz má to isté pole ako šírka: číslo na prepísanie a posuvník
+         po cenníkových rozmeroch (pokyn majiteľa, 17. 12. 2026). */
+      if (false) {
         field.classList.add('kvx-field--seg');
         var seg = el('div', { class: 'kvx-segs', role: 'radiogroup', 'aria-label': nazov });
         var segBtns = zoznam().map(function (v) {
