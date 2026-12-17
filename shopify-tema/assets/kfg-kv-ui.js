@@ -288,8 +288,8 @@
        panel o kus nižšie. */
     var scrollBox = panel.querySelector('.sp-steps');
     if (scrollBox) {
-      var viac = el('button', { type: 'button', class: 'kvx-viac', 'aria-label': 'Ďalšie voľby nižšie', hidden: '' },
-        '<span>Ďalšie voľby nižšie</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+      var viac = el('button', { type: 'button', class: 'kvx-viac', 'aria-label': 'Posunúť nižšie, je tu viac', hidden: '' },
+        '<span>Viac nižšie</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
       scrollBox.parentNode.insertBefore(viac, scrollBox.nextSibling);
       var viacRaf = 0;
       var viacStav = function () {
