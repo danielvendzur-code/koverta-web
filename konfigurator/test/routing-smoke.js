@@ -165,12 +165,19 @@ module.exports = async function routingSmoke(browser) {
         assert(Object.values(withExtra.extras).some(v => v > 0), `${route}: extra did not change`);
         assert(withExtra.price.total > beforeExtra, `${route}: selected extra did not increase price`);
       }
-      await page.locator('[data-sp-cfg-open]:visible, .kvx-tools__full:visible').first().click();
-      assert(await page.locator('[data-sp-section]').evaluate(el => el.classList.contains('is-full')), `${route}: fullscreen did not open`);
-      assert(await overflow() <= 4, `${route}/${device}: fullscreen overflow`);
-      await page.screenshot({path:`qa-artifacts/config-${route}-${device}-fullscreen.png`});
-      await page.locator('[data-sp-cfg-close]:visible, .kvx-tools__full:visible').first().click();
-      assert(!(await page.locator('[data-sp-section]').evaluate(el => el.classList.contains('is-full'))), `${route}: fullscreen did not close`);
+      /* Na telefóne je konfigurátor cez celé okno a celá obrazovka by
+         schovala tlačidlá pod lištu prehliadača — tlačidlo tam nie je. */
+      const fsBtn = page.locator('[data-sp-cfg-open]:visible, .kvx-tools__full:visible');
+      if (device === 'mobile') {
+        assert(await fsBtn.count() === 0, `${route}/mobile: fullscreen button should be hidden`);
+      } else {
+        await page.locator('[data-sp-cfg-open]:visible, .kvx-tools__full:visible').first().click();
+        assert(await page.locator('[data-sp-section]').evaluate(el => el.classList.contains('is-full')), `${route}: fullscreen did not open`);
+        assert(await overflow() <= 4, `${route}/${device}: fullscreen overflow`);
+        await page.screenshot({path:`qa-artifacts/config-${route}-${device}-fullscreen.png`});
+        await page.locator('[data-sp-cfg-close]:visible, .kvx-tools__full:visible').first().click();
+        assert(!(await page.locator('[data-sp-section]').evaluate(el => el.classList.contains('is-full'))), `${route}: fullscreen did not close`);
+      }
 
       /* Odmerané scény z Expivi existujú len pre prístrešok pre auto — sú to
          konkrétne katalógové zostavy 7000 × 5200 a 7000 × 6000. Záhradný
