@@ -1113,13 +1113,13 @@ function kvAdresa(kluc, zaloha) {
             return Object.assign({}, band, model().kvStenovyPas,
               { stlpyNaVaznici: false, vaznicStred: null, stenovy: true });
           }
-          /* Hĺbka 5,2 m (pokyn majiteľa, 16. 12. 2026): stĺpy nestoja pod
-             väznicami s metrovým presahom, ale v osiach čelných rámov —
-             zadné pri zadnej hrane a predné pri odkvape, takže zvod ide
-             rovno po stĺpe. Tak to má aj odmeraná zostava 7,0 × 5,2 m.
-             Počet stĺpov ani väznice sa nemenia. */
+          /* Hĺbka 5,2 m, štyri stĺpy (výkres 05000520-04, pokyn majiteľa
+             17. 12. 2026): pri vjazde strecha prečnieva o 1 049 mm a predné
+             stĺpy stoja pod prvým priečnym profilom (os 1 099 mm od hrany),
+             zadné stĺpy stoja v rohoch pri odkvape — zvod ide vzadu vľavo
+             po rohovom stĺpe. */
           if (band.stlpyNaVaznici && lengthMM() === 5200) {
-            return Object.assign({}, band, { stlpyNaVaznici: false });
+            return Object.assign({}, band, { stlpyNaVaznici: false, predPresah: 1099 });
           }
           return band;
         };
@@ -1221,8 +1221,11 @@ function kvAdresa(kluc, zaloha) {
              osami čelných rámov na rovnaké polia so stropom. */
           if (b && b.vaznicStred) {
             const sm = L / 4 + Number(b.vaznicStred);
-            return { zad: zad, odk: odk, stred: stred, pole: sm,
-                     vaz: [stred - sm, stred, stred + sm] };
+            const vazSm = [stred - sm, stred, stred + sm];
+            /* Predný presah podľa výkresu: prvý priečny profil (a pod ním
+               predné stĺpy) stojí presne tam, kde ho má výkres. */
+            if (b.predPresah) vazSm[0] = Number(b.predPresah);
+            return { zad: zad, odk: odk, stred: stred, pole: sm, vaz: vazSm };
           }
           const strop = Number(b && b.vaznicPole) || 0;
           const nv = strop > 0
@@ -1247,6 +1250,7 @@ function kvAdresa(kluc, zaloha) {
           if (measured) return measured.postAxes.slice();
           const o = kvOsnova(), b = kvBand(), n = Math.max(2, postLayout().n);
           if (b && b.stlpyNaVaznici) return [o.vaz[0], o.vaz[o.vaz.length - 1]];
+          if (b && b.predPresah) return [o.vaz[0], o.odk];
           const out = [o.zad];
           for (let i = 1; i < n - 1; i++)
             out.push(o.vaz[Math.round(((o.vaz.length - 1) * i) / (n - 1))]);
@@ -1268,7 +1272,7 @@ function kvAdresa(kluc, zaloha) {
           const side = kvExportPost100() ? 100 : (Number(R.postW) || 100);
           // Connection role is independent of section: four-post cantilever
           // assemblies still connect along the side beam, not the end frame.
-          const roh = rohovy && !(b && b.stlpyNaVaznici);
+          const roh = rohovy && !(b && b.stlpyNaVaznici) && !(b && b.predPresah && i === 0);
           return { d: side, w: side, roh };
         };
         /* Krytinu volí len model, ktorý ju v cenníku má — teda G. Ostatné

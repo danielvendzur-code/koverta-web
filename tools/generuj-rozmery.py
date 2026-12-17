@@ -367,22 +367,41 @@ def karta(w, l, cena, n, kotva='', zahrada=False):
 
 
 def karta_viac():
-    """Tabuľkový rozmer pre 3 a viac áut (9 × 6 m). Nie je v konfigurátore,
-    preto karta otvára dopyt s predvyplneným rozmerom."""
+    """Jeden prístrešok 9 × 6 m pre 3 autá (9 stĺpov, kalkulácia „9x6x6“,
+    realizácia Klokočov). Nie je v konfigurátore, preto karta otvára dopyt
+    s predvyplneným rozmerom."""
     nazov = '9 × 6 m'
     return (f'<li class="kh-karta kh-karta--viac" data-a="3" id="roz-3-auta">'
             f'<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o prístrešok {nazov} pre 3 autá: " '
             f'data-k-dopyt-kontext="Prístrešok pre 3 autá · {nazov} · od {medzery(VIAC_AUT_OD)} €" '
             f'aria-label="{nazov} pre 3 autá, od {medzery(VIAC_AUT_OD)} €, nezáväzná cenová ponuka">'
-            f'<span class="kh-karta__foto"><img class="kh-karta__a" src="../assets/mapa/horne-saliby.jpg" '
-            f'srcset="../assets/mapa/horne-saliby-w640.webp 640w, ../assets/mapa/horne-saliby-w1000.webp 1000w, ../assets/mapa/horne-saliby.jpg 1280w" '
-            f'sizes="(max-width: 619px) 92vw, (max-width: 1099px) 46vw, 640px" width="1280" height="854" '
-            f'alt="Dlhý prístrešok Koverta pre viac áut, Horné Saliby" loading="lazy" decoding="async"></span>'
+            f'<span class="kh-karta__foto"><img class="kh-karta__a" src="../assets/mapa/klokocov.jpg" '
+            f'srcset="../assets/mapa/klokocov-w1000.webp 1000w, ../assets/mapa/klokocov.jpg 1280w" '
+            f'sizes="(max-width: 619px) 92vw, (max-width: 1099px) 46vw, 640px" width="1280" height="960" '
+            f'alt="Prístrešok Koverta 9 × 6 m pre tri autá, Klokočov" loading="lazy" decoding="async"></span>'
             f'<span class="kh-karta__text"><strong class="kh-karta__nazov">{nazov}</strong>'
-            f'<span class="kh-karta__meta">54 m² · 3 autá · spojené prístrešky</span>'
+            f'<span class="kh-karta__meta">54 m² · 3 autá · 9 stĺpov</span>'
             f'<span class="kh-karta__cena"><small>od</small> {medzery(VIAC_AUT_OD)} €</span>'
             f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>14 farieb</em></span>'
             f'<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka</span></span></a></li>')
+
+
+def karta_spojene():
+    """Spojené prístrešky pre viac áut — iný výrobok ako jeden prístrešok
+    pre 3 autá. Cenu zatiaľ nemáme z cenníka, preto ide do ponuky."""
+    return ('<li class="kh-karta kh-karta--viac" data-a="3" id="roz-spojene">'
+            '<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o spojené prístrešky pre viac áut: " '
+            'data-k-dopyt-kontext="Spojené prístrešky pre viac áut" '
+            'aria-label="Spojené prístrešky pre viac áut, cena v nezáväznej ponuke">'
+            '<span class="kh-karta__foto"><img class="kh-karta__a" src="../assets/mapa/horne-saliby.jpg" '
+            'srcset="../assets/mapa/horne-saliby-w640.webp 640w, ../assets/mapa/horne-saliby-w1000.webp 1000w, ../assets/mapa/horne-saliby.jpg 1280w" '
+            'sizes="(max-width: 619px) 92vw, (max-width: 1099px) 46vw, 640px" width="1280" height="854" '
+            'alt="Spojené prístrešky Koverta pre viac áut, Horné Saliby" loading="lazy" decoding="async"></span>'
+            '<span class="kh-karta__text"><strong class="kh-karta__nazov">Spojené prístrešky</strong>'
+            '<span class="kh-karta__meta">pre viac áut · rozmer na mieru</span>'
+            '<span class="kh-karta__cena"><small>cena</small> v ponuke</span>'
+            f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>14 farieb</em></span>'
+            '<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka</span></span></a></li>')
 
 
 def katalog_sekcia():
@@ -398,6 +417,7 @@ def katalog_sekcia():
             for w in ws:
                 karty += karta(w, l, P[li][W.index(w)], n, kotvy.pop(n, ''))
     karty += karta_viac()
+    karty += karta_spojene()
     hlbky = ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
     filtre = '\n  '.join(
         f'.kh-kat:has(#kat-l option[value="{l}"]:checked) .kh-karta:not([data-a="3"]):not([data-l="{l}"]) {{ display: none; }}'
@@ -468,6 +488,8 @@ def obnov_strukturovane_data(html):
                 it['offers']['price'] = f'{P[li][W.index(w)]}.00'
                 it['offers']['url'] = url
                 nove.append(it)
+        # Jeden prístrešok 9 × 6 m pre 3 autá má fotku z Klokočova (9 stĺpov).
+        posledny['image'] = 'https://danielvendzur-code.github.io/koverta-web/assets/mapa/klokocov.jpg'
         nove.append(posledny)
         zoz['itemListElement'] = [{'@type': 'ListItem', 'position': i + 1, 'item': it} for i, it in enumerate(nove)]
         zoz['numberOfItems'] = len(nove)
