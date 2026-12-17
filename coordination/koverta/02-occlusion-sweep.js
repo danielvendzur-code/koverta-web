@@ -226,8 +226,8 @@ async function saveCandidateScreenshots(page, candidate, prefix) {
   const allConfigurations = dimensions.widths.flatMap(width =>
     dimensions.lengths.map(length => [width, length])
   );
-  if (allConfigurations.length !== 54) {
-    throw new Error('Expected 54 supported Koverta dimension combinations, got ' + allConfigurations.length);
+  if (allConfigurations.length !== 60) {
+    throw new Error('Expected 60 supported Koverta dimension combinations, got ' + allConfigurations.length);
   }
   if (!Number.isInteger(SHARD_INDEX) || !Number.isInteger(SHARD_TOTAL) ||
       SHARD_TOTAL < 1 || SHARD_INDEX < 0 || SHARD_INDEX >= SHARD_TOTAL) {

@@ -196,8 +196,8 @@ jobs:
       matrix:
         # Namerané na behu 35469231125: štyri časti component-visibility
         # dobehli za 25 až 37 minút, ale occlusion-sweep aj focused-render-qa
-        # skončili presne na 55. minúte ako `cancelled`. Sweep prejde 54
-        # kombinácií rozmerov, takže na tretiny to bolo 18 na časť — priveľa.
+        # skončili presne na 55. minúte ako `cancelled`. Sweep prejde 60
+        # kombinácií rozmerov (pôvodne 54), takže na tretiny to bolo 18 na časť — priveľa.
         # Deväť častí dá šesť kombinácií na časť, čiže okolo osemnástich minút.
         # Focused-render-qa delenie nemalo vôbec; má tri rozmery, tak tri časti.
         include:
