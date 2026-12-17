@@ -219,6 +219,11 @@ body { margin: 0; background: #fff; }
 {%- if request.page_type == 'page' and page.handle == 'konfigurator' %}
 <link rel="stylesheet" href="{{ 'kfg-soltec-premium.css' | asset_url }}">
 <link rel="stylesheet" href="{{ 'kfg-koverta-cfg-skin.css' | asset_url }}">
+<script>
+/* Nový vzhľad konfigurátora sa zapne hneď, aby pri načítaní neblikol starý.
+   Keby sa vrstva vzhľadu (kv-ui.js) do 12 s nenačítala, vráti sa pôvodný. */
+(function(d){d.classList.add('kvx');setTimeout(function(){if(!d.classList.contains('kvx-ready'))d.classList.remove('kvx');},12000);})(document.documentElement);
+</script>
 {%- endif %}
 </head>
 <body class="{% if template.name == 'index' %}k-home{% endif %}">

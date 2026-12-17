@@ -355,6 +355,11 @@
       body.push('');
       body.push('Najbližšia katalógová zostava použitá iba ako cenová referencia: ' + configuredSize + (configuredHeight ? ', výška ' + configuredHeight : '') + '.');
       body.push('Atypický rozmer je samostatný dopyt na technické posúdenie. Konfigurátor nepotvrdzuje jeho realizovateľnosť ani cenu.');
+    } else if (root.hasAttribute('data-sp-na-mieru')) {
+      /* Rozmer napísaný do čísla mimo katalógu (návrh 12/2026). */
+      body.push('Mám záujem o oceľový prístrešok Koverta v rozmere na mieru.');
+      body.push('Rozmer na mieru: ' + configuredSize + (configuredHeight ? ', výška ' + configuredHeight : '') + ' (na_mieru: true).');
+      body.push('Cenu rozmeru na mieru nacenime a pošleme v ponuke.');
     } else {
       body.push('Mám záujem o oceľový prístrešok Koverta.');
       body.push('Rozmer: ' + configuredSize + (configuredHeight ? ', výška ' + configuredHeight : '') + '.');

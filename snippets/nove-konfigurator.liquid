@@ -286,6 +286,11 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <link rel="stylesheet" href="{{ 'kfg-soltec-premium.css' | asset_url }}">
 <!-- Vzhľad zhodný s webom. Iba kozmetika — logika a cenník ostávajú v súbore vyššie. -->
 <link rel="stylesheet" href="{{ 'kfg-koverta-cfg-skin.css' | asset_url }}">
+<script>
+/* Nový vzhľad konfigurátora sa zapne hneď, aby pri načítaní neblikol starý.
+   Keby sa vrstva vzhľadu (kv-ui.js) do 12 s nenačítala, vráti sa pôvodný. */
+(function(d){d.classList.add('kvx');setTimeout(function(){if(!d.classList.contains('kvx-ready'))d.classList.remove('kvx');},12000);})(document.documentElement);
+</script>
 <style>
   /* Konfigurátor stojí na premenných zo starej témy: nadpisy v Titilliu a
      text s prestrkom 0,06 rem. Dopytová sekcia pod ním patrí zvyšku webu a
@@ -605,6 +610,10 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <!-- Doplnky ku konfigurátoru: zadanie rozmeru číslom, fullscreen bez scrollovania.
      Nadstavba nad runtime, nič v ňom neprepisuje. -->
 <script src="{{ 'kfg-koverta-cfg-enhance.js' | asset_url }}"></script>
+
+<!-- Vzhľad konfigurátora 2026 (návrh Claude Design): hlavička panela, kroky,
+     cenová lišta, nástroje nad 3D a okno scény. Logiku nemení. -->
+<script src="{{ 'kfg-kv-ui.js' | asset_url }}"></script>
 
 <!-- Rozmer z adresy. Tabuľky rozmerov na podstránkach viedli do e-shopu,
      ktorý končí. Teraz vedú sem a rovno s rozmerom: ?w= je šírka, ?l= je
