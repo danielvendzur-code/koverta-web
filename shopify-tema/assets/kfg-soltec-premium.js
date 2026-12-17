@@ -6897,7 +6897,7 @@ function kvAdresa(kluc, zaloha) {
               + `<span><strong>${label}</strong><small>${sec}</small></span>`;
             host.appendChild(button);
           };
-          if (parF) chip('iso', !volitelna, ROOF_FIXED.label, ROOF_FIXED.sec, '#d7d5c8', '#a7aaa8', true);
+          if (parF) chip('iso', !volitelna, ROOF_FIXED.label, ROOF_FIXED.sec, '#d7d5c8', '#a7aaa8', Boolean(parG));
           if (parG) {
             ROOF_SKINS.forEach((sk, i) => chip(String(i), volitelna && i === state.roofSkin,
               sk.label, `profil ${sk.sec}`, sk.chipTop, sk.chipLow, true));

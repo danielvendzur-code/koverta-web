@@ -224,7 +224,10 @@
           var box = el('span', { class: /\d/.test(ch) ? 'kvx-odo__d' : 'kvx-odo__c' });
           var strip = el('span', { class: 'kvx-odo__s' });
           if (/\d/.test(ch)) {
-            strip.textContent = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9';
+            /* Každá číslica má vlastný riadok s pevnou výškou. Stĺpec z textu
+               s koncami riadkov si iPhone vysádzal inak a číslica ostala
+               zaseknutá medzi dvoma polohami (hlásenie majiteľa, 17. 12. 2026). */
+            for (var c = 0; c < 10; c++) strip.appendChild(el('span', { class: 'kvx-odo__r' }, String(c)));
             strip.style.transform = 'translateY(-' + (prvy ? Number(ch) : 0) * 1.1 + 'em)';
           } else strip.textContent = ch;
           box.appendChild(strip);
@@ -1059,7 +1062,11 @@
         var bsub = [];
         if (vsetky > steny.length) bsub.push('ostatné strany otvorené');
         if (kon) bsub.push(kon.k.replace(/^Konštrukcia pre steny:\s*/i, '').toLowerCase());
-        riadok('Boky', 'Boky', steny.map(function (d) { return d.k.replace(/:\s*(.)/, function (m, c) { return ': ' + c.toLowerCase(); }); }).join(', '), bsub.join(' · '), cenaSkupiny(boky));
+        riadok('Boky', 'Boky', steny.map(function (d) { return d.k.replace(/:\s*(.)(.?)/, function (m, c, d2) {
+          /* Skratka ostáva veľkými (ZIP, ISO): zmenší sa len bežné slovo. */
+          var skratka = d2 && d2 !== d2.toLowerCase();
+          return ': ' + (skratka ? c : c.toLowerCase()) + d2;
+        }); }).join(', '), bsub.join(' · '), cenaSkupiny(boky));
       } else if (krokPodla('Boky')) {
         riadok('Boky', 'Boky', 'Všetky strany otvorené', '', '');
       }
@@ -1153,7 +1160,10 @@
         var cat = (r.querySelector('.kvx-sum__cat') || {}).textContent || '';
         if (/Farba/i.test(cat)) return sub ? sub.textContent : '';
         var t = v ? v.textContent : '';
-        return /otvorené|Bez doplnkov/i.test(t) ? '' : t.toLowerCase();
+        /* Malým len bežné slová — skratky (ZIP, K130, ISO) ostávajú, ako sú. */
+        return /otvorené|Bez doplnkov/i.test(t) ? '' : t.replace(/\S+/g, function (w) {
+          return /\d/.test(w) || w.slice(1) !== w.slice(1).toLowerCase() ? w : w.toLowerCase();
+        });
       }).filter(Boolean);
       back.querySelector('.kvx-sf__zt span').textContent = casti.join(' · ');
       var mini = root.querySelector('[data-sp-mini-total]');

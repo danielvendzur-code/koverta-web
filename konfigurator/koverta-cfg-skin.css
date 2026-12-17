@@ -2306,3 +2306,17 @@ html.kvx #SoltecPremium .kvx-boky .sp-side-btn--rear, html.kvx #SoltecPremium .k
   html.kvx #SoltecPremium .sp-tiles .sp-tile svg, html.kvx #SoltecPremium .sp-tiles .sp-tile img { max-height: 46px; width: auto; }
   html.kvx #SoltecPremium .sp-tiles .sp-tile span { font-size: 12px; line-height: 15px; }
 }
+
+/* Tachometer: číslice v pevných riadkoch (iPhone nechal číslicu zaseknutú
+   medzi dvoma polohami), stĺpce zarovnané hore, bez zväčšovania písma. */
+html.kvx #SoltecPremium .kvx-odo { align-items: flex-start; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.kvx #SoltecPremium .kvx-odo__d { height: 1.1em; line-height: 1.1em; }
+html.kvx #SoltecPremium .kvx-odo__d .kvx-odo__s { white-space: normal; will-change: transform; }
+html.kvx #SoltecPremium .kvx-odo__r { display: block; height: 1.1em; line-height: 1.1em; }
+
+/* Krúžky krokov pri prechode naskočia o 12 % väčšie — nad nimi musí byť
+   miesto, inak sa vrch krúžku orezal (hlásenie majiteľa z telefónu). */
+html.kvx #SoltecPremium .kvx-steps .sp-rail { padding-top: 5px !important; }
+html.kvx #SoltecPremium .kvx-steps__track,
+html.kvx #SoltecPremium .kvx-steps__prog { top: 20px; }
+@keyframes kvxPop { 0% { transform: scale(.7); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
