@@ -347,7 +347,12 @@
       tools.appendChild(fs);
     }
     stage.appendChild(tools);
-    if (zoomToggle) zoomToggle.hidden = true;
+    /* Priblíženie je v novom paneli stále zapnuté (koliesko, +/−, dva prsty).
+       Pôvodný prepínač ho zapína — bez toho by koliesko ani klávesy nešli. */
+    if (zoomToggle) {
+      if (zoomToggle.getAttribute('aria-pressed') !== 'true') zoomToggle.click();
+      zoomToggle.hidden = true;
+    }
 
     /* Nápoveda k ovládaniu: len raz, po 6 s zmizne. */
     var hint = stage.querySelector('.sp-stage__hint');
@@ -598,7 +603,7 @@
       var nudgeBox = slider.parentNode;
       rl.appendChild(slider);
       var zony = null;
-      if (koverta && k === 'w') {
+      if (page === 'koverta' && k === 'w') {
         zony = el('div', { class: 'kvx-rl__zony', 'aria-hidden': 'true' });
         var autoIk = '<svg viewBox="0 0 20 17" aria-hidden="true"><path d="M2 12.5V9.5l2-4h8l3 4h1.5a1.5 1.5 0 0 1 1.5 1.5v1.5"/><circle cx="5.5" cy="13" r="1.6"/><circle cx="13.5" cy="13" r="1.6"/></svg>';
         zony.innerHTML = '<span class="kvx-zona" data-z="1">' + autoIk + '<span>1 auto</span></span><span class="kvx-zona" data-z="2">' + autoIk + autoIk + '<span>2 autá</span></span>';
@@ -617,7 +622,9 @@
       if (scale) { scale.classList.add('kvx-scale'); field.insertBefore(scale, kotva); }
       field.appendChild(mieru);
 
-      var HRANICA = 5000;   // pás „1 auto | 2 autá“ podľa návrhu
+      /* Pás „1 auto | 2 autá“: hranica ako v katalógu (generuj-rozmery.py,
+         auta()) — 1 auto do šírky 5,4 m, 2 autá od 5,6 m. */
+      var HRANICA = 5500;
       var kresli = function () {
         var lo = Number(slider.min), hi = Number(slider.max);
         ticks.innerHTML = '';
@@ -630,7 +637,7 @@
           for (var x = Math.ceil(lo / krok) * krok; x <= hi; x += krok) dalsie.push(x);
           body = body.concat(dalsie).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return a - b; });
         }
-        var hlavne = [lo, hi, koverta && k === 'w' ? HRANICA : null];
+        var hlavne = [lo, hi];
         body.forEach(function (x) {
           var t = el('span', { class: 'kvx-tk' + (hlavne.indexOf(x) > -1 ? ' kvx-tk--big' : '') + (x <= v ? ' is-on' : '') + (Math.abs(x - v) < 1 ? ' is-at' : '') });
           t.style.setProperty('--p', ((x - lo) / (hi - lo)).toFixed(4));
@@ -961,7 +968,7 @@
       var w = cislo(txt('[data-sp-w-out]')), l = cislo(txt('[data-sp-l-out]')), h = cislo(txt('[data-sp-h-out]'));
       var model = (base.k.split('·')[0] || '').trim();
       var sub = [];
-      if (koverta && w) sub.push(w >= 5000 ? 'pre 2 autá' : 'pre 1 auto');
+      if (page === 'koverta' && w) sub.push(w >= 5500 ? 'pre 2 autá' : 'pre 1 auto');
       else if (model) sub.push(model);
       if (h) sub.push('výška ' + fmt(h) + ' mm');
       if (root.hasAttribute('data-sp-na-mieru')) sub.push('rozmer na mieru');
@@ -1203,11 +1210,15 @@
   function start() {
     var root = document.getElementById('SoltecPremium');
     if (!root) return;
-    if (root.querySelector('.sp-rail') && root.querySelector('.sp-navrow')) { init(root); return; }
+    /* Čaká sa, kým konfigurátor dobehne celý štart (bootConfigurator):
+       ten prestavuje kroky a pridáva ovládanie. Šablóna z cfg-pages.js má
+       .sp-rail aj .sp-navrow už pred ním, takže tie nestačia. */
+    var hotovo = function () { return root.dataset.spBooted === 'true' && root.querySelector('.sp-rail') && root.querySelector('.sp-navrow'); };
+    if (hotovo()) { init(root); return; }
     var mo = new MutationObserver(function () {
-      if (root.querySelector('.sp-rail') && root.querySelector('.sp-navrow') && root.dataset.spReady === 'true') { mo.disconnect(); init(root); }
+      if (hotovo()) { mo.disconnect(); init(root); }
     });
-    mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-sp-ready'] });
+    mo.observe(root, { attributes: true, attributeFilter: ['data-sp-booted'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

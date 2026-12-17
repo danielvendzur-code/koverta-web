@@ -8285,7 +8285,8 @@ function kvAdresa(kluc, zaloha) {
           lt: Math.round(state.louverT * 100) / 100,
           fc: ralFarby(state.frameColor), lc: ralFarby(state.louverColor), bc: ralFarby(state.boxColor),
           rf: state.roofFinish, rs: state.roofSkin, ks: state.kvStrecha, s: state.sides, c: state.car, x: state.extras,
-          a: state.anchor, b: state.box, ce: state.ceiling, ls: state.ledSet, sn: state.sensors, pk: state.picks
+          a: state.anchor, b: state.box, ce: state.ceiling, ls: state.ledSet, sn: state.sensors, pk: state.picks,
+          nm: state.naMieru
         });
         const obnovZostavu = (d) => {
           if (!d || typeof d !== 'object' || d.v !== ZOSTAVA_VERZIA || (d.p && d.p !== (BIO.page || ''))) return false;
@@ -8300,6 +8301,11 @@ function kvAdresa(kluc, zaloha) {
           if (w) state.widthValue = Math.round(w);
           if (l) state.lengthValue = Math.round(l);
           if (h) state.height = Math.round(h);
+          /* Rozmer na mieru (mimo katalógu) — inak by odkaz ukázal katalógový. */
+          if (d.nm && typeof d.nm === 'object') {
+            const nw = cislo(d.nm.w, 1000, 12000), nl = cislo(d.nm.l, 1000, 15000);
+            state.naMieru = (nw !== null || nl !== null) ? { w: nw !== null ? Math.round(nw) : null, l: nl !== null ? Math.round(nl) : null } : null;
+          }
           const ld = cislo(d.ld, 0, 50); if (ld !== null) state.load = Math.round(ld);
           const lt = cislo(d.lt, 0, 1); if (lt !== null) state.louverT = lt;
           const fc = farbaPodlaRal(d.fc); if (fc) state.frameColor = fc;
@@ -8372,10 +8378,15 @@ function kvAdresa(kluc, zaloha) {
           zapisCakac = 0;
           let q, z;
           try { q = new URLSearchParams(location.search); z = kodujZostavu(zostavaData()); } catch (e) { return; }
-          const w = Number.isFinite(state.widthValue) ? String(Math.round(state.widthValue)) : null;
-          const l = Number.isFinite(state.lengthValue) ? String(Math.round(state.lengthValue)) : null;
-          if (q.get('z') === z && (!w || q.get('w') === w) && (!l || q.get('l') === l)) return;
+          /* Pri rozmere na mieru nesie rozmer len `z`: w/l by pri otvorení
+             nastavil posuvník (index.html, kvRozmerZAdresy) a ten rozmer na
+             mieru zruší. */
+          const mieru = Boolean(state.naMieru);
+          const w = !mieru && Number.isFinite(state.widthValue) ? String(Math.round(state.widthValue)) : null;
+          const l = !mieru && Number.isFinite(state.lengthValue) ? String(Math.round(state.lengthValue)) : null;
+          if (q.get('z') === z && (mieru ? !q.has('w') && !q.has('l') : (!w || q.get('w') === w) && (!l || q.get('l') === l))) return;
           q.set('z', z);
+          if (mieru) { q.delete('w'); q.delete('l'); }
           if (w) q.set('w', w);
           if (l) q.set('l', l);
           try { history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash); } catch (e) {}
@@ -8421,6 +8432,8 @@ function kvAdresa(kluc, zaloha) {
           if (booted) return;
           booted = true;
           bootConfigurator();
+          /* Signál pre vrstvu vzhľadu (kv-ui.js): štart je celý hotový. */
+          root.dataset.spBooted = 'true';
         };
         if ('IntersectionObserver' in window) {
           const cfgObserver = new IntersectionObserver((entries) => {
