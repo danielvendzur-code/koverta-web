@@ -2,7 +2,10 @@
    profile K75 a MODEL 2 zelená na profile R100. Obidve nesú vetu „CENA SE
    DOLOČI POSAMEZNO ZA VSAK PROJEKT", takže voľba smie meniť model a text
    dopytu, ale nesmie hýbať cenou a musí povedať, že krytina v cene nie je.
-   Modely F a SL krytinu nevolia — ich strecha je ISO panel. */
+   Na terase sa ukazujú všetky tri krytiny naraz (ISO panel rady F, sklo
+   a zelená rady G) a voľba z druhej rady prepne model F170 ↔ G170
+   (pokyn majiteľa, 17. 12. 2026). Autoprístrešok inú krytinu než ISO panel
+   nemá, tam ostáva napevno. */
 const PLAYWRIGHT = process.env.PLAYWRIGHT_PATH || 'playwright';
 const { chromium } = require(PLAYWRIGHT);
 const { prepareContext, watchErrors } = require('./browser-qa');
@@ -53,7 +56,7 @@ const adresaStranky = (name) => (/[?&]page=[a-z]+/.test(BASE) ? BASE.replace(/([
     await model(m);
     const sklo = await stav();
     chyba(sklo.viditeľné, `${m}: voľba krytiny sa nezobrazila`);
-    chyba(sklo.volieb === 2, `${m}: volieb krytiny je ${sklo.volieb}, majú byť dve`);
+    chyba(sklo.volieb === 3, `${m}: volieb krytiny je ${sklo.volieb}, majú byť tri (ISO panel, sklo, zelená)`);
     chyba(/sklo/i.test(sklo.hodnota || ''), `${m}: východisková krytina nie je sklo, ale „${sklo.hodnota}"`);
     chyba(/K75/.test(sklo.poznámka || ''), `${m}: poznámka pri skle neuvádza nosný profil K75`);
 
@@ -91,13 +94,29 @@ const adresaStranky = (name) => (/[?&]page=[a-z]+/.test(BASE) ? BASE.replace(/([
     await krytina(0);
   }
 
-  /* Modely s ISO panelom krytinu nevolia, ale musí byť napísaná: bez toho
-     zoznam krytín vyzeral tak, že ISO panel neexistuje. */
-  for (const [stranka, modely] of [['canopy', ['F170', 'F240']], ['carport', ['F170', 'SL170']]]) {
-    if (stranka !== 'canopy') {
-      await page.goto(adresaStranky(stranka), { waitUntil: 'load', timeout: 60000 });
-      await page.waitForTimeout(2000);
-    }
+  /* Terasa: pri F sa ponúkajú všetky tri krytiny, sklo prepne F na G
+     s rovnakým profilom a ISO panel ho vráti späť. */
+  const zvolenyModel = () => page.evaluate(() =>
+    (document.querySelector('[data-sp-model][aria-pressed="true"]') || {}).dataset?.spModel || null);
+  for (const m of ['F170', 'F240']) {
+    await model(m);
+    const s = await stav();
+    chyba(s.viditeľné, `canopy/${m}: krytina strechy sa vôbec nezobrazuje`);
+    chyba(s.volieb === 3, `canopy/${m}: krytín je ${s.volieb}, majú byť tri`);
+    chyba(/ISO panel/i.test(s.hodnota || ''), `canopy/${m}: krytina nie je pomenovaná ako ISO panel`);
+    await krytina(0);
+    const g = await zvolenyModel();
+    chyba(g === m.replace('F', 'G'), `canopy/${m}: sklo neprepol model na ${m.replace('F', 'G')} (je ${g})`);
+    await krytina('iso');
+    const f = await zvolenyModel();
+    chyba(f === m, `canopy/${m}: ISO panel nevrátil model ${m} (je ${f})`);
+  }
+
+  /* Autoprístrešok inú krytinu nemá: ISO panel je napísaný, ale nie je to
+     voľba — bez toho zoznam krytín vyzeral tak, že ISO panel neexistuje. */
+  for (const [stranka, modely] of [['carport', ['F170', 'SL170']]]) {
+    await page.goto(adresaStranky(stranka), { waitUntil: 'load', timeout: 60000 });
+    await page.waitForTimeout(2000);
     for (const m of modely) {
       await model(m);
       const s = await stav();
@@ -133,5 +152,5 @@ const adresaStranky = (name) => (/[?&]page=[a-z]+/.test(BASE) ? BASE.replace(/([
     console.error(zle.join('\n'));
     throw new Error(`Krytina strechy: ${zle.length} nezrovnalostí`);
   }
-  console.log('Roof covering PASS: G ponúka sklo aj zelenú strechu, cena sa nemení, dopyt to hovorí, F a SL majú ISO panel napevno a boky nenesú strešný plášť.');
+  console.log('Roof covering PASS: G ponúka sklo aj zelenú strechu, cena sa nemení, dopyt to hovorí, terasa ponúka všetky tri krytiny, autoprístrešok má ISO panel napevno a boky nenesú strešný plášť.');
 })().catch((error) => { console.error(error.message || error); process.exit(1); });

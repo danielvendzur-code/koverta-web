@@ -2290,3 +2290,19 @@ html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kvx-tick { position: absolute; t
   html.kvx #SoltecPremium .kvx-uvod .kvx-produkt strong { font-size: 13.5px; line-height: 17px; }
   html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kvx-tick { top: -7px; right: -7px; width: 20px; height: 20px; }
 }
+/* Dôležité voľby nad záhybom (pokyn majiteľa, 17. 12. 2026): na kroku Strecha
+   16 veľkých farieb odsunulo strešný panel pod okraj, na kroku Boky veľký
+   pôdorys odsunul výplne. Farby v hustejšej mriežke, pôdorys nižší. */
+html.kvx #SoltecPremium .sp-colorrow.kvx-colors { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px 6px; margin-bottom: 10px; }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip small { margin-top: 3px; font-size: 10.5px; }
+html.kvx #SoltecPremium .kvx-boky .sp-sides { margin: 2px 0 12px; gap: 6px; }
+html.kvx #SoltecPremium .kvx-boky .sp-sides__plan { min-height: 64px; max-height: 84px; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn--rear, html.kvx #SoltecPremium .kvx-boky .sp-side-btn--front { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
+/* Pergola, krok Miesto: 7 typov uloženia v 4 stĺpcoch, aby bol aj posledný
+   typ nad okrajom (inak sa dal prehliadnuť). */
+@media (min-width: 900px) {
+  html.kvx #SoltecPremium .sp-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  html.kvx #SoltecPremium .sp-tiles .sp-tile { padding: 8px 6px 8px; }
+  html.kvx #SoltecPremium .sp-tiles .sp-tile svg, html.kvx #SoltecPremium .sp-tiles .sp-tile img { max-height: 46px; width: auto; }
+  html.kvx #SoltecPremium .sp-tiles .sp-tile span { font-size: 12px; line-height: 15px; }
+}
