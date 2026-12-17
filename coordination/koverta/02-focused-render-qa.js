@@ -234,7 +234,7 @@ async function runMobileFullscreen(browser, findings, browserErrors) {
         }
       }
 
-      const open = page.locator('[data-sp-cfg-open]');
+      const open = page.locator('[data-sp-cfg-open]:visible, .kvx-tools__full:visible');
       if (!await open.count()) {
         findings.push({ type: 'mobile-fullscreen-control-missing', ral, width, length });
         continue;
@@ -279,7 +279,7 @@ async function runMobileFullscreen(browser, findings, browserErrors) {
         await saveCanvas(page, 'mobile-full-7000x6000-' + screenshotRal + '-under.png');
       }
 
-      const close = page.locator('[data-sp-cfg-close]');
+      const close = page.locator('[data-sp-cfg-close]:visible, .kvx-tools__full:visible');
       if (await close.count()) {
         await close.first().click();
         await page.waitForTimeout(80);

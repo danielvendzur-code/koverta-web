@@ -1,0 +1,1224 @@
+/* Vzhľad konfigurátora 2026 (návrh z Claude Design, 12/2026).
+   Táto vrstva len preskladá a dokreslí ovládanie: hlavičku panela, kroky,
+   cenovú lištu, panel s nástrojmi nad 3D a okno „Ako si ho chcete pozrieť?“.
+   Logika, ceny, 3D aj dopyt ostávajú v soltec-premium.js a koverta-2026.js —
+   všetko tu iba kliká na ich vlastné tlačidlá a číta ich vlastné výpisy. */
+(function () {
+  'use strict';
+
+  var REDUCED = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+  var SVG = 'http://www.w3.org/2000/svg';
+  /* Adresa pri načítaní: uložená zostava (z=) alebo rozmer z odkazu (w=, l=)
+     znamená, že prístrešok je už vybraný — úvodný krok sa preskočí. */
+  var START_Q = location.search;
+
+  function el(tag, attrs, html) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'class') e.className = attrs[k];
+      else if (k === 'text') e.textContent = attrs[k];
+      else e.setAttribute(k, attrs[k]);
+    });
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  var IKONA = {
+    sipka: '<svg viewBox="0 0 24 24" aria-hidden="true" class="kvx-arr"><path d="M4 12h13M12 6l6 6-6 6"/></svg>',
+    spat: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H7M12 6l-6 6 6 6"/></svg>',
+    fajka: '<svg viewBox="0 0 20 20" aria-hidden="true" class="kvx-fajka"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg>',
+    plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    minus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>',
+    full: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+    otoc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.3h-4.3M5.5 21v-4.3h4.3"/></svg>',
+    scena: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 5l9 4"/><path d="M5 8.5V19M19 8.5V19"/><path d="M8 18v-2l1.4-2.2h5.2L16 16v2"/></svg>',
+    pero: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>',
+    zavriet: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+    prazdne: '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 6h26"/><path d="M6 6v15M26 6v15"/></svg>',
+    auto: '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 6h26"/><path d="M6 6v15M26 6v15"/><path d="M10 20v-2.4l1.8-2.6h8.4l2.6 2.6V20"/><circle cx="12.6" cy="20" r="1.3"/><circle cx="19.6" cy="20" r="1.3"/></svg>',
+    posedenie: '<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 6h26"/><path d="M6 6v15M26 6v15"/><path d="M12 15h8M16 15v6M11 21h10"/></svg>',
+    studio: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="5"/><path d="M4 20h16"/></svg>',
+    dom: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>',
+    zahrada: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="4"/><path d="M8 12v8M14 20c0-4 2-7 6-8-1 4-3 7-6 8Z"/></svg>'
+  };
+
+  function init(root) {
+    if (!root || root.dataset.kvx === '1') return;
+    var section = root.querySelector('.sp-cfg');
+    var grid = root.querySelector('.sp-cfg__grid');
+    var stage = root.querySelector('.sp-stage');
+    var panel = root.querySelector('.sp-panel');
+    var rail = root.querySelector('.sp-rail');
+    var navrow = root.querySelector('.sp-navrow');
+    if (!section || !grid || !stage || !panel || !rail || !navrow) return;
+    root.dataset.kvx = '1';
+    document.documentElement.classList.add('kvx');
+
+    var page = root.getAttribute('data-sp-page') || 'koverta';
+
+    /* ---------------------------------------------------------- výška hlavičky
+       Konfigurátor vypĺňa okno pod hlavičkou webu. Pri nízkom okne (≤ 800 px)
+       sa čierny pás hlavičky skryje (CSS) a výška sa prepočíta. */
+    var header = document.querySelector('[data-k-header]') || document.querySelector('.kv-header');
+    function merajHlavicku() {
+      var h = header ? Math.round(header.getBoundingClientRect().height) : 0;
+      document.documentElement.style.setProperty('--kvx-head', h + 'px');
+    }
+    merajHlavicku();
+    window.addEventListener('resize', merajHlavicku, { passive: true });
+    window.addEventListener('load', merajHlavicku);
+
+    /* ---------------------------------------------------- hlavička panela */
+    var tab = document.querySelector('[data-kv-tab="' + page + '"]');
+    var logo = tab && tab.querySelector('.kv-cfg__logo');
+    var nazov = tab && tab.querySelector('strong');
+    var head = el('div', { class: 'kvx-head' });
+    var znacka = el('div', { class: 'kvx-head__znacka' });
+    if (logo) {
+      var l = logo.cloneNode(true);
+      l.removeAttribute('class');
+      l.className = 'kvx-head__logo' + (/soltec/i.test(logo.getAttribute('alt') || '') ? ' kvx-head__logo--soltec' : '');
+      znacka.appendChild(l);
+    }
+    znacka.appendChild(el('span', { class: 'kvx-head__nazov', text: nazov ? nazov.textContent.trim() : '' }));
+    head.appendChild(znacka);
+    panel.insertBefore(head, panel.firstChild);
+
+    /* Výber prístrešku je prvý krok konfigurátora (rovnaké odkazy ako
+       v pôvodnom prepínači nad konfigurátorom). */
+    var uvodEl = el('div', { class: 'sp-step kvx-uvod' });
+    uvodEl.appendChild(el('div', { class: 'kvx-uvod__head' }, '<p class="kvx-uvod__eyebrow">3D konfigurátor</p><h2 class="kvx-uvod__title">Čo chcete prestrešiť?</h2>'));
+    document.querySelectorAll('.kv-cfg__skupina').forEach(function (sk) {
+      var lab = sk.querySelector('.kv-cfg__label');
+      var grp = el('div', { class: 'kvx-uvod__grp', role: 'group' });
+      if (lab) { var gl = el('p', { class: 'kvx-uvod__group', text: lab.textContent.trim() }); uvodEl.appendChild(gl); }
+      sk.querySelectorAll('[data-kv-tab]').forEach(function (a) {
+        var k = a.cloneNode(true);
+        k.className = 'kvx-produkt';
+        k.removeAttribute('data-kv-tab');
+        k.setAttribute('data-kvx-produkt', a.getAttribute('data-kv-tab'));
+        k.insertAdjacentHTML('beforeend', '<span class="kvx-tick">' + IKONA.fajka + '</span>');
+        if (a.getAttribute('data-kv-tab') === page) k.setAttribute('aria-current', 'page');
+        else k.removeAttribute('aria-current');
+        grp.appendChild(k);
+      });
+      uvodEl.appendChild(grp);
+    });
+    var stepsHost = panel.querySelector('.sp-steps');
+    if (stepsHost) stepsHost.insertBefore(uvodEl, stepsHost.firstChild);
+    var dialogy = [];
+    function otvorDlg(d, spat) {
+      d.hidden = false;
+      d._spat = spat || document.activeElement;
+      requestAnimationFrame(function () { d.classList.add('is-open'); });
+      var f = d.querySelector('[aria-current="page"], button, a');
+      if (f) f.focus({ preventScroll: true });
+      dialogy.push(d);
+    }
+    function zavriDlg(d) {
+      if (d.hidden) return;
+      d.classList.remove('is-open');
+      var hotovo = function () { d.hidden = true; };
+      if (REDUCED.matches) hotovo(); else setTimeout(hotovo, 220);
+      dialogy = dialogy.filter(function (x) { return x !== d; });
+      if (d._spat && d._spat.focus) d._spat.focus({ preventScroll: true });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && dialogy.length) zavriDlg(dialogy[dialogy.length - 1]);
+    });
+
+    /* ----------------------------------------------------------- kroky */
+    rail.setAttribute('role', 'navigation');
+    rail.removeAttribute('aria-label');
+    var nav = el('nav', { class: 'kvx-steps', 'aria-label': 'Kroky konfigurátora' });
+    rail.parentNode.insertBefore(nav, rail);
+    nav.appendChild(rail);
+    rail.removeAttribute('role');
+    var track = el('span', { class: 'kvx-steps__track', 'aria-hidden': 'true' });
+    var prog = el('span', { class: 'kvx-steps__prog', 'aria-hidden': 'true' });
+    nav.insertBefore(prog, rail);
+    nav.insertBefore(track, prog);
+    var railBtns = Array.prototype.slice.call(rail.querySelectorAll('[data-sp-goto]'));
+    /* Prvý krok „Prístrešok“ patrí len tejto vrstve; kroky konfigurátora sa
+       v ukazovateli posunú o jedno ďalej. */
+    var uvodBtn = el('button', { type: 'button', class: 'kvx-uvod-btn', 'data-kvx-uvod': '' }, '<i><span class="kvx-n">1</span>' + IKONA.fajka + '</i><span>Prístrešok</span>');
+    rail.insertBefore(uvodBtn, rail.firstChild);
+    railBtns.forEach(function (b) {
+      var i = b.querySelector('i');
+      if (i && !i.querySelector('.kvx-n')) {
+        i.innerHTML = '<span class="kvx-n">' + (Number(b.dataset.spGoto) + 1) + '</span>' + IKONA.fajka;
+      }
+    });
+    var vsetky = [uvodBtn].concat(railBtns);
+    var uvod = false, eKrok = 1, ePocet = railBtns.length, eMena = [];
+    var posledny = 0;
+    function krokyStav() {
+      var pocet = ePocet + 1, step = uvod ? 1 : eKrok + 1;
+      var edge = 50 / pocet, span = 100 - 100 / pocet;
+      nav.style.setProperty('--kvx-edge', edge + '%');
+      nav.style.setProperty('--kvx-prog', (pocet > 1 ? ((step - 1) / (pocet - 1)) * span : 0) + '%');
+      vsetky.forEach(function (b, k) {
+        var i = k + 1;
+        b.setAttribute('aria-current', i === step ? 'step' : 'false');
+        var nm = (b.querySelector(':scope > span') || b).textContent.trim();
+        b.setAttribute('aria-label', 'Krok ' + i + ' z ' + pocet + ': ' + nm + (i < step ? ', hotovo' : ''));
+        b.classList.toggle('is-done', i < step);
+        /* Nový krok „naskočí“ až potom, čo k nemu dobehne čiara. */
+        if (i === step && posledny && step !== posledny && !REDUCED.matches) {
+          b.classList.remove('is-pop'); void b.offsetWidth; b.classList.add('is-pop');
+        }
+        if (i === step - 1 && step > posledny && posledny && !REDUCED.matches) {
+          b.classList.remove('is-draw'); void b.offsetWidth; b.classList.add('is-draw');
+        }
+      });
+      posledny = step;
+    }
+
+    /* --------------------------------------------------------- cenová lišta */
+    var back = navrow.querySelector('[data-sp-back]');
+    var next = navrow.querySelector('[data-sp-next]');
+    var priceBox = navrow.querySelector('.sp-navrow__price');
+    var mini = navrow.querySelector('[data-sp-mini-total]');
+    if (back) { back.classList.add('kvx-ic', 'kvx-back'); back.setAttribute('aria-label', 'Späť na predchádzajúci krok'); back.innerHTML = IKONA.spat; }
+    if (next) next.classList.add('kvx-btn', 'kvx-btn--primary', 'kvx-next');
+    /* Popis pod cenou je v pôvodnom výpise textový uzol za číslom. */
+    var popis = el('span', { class: 'kvx-price__label' });
+    var odo = el('span', { class: 'kvx-odo', 'aria-hidden': 'true' });
+    if (priceBox && mini) {
+      var texty = [];
+      Array.prototype.slice.call(priceBox.childNodes).forEach(function (n) {
+        if (n.nodeType === 3 && n.textContent.trim()) { texty.push(n.textContent.trim()); n.textContent = ''; }
+      });
+      popis.textContent = texty.join(' ') || 'orientačne, s DPH, dopravou aj montážou';
+      mini.classList.add('kvx-sr');
+      priceBox.insertBefore(odo, mini);
+      priceBox.appendChild(popis);
+      navrow.insertBefore(priceBox, navrow.firstChild);
+    }
+    var cifry = [];
+    function tachometer(text) {
+      text = String(text || '').replace(/\s+/g, ' ').trim();
+      if (odo.dataset.v === text) return;
+      var prvy = !odo.dataset.v;
+      odo.dataset.v = text;
+      var znaky = text.split('');
+      /* Pri inom počte znakov (napr. 4 697 € → 12 008 €) sa stĺpce postavia
+         nanovo; ostatné sa len pretočia. */
+      if (cifry.length !== znaky.length || znaky.some(function (ch, i) { return /\d/.test(ch) !== /\d/.test(cifry[i].ch); })) {
+        odo.innerHTML = '';
+        cifry = znaky.map(function (ch) {
+          var box = el('span', { class: /\d/.test(ch) ? 'kvx-odo__d' : 'kvx-odo__c' });
+          var strip = el('span', { class: 'kvx-odo__s' });
+          if (/\d/.test(ch)) {
+            strip.textContent = '0\n1\n2\n3\n4\n5\n6\n7\n8\n9';
+            strip.style.transform = 'translateY(-' + (prvy ? Number(ch) : 0) * 1.1 + 'em)';
+          } else strip.textContent = ch;
+          box.appendChild(strip);
+          odo.appendChild(box);
+          return { ch: ch, strip: strip };
+        });
+        if (!prvy) void odo.offsetWidth;
+      }
+      znaky.forEach(function (ch, i) {
+        cifry[i].ch = ch;
+        if (/\d/.test(ch)) cifry[i].strip.style.transform = 'translateY(-' + Number(ch) * 1.1 + 'em)';
+      });
+    }
+    if (mini) {
+      tachometer(mini.textContent);
+      new MutationObserver(function () { tachometer(mini.textContent); }).observe(mini, { childList: true, characterData: true, subtree: true });
+    }
+
+    function nastavDalej() {
+      if (!next) return;
+      var posl = !uvod && eKrok >= ePocet;
+      navrow.classList.toggle('kvx-final', posl);
+      section.dataset.kvxStep = String(uvod ? 0 : eKrok);
+      section.dataset.kvxLast = posl ? '1' : '';
+      var dalsi = String((uvod ? eMena[0] : eMena[eKrok]) || '').trim();
+      /* Dlhý názov kroku („Strecha a farby“) by tlačidlo roztiahol cez cenu. */
+      if (dalsi.length > 10) dalsi = dalsi.split(/\s+/)[0];
+      var t = posl ? 'Chcem presnú ponuku' : (uvod ? 'Začať: ' : 'Ďalej: ') + dalsi;
+      next.innerHTML = '<span>' + t + '</span>' + IKONA.sipka;
+      next.setAttribute('aria-label', t);
+      /* Späť z prvého kroku konfigurátora vedie na výber prístrešku. */
+      if (back) back.disabled = uvod;
+    }
+    function vykresli() {
+      root.classList.toggle('kvx-uvod-on', uvod);
+      krokyStav();
+      nastavDalej();
+    }
+    function nastavUvod(zap) {
+      if (uvod === zap) return;
+      uvod = zap;
+      vykresli();
+      var st = panel.querySelector('.sp-steps');
+      if (st) st.scrollTop = 0;
+    }
+
+    root.addEventListener('sp:step', function (e) {
+      var d = e.detail || {};
+      eKrok = d.step || 1; ePocet = d.steps || ePocet;
+      if (d.names && d.names.length) eMena = d.names;
+      vykresli();
+      if (d.step >= 2) scenaPrvyKrat();
+    });
+    /* Zachytenie pred konfigurátorom: Ďalej na úvode, Späť v prvom kroku
+       a klik na krok v ukazovateli. */
+    navrow.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('[data-sp-next], [data-sp-back]');
+      if (!t) return;
+      if (t.hasAttribute('data-sp-next') && uvod) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        nastavUvod(false);
+      } else if (t.hasAttribute('data-sp-back') && !uvod && eKrok === 1) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        nastavUvod(true);
+      }
+    }, true);
+    rail.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('button');
+      if (!t) return;
+      if (t === uvodBtn) { nastavUvod(true); return; }
+      if (uvod) { uvod = false; root.classList.remove('kvx-uvod-on'); }
+    }, true);
+    /* Iný prístrešok: stránka sa načíta nanovo a pokračuje sa rozmerom. */
+    uvodEl.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-kvx-produkt]');
+      if (!a) return;
+      if (a.getAttribute('data-kvx-produkt') === page) { e.preventDefault(); nastavUvod(false); return; }
+      try { sessionStorage.setItem('kvx-zvoleny', '1'); } catch (er) {}
+    });
+
+    /* ------------------------------------------------- nástroje nad 3D */
+    var bar = stage.querySelector('.sp-stage__bar');
+    var views = stage.querySelector('.sp-viewpick');
+    var zoomTools = stage.querySelector('.sp-zoom-tools');
+    var zoomToggle = stage.querySelector('[data-sp-zoom-toggle]');
+    var openFull = stage.querySelector('[data-sp-cfg-open]');
+    var tools = el('div', { class: 'kvx-tools', role: 'toolbar', 'aria-label': 'Ovládanie 3D náhľadu' });
+    if (views) {
+      tools.appendChild(views);
+      /* Na telefóne je výber pohľadu rozbaľovací zoznam. */
+      var sel = el('select', { class: 'kvx-viewsel', 'aria-label': 'Pohľad na model' });
+      views.querySelectorAll('[data-sp-view]').forEach(function (b) {
+        var o = el('option', { value: b.dataset.spView, text: b.textContent.trim() });
+        if (b.getAttribute('aria-pressed') === 'true') o.selected = true;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', function () {
+        var b = views.querySelector('[data-sp-view="' + sel.value + '"]');
+        if (b) b.click();
+      });
+      new MutationObserver(function () {
+        var b = views.querySelector('[aria-pressed="true"]');
+        if (b) sel.value = b.dataset.spView;
+      }).observe(views, { attributes: true, subtree: true, attributeFilter: ['aria-pressed'] });
+      var selBox = el('span', { class: 'kvx-viewsel__box' });
+      selBox.appendChild(sel);
+      selBox.insertAdjacentHTML('beforeend', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+      tools.appendChild(selBox);
+    }
+    if (zoomTools) {
+      tools.appendChild(el('span', { class: 'kvx-tools__sep', 'aria-hidden': 'true' }));
+      var reset = zoomTools.querySelector('[data-zoom-step="reset"]');
+      if (reset) reset.hidden = true;
+      zoomTools.hidden = false;
+      zoomTools.removeAttribute('hidden');
+      var zIn = zoomTools.querySelector('[data-zoom-step="in"]');
+      var zOut = zoomTools.querySelector('[data-zoom-step="out"]');
+      if (zIn) zIn.innerHTML = IKONA.plus;
+      if (zOut) zOut.innerHTML = IKONA.minus;
+      tools.appendChild(zoomTools);
+      /* Nástroje priblíženia sa pri prepnutí režimu znova skrývajú —
+         v novom paneli sú stále. */
+      new MutationObserver(function () { if (zoomTools.hidden) zoomTools.hidden = false; })
+        .observe(zoomTools, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    if (openFull) {
+      tools.appendChild(el('span', { class: 'kvx-tools__sep kvx-hide-s', 'aria-hidden': 'true' }));
+      var fs = el('button', { type: 'button', class: 'kvx-ic kvx-tools__full', 'aria-label': 'Celá obrazovka' }, IKONA.full);
+      fs.addEventListener('click', function () {
+        var full = section.classList.contains('is-full');
+        var b = full ? stage.querySelector('[data-sp-cfg-close]') : openFull;
+        if (b) b.click();
+      });
+      tools.appendChild(fs);
+    }
+    stage.appendChild(tools);
+    /* Priblíženie je v novom paneli stále zapnuté (koliesko, +/−, dva prsty).
+       Pôvodný prepínač ho zapína — bez toho by koliesko ani klávesy nešli. */
+    if (zoomToggle) {
+      if (zoomToggle.getAttribute('aria-pressed') !== 'true') zoomToggle.click();
+      zoomToggle.hidden = true;
+    }
+
+    /* Nápoveda k ovládaniu: len raz, po 6 s zmizne. */
+    var hint = stage.querySelector('.sp-stage__hint');
+    var dotyk = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var hintText = dotyk ? 'Potiahnite prstom · dvoma prstami priblížite' : 'Ťahaním otočíte · kolieskom priblížite';
+    var hintBol = false;
+    try { hintBol = sessionStorage.getItem('kvx-hint') === '1'; } catch (e) {}
+    if (hint) hint.hidden = true;
+    if (!hintBol) {
+      var h = el('p', { class: 'kvx-hint', role: 'note' }, IKONA.otoc + '<span>' + hintText + '</span>');
+      stage.appendChild(h);
+      try { sessionStorage.setItem('kvx-hint', '1'); } catch (e) {}
+      setTimeout(function () {
+        h.classList.add('is-out');
+        setTimeout(function () { if (h.parentNode) h.parentNode.removeChild(h); }, 600);
+      }, 6000);
+    }
+
+    /* ------------------------------------------ otázka scény a jej čip */
+    /* Pás scény vytvára scene-life.js a niekedy až po spustení tohto UI.
+       Keby sa naň nepočkalo, ostal by na telefóne viditeľný bez štítku
+       a prekrýval by nástroje nad 3D. */
+    function scenaUI(dock) {
+    var scene = dock && dock.querySelector('.sp-scene');
+    var modeBtns = scene ? Array.prototype.slice.call(scene.querySelectorAll('[data-scene-mode]')) : [];
+    var envBtns = scene ? Array.prototype.slice.call(scene.querySelectorAll('[data-scene-env]')) : [];
+    var chip = null, sceneDlg = null;
+    function popisScenu() {
+      var m = modeBtns.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0];
+      var en = envBtns.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0];
+      var mt = m ? m.textContent.trim() : '';
+      if (/^Prázdn/.test(mt)) mt = 'Prázdne';
+      return [mt, en ? en.textContent.trim() : ''].filter(Boolean).join(' · ');
+    }
+    if (scene && modeBtns.length) {
+      if (dock) dock.classList.add('kvx-hidden-dock');
+      chip = el('button', { type: 'button', class: 'kvx-scenechip', 'aria-haspopup': 'dialog' });
+      chip.innerHTML = IKONA.scena + '<span class="kvx-scenechip__t"></span><span class="kvx-scenechip__e">' + IKONA.pero + 'Zmeniť</span>';
+      stage.appendChild(chip);
+      var chipT = chip.querySelector('.kvx-scenechip__t');
+      var obnovChip = function () { chipT.textContent = popisScenu(); };
+      obnovChip();
+
+      sceneDlg = el('div', { class: 'kvx-scenedlg', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'kvx-scenedlg-t', hidden: '' });
+      var sBox = el('div', { class: 'kvx-scenedlg__box' });
+      sBox.appendChild(el('h2', { id: 'kvx-scenedlg-t', class: 'kvx-scenedlg__title', text: 'Ako si ho chcete pozrieť?' }));
+      sBox.appendChild(el('p', { class: 'kvx-scenedlg__copy', text: (page === 'koverta' || page === 'carport')
+        ? 'Pridajte auto a okolie — uvidíte, koľko miesta vám zostane. Zmeniť to môžete kedykoľvek.'
+        : 'Pridajte posedenie a okolie — uvidíte, koľko miesta vám zostane. Zmeniť to môžete kedykoľvek.' }));
+      var skupina = function (titul, btns, ikony) {
+        var g = el('div', { class: 'kvx-scenedlg__group' });
+        g.appendChild(el('p', { class: 'kvx-scenedlg__label', text: titul }));
+        var row = el('div', { class: 'kvx-scenedlg__row', role: 'radiogroup', 'aria-label': titul });
+        btns.forEach(function (b) {
+          if (b.hidden) return;
+          var t = b.textContent.trim();
+          if (/^Prázdn/.test(t)) t = 'Prázdne';
+          var k = el('button', { type: 'button', class: 'kvx-scard', role: 'radio', 'aria-checked': String(b.getAttribute('aria-pressed') === 'true') });
+          var key = b.dataset.sceneMode || b.dataset.sceneEnv;
+          var ik = ikony[key] || '';
+          k.innerHTML = '<span class="kvx-scard__ic">' + ik + '</span><span>' + t + '</span>';
+          k.addEventListener('click', function () { b.click(); });
+          new MutationObserver(function () {
+            k.setAttribute('aria-checked', String(b.getAttribute('aria-pressed') === 'true'));
+            k.hidden = b.hidden;
+            obnovChip();
+          }).observe(b, { attributes: true, attributeFilter: ['aria-pressed', 'hidden'] });
+          row.appendChild(k);
+        });
+        g.appendChild(row);
+        return g;
+      };
+      sBox.appendChild(skupina('Pod strechou', modeBtns, { none: IKONA.prazdne, car: IKONA.auto, bistro: IKONA.posedenie }));
+      sBox.appendChild(skupina('Prostredie', envBtns, { studio: IKONA.studio, dom: IKONA.dom, zahrada: IKONA.zahrada }));
+      var akcie = el('div', { class: 'kvx-scenedlg__akcie' });
+      var teraz = el('button', { type: 'button', class: 'kvx-link', text: 'Teraz nie' });
+      var hotovo = el('button', { type: 'button', class: 'kvx-btn kvx-btn--ink', text: 'Hotovo' });
+      akcie.appendChild(teraz);
+      akcie.appendChild(hotovo);
+      sBox.appendChild(akcie);
+      sceneDlg.appendChild(sBox);
+      stage.appendChild(sceneDlg);
+      var zavriScenu = function () {
+        sceneDlg.classList.remove('is-open');
+        setTimeout(function () { sceneDlg.hidden = true; }, REDUCED.matches ? 0 : 200);
+        chip.hidden = false;
+        if (sceneDlg._spat && sceneDlg._spat.focus) sceneDlg._spat.focus({ preventScroll: true });
+      };
+      var otvorScenu = function (spat) {
+        sceneDlg._spat = spat || null;
+        sceneDlg.hidden = false;
+        requestAnimationFrame(function () { sceneDlg.classList.add('is-open'); });
+        var f = sceneDlg.querySelector('[aria-checked="true"]');
+        if (f && spat) f.focus({ preventScroll: true });
+      };
+      teraz.addEventListener('click', zavriScenu);
+      hotovo.addEventListener('click', zavriScenu);
+      sceneDlg.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); zavriScenu(); } });
+      chip.addEventListener('click', function () { otvorScenu(chip); });
+      root._kvxScena = otvorScenu;
+    }
+    }
+    var dockTeraz = stage.querySelector('.sp-scene-dock');
+    if (dockTeraz) scenaUI(dockTeraz);
+    else {
+      var cakajDock = new MutationObserver(function () {
+        var dk = stage.querySelector('.sp-scene-dock');
+        if (!dk) return;
+        cakajDock.disconnect();
+        scenaUI(dk);
+      });
+      cakajDock.observe(stage, { childList: true, subtree: true });
+    }
+    /* Okno sa samo otvorí raz, pri vstupe do druhého kroku. */
+    var scenaUz = false;
+    function scenaPrvyKrat() {
+      if (scenaUz || !root._kvxScena) return;
+      /* Na telefóne by sa okno otvorilo ako spodný panel cez tlačidlá
+         Späť a Ďalej a prerušilo by klikanie. Tam ostane len štítok. */
+      if (window.matchMedia && window.matchMedia('(max-width: 989px)').matches) return;
+      scenaUz = true;
+      var bolo = false;
+      try { bolo = sessionStorage.getItem('kvx-scena-' + page) === '1'; sessionStorage.setItem('kvx-scena-' + page, '1'); } catch (e) {}
+      if (!bolo) root._kvxScena(null);
+    }
+
+    rozmer(root, page, popis);
+    farba(root);
+    boky(root, page);
+    doplnky(root, page);
+    suhrn(root, page);
+    odoslanie(root, page);
+
+    /* Prvé vykreslenie: krok, ktorý je práve otvorený. */
+    var akt = railBtns.filter(function (b) { return b.getAttribute('aria-current') === 'true' || b.getAttribute('aria-current') === 'step'; })[0];
+    eKrok = akt ? Number(akt.dataset.spGoto) : 1;
+    eMena = railBtns.map(function (b) { return (b.querySelector(':scope > span') || b).textContent.trim(); });
+    var zvoleny = false;
+    try { zvoleny = sessionStorage.getItem('kvx-zvoleny') === '1'; sessionStorage.removeItem('kvx-zvoleny'); } catch (er) {}
+    uvod = eKrok === 1 && !zvoleny && !/[?&](z|w|l)=/.test(START_Q);
+    posledny = 0;
+    vykresli();
+    document.documentElement.classList.add('kvx-ready');
+  }
+
+  /* ------------------------------------------------------------------ ROZMER
+     Veľké číslo, ktoré sa dá prepísať, tlačidlá − / + po katalógových
+     rozmeroch, pravítko so žltou guličkou a pri Koverte pás „1 auto | 2 autá“.
+     Hĺbka Koverty (tri katalógové hodnoty) je prepínač. Napísaný rozmer mimo
+     katalógu sa pošle konfigurátoru ako rozmer na mieru (udalosť sp:namieru). */
+  function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  function cislo(t) { var d = String(t || '').replace(/[^\d]/g, ''); return d ? parseInt(d, 10) : null; }
+
+  function rozmer(root, page, cenaPopis) {
+    var dataEl = root.querySelector('script[data-sp-bio-data]');
+    var BIO = {};
+    try { BIO = JSON.parse(dataEl.textContent); } catch (e) {}
+    var modely = BIO.models || {};
+    var aktModel = function () {
+      var b = root.querySelector('[data-sp-model][aria-pressed="true"]');
+      return modely[b ? b.dataset.spModel : (BIO.order || [])[0]] || {};
+    };
+    var koverta = page === 'koverta' || page === 'zahrada';
+    var step = root.querySelector('.sp-step[data-sp-stepno="1"]') || root.querySelector('.sp-step');
+    if (!step) return;
+    step.classList.add('kvx-rozmer');
+    var POPIS_CENY = cenaPopis ? cenaPopis.textContent : '';
+
+    var naMieru = { w: null, l: null };
+    var posliNaMieru = function () {
+      root.dispatchEvent(new CustomEvent('sp:namieru', { detail: { w: naMieru.w, l: naMieru.l } }));
+    };
+
+    var polia = [];
+    ['w', 'l'].forEach(function (k) {
+      var slider = root.querySelector('input[data-sp-' + k + ']');
+      if (!slider) return;
+      var field = slider.closest('.sp-field');
+      if (!field || field.hidden) return;
+      var out = field.querySelector('[data-sp-' + k + '-out]');
+      var labelB = field.querySelector('.sp-field__label b');
+      var nazov = labelB ? labelB.textContent.trim() : (k === 'w' ? 'Šírka' : 'Dĺžka');
+      var nudgeDn = field.querySelector('[data-sp-nudge-dir="-1"]');
+      var nudgeUp = field.querySelector('[data-sp-nudge-dir="1"]');
+      var zoznam = function () { var m = aktModel(); return (k === 'w' ? m.widths : m.lengths) || []; };
+      var snap = function () { return aktModel().snap === true; };
+      field.classList.add('kvx-field');
+
+      /* Hĺbka Koverty: len pár katalógových hodnôt → prepínač. */
+      if (koverta && k === 'l' && zoznam().length && zoznam().length <= 4) {
+        field.classList.add('kvx-field--seg');
+        var seg = el('div', { class: 'kvx-segs', role: 'radiogroup', 'aria-label': nazov });
+        var segBtns = zoznam().map(function (v) {
+          var b = el('button', { type: 'button', role: 'radio', class: 'kvx-seg', 'aria-checked': 'false', text: fmt(v) + ' mm' });
+          b.addEventListener('click', function () {
+            naMieru.l = null; posliNaMieru();
+            slider.value = String(v);
+            slider.dispatchEvent(new Event('input', { bubbles: true }));
+            slider.dispatchEvent(new Event('change', { bubbles: true }));
+          });
+          seg.appendChild(b);
+          return { b: b, v: v };
+        });
+        seg.addEventListener('keydown', function (e) {
+          var i = segBtns.findIndex(function (x) { return x.b === document.activeElement; });
+          if (i < 0) return;
+          var j = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? i - 1 : null;
+          if (j == null) return;
+          e.preventDefault();
+          j = (j + segBtns.length) % segBtns.length;
+          segBtns[j].b.click(); segBtns[j].b.focus();
+        });
+        field.appendChild(el('span', { class: 'kvx-flabel', text: nazov }));
+        field.appendChild(seg);
+        var obnovSeg = function () {
+          var v = cislo(out && out.textContent);
+          segBtns.forEach(function (x) {
+            x.b.setAttribute('aria-checked', String(x.v === v));
+            x.b.tabIndex = x.v === v ? 0 : -1;
+          });
+        };
+        obnovSeg();
+        if (out) new MutationObserver(obnovSeg).observe(out, { childList: true, characterData: true, subtree: true });
+        return;
+      }
+
+      /* Hlava poľa: popis, veľké číslo, − / +. */
+      var hl = el('div', { class: 'kvx-fhead' });
+      var lavo = el('div', { class: 'kvx-fhead__l' });
+      lavo.appendChild(el('span', { class: 'kvx-flabel', text: nazov }));
+      var riadok = el('span', { class: 'kvx-big__row' });
+      var big = el('input', { class: 'kvx-big', inputmode: 'numeric', autocomplete: 'off', name: 'kvx-' + k, 'aria-label': nazov + ' v mm, dá sa prepísať' });
+      riadok.appendChild(big);
+      riadok.appendChild(el('span', { class: 'kvx-big__unit', text: 'mm' }));
+      lavo.appendChild(riadok);
+      hl.appendChild(lavo);
+      var tl = el('div', { class: 'kvx-fhead__r' });
+      if (nudgeDn) { nudgeDn.className = 'kvx-ic kvx-nudge'; nudgeDn.innerHTML = IKONA.minus; tl.appendChild(nudgeDn); }
+      if (nudgeUp) { nudgeUp.className = 'kvx-ic kvx-nudge'; nudgeUp.innerHTML = IKONA.plus; tl.appendChild(nudgeUp); }
+      hl.appendChild(tl);
+
+      /* Pravítko: čiarka pre každý katalógový rozmer, posuvník je pôvodný
+         input type=range (len prefarbený), takže ovládanie aj prístupnosť
+         ostávajú konfigurátora. */
+      var rl = el('div', { class: 'kvx-rl' + (koverta && k === 'w' ? ' kvx-rl--zony' : '') });
+      var ticks = el('div', { class: 'kvx-rl__ticks', 'aria-hidden': 'true' });
+      rl.appendChild(ticks);
+      var nudgeBox = slider.parentNode;
+      rl.appendChild(slider);
+      var zony = null;
+      if (page === 'koverta' && k === 'w') {
+        zony = el('div', { class: 'kvx-rl__zony', 'aria-hidden': 'true' });
+        var autoIk = '<svg viewBox="0 0 20 17" aria-hidden="true"><path d="M2 12.5V9.5l2-4h8l3 4h1.5a1.5 1.5 0 0 1 1.5 1.5v1.5"/><circle cx="5.5" cy="13" r="1.6"/><circle cx="13.5" cy="13" r="1.6"/></svg>';
+        zony.innerHTML = '<span class="kvx-zona" data-z="1">' + autoIk + '<span>1 auto</span></span><span class="kvx-zona" data-z="2">' + autoIk + autoIk + '<span>2 autá</span></span>';
+        rl.appendChild(zony);
+      }
+      var mieru = el('p', { class: 'kvx-mieru', hidden: '' });
+      var vyzva = el('p', { class: 'kvx-vlastny' }, 'Nevyhovuje rozmer z posuvníka? <strong>Napíšte vlastný</strong> do čísla hore — vyrobíme ho na mieru.');
+
+      var scale = field.querySelector('.sp-scale');
+      var label = field.querySelector('.sp-field__label');
+      if (label) label.classList.add('kvx-hidden');
+      if (nudgeBox && nudgeBox !== field && nudgeBox.classList.contains('sp-nudge')) nudgeBox.classList.add('kvx-hidden');
+      var kotva = label || field.firstChild;
+      field.insertBefore(hl, kotva);
+      field.insertBefore(rl, kotva);
+      if (scale) { scale.classList.add('kvx-scale'); field.insertBefore(scale, kotva); }
+      field.appendChild(mieru);
+
+      /* Pás „1 auto | 2 autá“: hranica ako v katalógu (generuj-rozmery.py,
+         auta()) — 1 auto do šírky 5,4 m, 2 autá od 5,6 m. */
+      var HRANICA = 5500;
+      var kresli = function () {
+        var lo = Number(slider.min), hi = Number(slider.max);
+        ticks.innerHTML = '';
+        if (!(hi > lo)) return;
+        var v = naMieru[k] != null ? naMieru[k] : Number(slider.value);
+        var body = zoznam().filter(function (x) { return x >= lo && x <= hi; });
+        if (!snap() && body.length < 12) {
+          /* Soltec ide na milimeter: medzi katalógovými bodmi husté čiarky. */
+          var krok = (hi - lo) > 6000 ? 500 : 250, dalsie = [];
+          for (var x = Math.ceil(lo / krok) * krok; x <= hi; x += krok) dalsie.push(x);
+          body = body.concat(dalsie).filter(function (x, i, a) { return a.indexOf(x) === i; }).sort(function (a, b) { return a - b; });
+        }
+        var hlavne = [lo, hi];
+        body.forEach(function (x) {
+          var t = el('span', { class: 'kvx-tk' + (hlavne.indexOf(x) > -1 ? ' kvx-tk--big' : '') + (x <= v ? ' is-on' : '') + (Math.abs(x - v) < 1 ? ' is-at' : '') });
+          t.style.setProperty('--p', ((x - lo) / (hi - lo)).toFixed(4));
+          ticks.appendChild(t);
+        });
+        var p = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+        rl.style.setProperty('--kvx-p', p.toFixed(4));
+        if (zony) {
+          var ph = Math.max(0, Math.min(1, (HRANICA - lo) / (hi - lo)));
+          rl.style.setProperty('--kvx-ph', ph.toFixed(4));
+          zony.querySelector('[data-z="1"]').classList.toggle('is-on', v < HRANICA);
+          zony.querySelector('[data-z="2"]').classList.toggle('is-on', v >= HRANICA);
+          slider.setAttribute('aria-valuetext', fmt(v) + ' mm, ' + (v >= HRANICA ? 'pre 2 autá' : 'pre 1 auto'));
+        } else slider.setAttribute('aria-valuetext', fmt(v) + ' mm');
+      };
+
+      var najblizsi = function (n) {
+        var z = zoznam(), lo = Number(slider.min), hi = Number(slider.max);
+        if (snap() && z.length) return z.reduce(function (a, x) { return Math.abs(x - n) < Math.abs(a - n) ? x : a; }, z[0]);
+        return Math.max(lo, Math.min(hi, n));
+      };
+      var obnov = function () {
+        var v = cislo(out && out.textContent);
+        if (v != null && document.activeElement !== big) big.value = fmt(v);
+        var jeM = naMieru[k] != null;
+        field.classList.toggle('is-mieru', jeM);
+        mieru.hidden = !jeM;
+        if (jeM) {
+          var nb = najblizsi(naMieru[k]);
+          mieru.innerHTML = '<strong>Rozmer na mieru.</strong> Cenu nacenime a pošleme v ponuke. ';
+          var spat = el('button', { type: 'button', class: 'kvx-link', text: 'Späť na ' + fmt(nb) + ' mm' });
+          spat.addEventListener('click', function () { nastav(nb); big.focus({ preventScroll: true }); });
+          mieru.appendChild(spat);
+        }
+        kresli();
+      };
+      var nastav = function (n) {
+        var z = zoznam(), lo = Number(slider.min), hi = Number(slider.max);
+        var vKatalogu = snap() ? z.indexOf(n) > -1 : (n >= lo && n <= hi);
+        if (vKatalogu) {
+          var bol = naMieru[k] != null;
+          naMieru[k] = null;
+          if (bol) posliNaMieru();
+          slider.value = String(n);
+          slider.dispatchEvent(new Event('input', { bubbles: true }));
+          slider.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          naMieru[k] = n;
+          posliNaMieru();
+        }
+        setTimeout(obnov, 30);
+      };
+      var potvrd = function () {
+        var n = cislo(big.value);
+        if (n == null || n < 500) { obnov(); big.value = fmt(cislo(out && out.textContent) || Number(slider.value)); return; }
+        nastav(n);
+        big.value = fmt(n);
+      };
+      big.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); potvrd(); big.blur(); } });
+      big.addEventListener('change', potvrd);
+      big.addEventListener('focus', function () { big.select(); });
+      /* Posuvník a − / + rozmer na mieru rušia (rovnako ako konfigurátor). */
+      slider.addEventListener('input', function () { if (naMieru[k] != null) { naMieru[k] = null; } setTimeout(obnov, 0); });
+      [nudgeDn, nudgeUp].forEach(function (b) { if (b) b.addEventListener('click', function () { naMieru[k] = null; setTimeout(obnov, 30); }); });
+      if (out) new MutationObserver(obnov).observe(out, { childList: true, characterData: true, subtree: true });
+      new MutationObserver(kresli).observe(slider, { attributes: true, attributeFilter: ['min', 'max'] });
+      polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov });
+      obnov();
+    });
+
+    /* Jedna výzva „Napíšte vlastný…“ pod posledným posuvníkom. */
+    if (polia.length) {
+      var posl = polia[polia.length - 1].field;
+      posl.parentNode.insertBefore(polia[0].vyzva, posl.nextSibling);
+      if (polia.length > 1 && polia[polia.length - 1].field.classList.contains('kvx-field--seg')) {
+        polia[0].field.appendChild(polia[0].vyzva);
+      }
+    }
+    /* Staré poznámky pod rozmerom nahrádza výzva vyššie; formulár „na mieru“
+       ostáva v DOM pre spätnú kompatibilitu, len skrytý. */
+    Array.prototype.slice.call(step.children).forEach(function (c) {
+      if (c.classList.contains('sp-side-note') && !c.hidden) c.classList.add('kvx-hidden');
+    });
+
+    /* Popis pod cenou pri rozmere na mieru. */
+    if (cenaPopis) {
+      new MutationObserver(function () {
+        var m = root.hasAttribute('data-sp-na-mieru');
+        cenaPopis.textContent = m ? 'rozmer na mieru · cenu pošleme v ponuke' : POPIS_CENY;
+      }).observe(root, { attributes: true, attributeFilter: ['data-sp-na-mieru'] });
+    }
+  }
+
+  /* ------------------------------------------------------------------- FARBA
+     Pod vzorkou iba číslo RAL, vpravo v nadpise „RAL 7016“. Pri prejdení
+     myšou nad vzorkou nadpis ukáže jej RAL. */
+  function farba(root) {
+    root.querySelectorAll('[data-sp-frame-colors], [data-sp-louver-colors]').forEach(function (row) {
+      var stepEl = row.closest('.sp-step');
+      var label = row.previousElementSibling && row.previousElementSibling.classList.contains('sp-step__label')
+        ? row.previousElementSibling : (stepEl && stepEl.querySelector('.sp-step__label'));
+      if (!label) return;
+      row.classList.add('kvx-colors');
+      var ral = el('span', { class: 'kvx-ral', 'aria-live': 'polite' });
+      label.appendChild(ral);
+      var val = label.querySelector('.sp-step__val');
+      if (val) val.classList.add('kvx-hidden');
+      var ralZ = function (b) { var m = (b && b.getAttribute('title') || '').match(/RAL\s*\d{4}/); return m ? m[0].replace(/\s+/, ' ') : ''; };
+      var vybrana = function () { return row.querySelector('[aria-pressed="true"]'); };
+      var ukaz = function (b) { ral.textContent = ralZ(b || vybrana()); };
+      row.addEventListener('mouseover', function (e) { var b = e.target.closest('.sp-colorchip'); if (b) ukaz(b); });
+      row.addEventListener('mouseleave', function () { ukaz(); });
+      row.addEventListener('focusin', function (e) { var b = e.target.closest('.sp-colorchip'); if (b) ukaz(b); });
+      row.addEventListener('focusout', function () { ukaz(); });
+      new MutationObserver(function () { ukaz(); }).observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+      ukaz();
+    });
+  }
+
+  /* -------------------------------------------------------------------- BOKY
+     Pôdorys so stranami (pod názvom strany stojí jej výplň), nadpis
+     „Výplň · Pravá strana 5 200 mm“ a výplne ako karty so vzorkou.
+     Konfigurátor zoznam výplní pri každom vykreslení stavia nanovo, preto
+     sa karty dopĺňajú cez MutationObserver; logika ostáva v ňom. */
+  var VZOR = {
+    open: 'open', kvdrevo: 'drevo', h50l: 'drevo', fw25: 'drevo',
+    kvhlinik: 'hlinik', h50a: 'hlinik', fi30: 'panel', e300: 'brisolej',
+    zip: 'zip', g1: 'sklo', g2: 'sklo'
+  };
+  function kratkyNazov(t) {
+    var m = String(t || '').match(/^Lamely,\s*(.+)$/i);
+    return m ? m[1].charAt(0).toUpperCase() + m[1].slice(1) : t;
+  }
+  function boky(root, page) {
+    var host = root.querySelector('[data-sp-side-opts]');
+    var sides = root.querySelector('.sp-sides');
+    if (!host || !sides) return;
+    var stepEl = host.closest('.sp-step');
+    if (stepEl) stepEl.classList.add('kvx-boky');
+    if (page === 'koverta' || page === 'zahrada') sides.classList.add('kvx-vjazd');
+    var note = root.querySelector('[data-sp-side-note]');
+    var head = el('p', { class: 'kvx-vyplnhead', 'aria-live': 'polite' });
+    host.parentNode.insertBefore(head, host);
+
+    var btns = Array.prototype.slice.call(sides.querySelectorAll('[data-sp-side]'));
+    btns.forEach(function (b) {
+      var nazov = b.textContent.trim();
+      b.dataset.kvxName = nazov;
+      b.innerHTML = '<span class="kvx-sname">' + nazov + '</span><span class="kvx-sfill"></span>';
+    });
+    function podpisy() {
+      btns.forEach(function (b) {
+        var f = b.querySelector('.kvx-sfill');
+        var t = kratkyNazov(b.dataset.spFillLabel || 'Otvorená');
+        if (f && f.textContent !== t) f.textContent = t;
+        var lbl = b.dataset.kvxName + ' strana: ' + t;
+        if (b.getAttribute('aria-label') !== lbl) b.setAttribute('aria-label', lbl);
+      });
+      var akt = btns.filter(function (b) { return b.getAttribute('aria-expanded') === 'true'; })[0];
+      var dlzka = note && (note.textContent.match(/meria\s+([\d\s\u00a0]+mm)/) || [])[1];
+      var html = akt ? 'Výplň · <b>' + akt.dataset.kvxName + ' strana</b>' + (dlzka ? ' <span>' + dlzka.trim() + '</span>' : '') : '';
+      if (head.innerHTML !== html) head.innerHTML = html;
+      /* Poznámku ukázať len keď hovorí niečo navyše (box, ZIP, štvrtá strana). */
+      if (note) note.classList.toggle('kvx-hidden', /^[^.]*meria [^.]*\.$/.test(note.textContent.trim()));
+    }
+    function karty() {
+      host.querySelectorAll('.sp-sideopt').forEach(function (b) {
+        if (b.querySelector('.kvx-vzor')) return;
+        var id = b.dataset.spSideOpt;
+        b.classList.add('kvx-vcard');
+        b.insertBefore(el('span', { class: 'kvx-vzor', 'data-v': VZOR[id] || 'ine', 'aria-hidden': 'true' }), b.firstChild);
+        var st = b.querySelector('.sp-sideopt__copy strong');
+        if (st) {
+          var plny = st.textContent;
+          var kr = kratkyNazov(plny);
+          if (kr !== plny) { st.textContent = kr; b.setAttribute('aria-label', plny); }
+        }
+      });
+    }
+    karty(); podpisy();
+    new MutationObserver(function () { karty(); podpisy(); }).observe(host, { childList: true });
+    new MutationObserver(podpisy).observe(sides, { subtree: true, attributes: true, attributeFilter: ['aria-expanded', 'data-sp-fill-label'] });
+    if (note) new MutationObserver(podpisy).observe(note, { childList: true, characterData: true, subtree: true });
+  }
+
+  /* ----------------------------------------------------------------- DOPLNKY
+     Pri Koverte sú doplnky priamo počítadlá (bez skupiny „Pridať“): skupina
+     sa raz otvorí a jej hlavička sa skryje. Položky dostanú ikonu a názov sa
+     rozdelí na hlavný text a podpis. Ceny ostávajú „na nacenenie v ponuke“. */
+  var IKONA_DOPLNOK = {
+    led: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M7 9l-1 3M12 9v3M17 9l1 3M9 16l-1 3M15 16l1 3M12 16v3"/></svg>',
+    elektro: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6l1-7z"/></svg>',
+    zelena: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 6-13 14-14-1 8-6 14-14 14zM5 19l7-7"/></svg>',
+    ine: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'
+  };
+  function rozdelNazov(t) {
+    t = String(t || '').trim();
+    var m = t.match(/^(.+?)\s+(\+\s.+)$/) || t.match(/^(.+?)\s+\/\s+(.+)$/) || t.match(/^(.+?),\s+(.+)$/);
+    return m ? [m[1], m[2]] : [t, ''];
+  }
+  function doplnky(root, page) {
+    var host = root.querySelector('[data-sp-addons]');
+    if (!host) return;
+    var koverta = page === 'koverta' || page === 'zahrada';
+    var stepEl = host.closest('.sp-step');
+    if (stepEl) stepEl.classList.add('kvx-doplnky');
+    if (koverta && stepEl) {
+      var label = stepEl.querySelector('.sp-step__label');
+      if (label) {
+        label.appendChild(el('span', { class: 'kvx-dopl-note', text: 'na nacenenie v ponuke' }));
+        var val = label.querySelector('.sp-step__val');
+        if (val) val.classList.add('kvx-hidden');
+      }
+    }
+    function uprav() {
+      if (koverta) {
+        var g = host.querySelector('[data-sp-add-on^="x-"]');
+        if (g && !g.checked && !g.disabled && !g.dataset.kvxAuto) {
+          g.dataset.kvxAuto = '1';
+          g.checked = true;
+          g.dispatchEvent(new Event('change', { bubbles: true }));
+          return;
+        }
+        host.querySelectorAll('.sp-add').forEach(function (a) {
+          if (a.querySelector('[data-sp-add-on^="x-"]')) a.classList.add('kvx-flat');
+        });
+      }
+      host.querySelectorAll('.sp-xrow').forEach(function (r) {
+        if (r.querySelector('.kvx-xic')) return;
+        var plus = r.querySelector('[data-sp-x]');
+        var id = plus ? plus.dataset.spX : '';
+        var kluc = /led/.test(id) ? 'led' : /elektr/.test(id) ? 'elektro' : /zelen/.test(id) ? 'zelena' : 'ine';
+        r.insertBefore(el('span', { class: 'kvx-xic', 'aria-hidden': 'true' }, IKONA_DOPLNOK[kluc]), r.firstChild);
+        var b = r.querySelector('.sp-xrow__t b');
+        var sm = r.querySelector('.sp-xrow__t small');
+        if (koverta && b) {
+          var d = rozdelNazov(b.textContent);
+          b.textContent = d[0];
+          if (sm && d[1]) { sm.textContent = d[1]; }
+        }
+      });
+    }
+    uprav();
+    new MutationObserver(uprav).observe(host, { childList: true });
+  }
+
+  /* ------------------------------------------------------------------- SÚHRN
+     „Vaša zostava“: riadky Rozmer / Farba / Boky / Doplnky z cenových
+     riadkov konfigurátora ([data-sp-lines]), pri každom „Upraviť“, ktoré
+     skočí na krok. Pôvodný blok s cenou ostáva v DOM (dopyt ho používa),
+     len je skrytý — ponuku spúšťa tlačidlo v cenovej lište. */
+  var STRANY = /^(Predná|Zadná|Ľavá|Pravá)\s*:/;
+  function hodnota(t) { var d = String(t || '').replace(/[^\d]/g, ''); return /\d/.test(t) && /€/.test(t) ? parseInt(d, 10) : null; }
+  function eur(n) { return fmt(n) + ' €'; }
+  function suhrn(root, page) {
+    var quote = root.querySelector('.sp-quote');
+    var lines = root.querySelector('[data-sp-lines]');
+    if (!quote || !lines) return;
+    var stepEl = quote.closest('.sp-step');
+    if (!stepEl) return;
+    stepEl.classList.add('kvx-suhrn');
+    var koverta = page === 'koverta' || page === 'zahrada';
+    quote.classList.add('kvx-hidden');
+    var box = el('div', { class: 'kvx-sum' });
+    box.innerHTML = '<div class="kvx-sum__head"><h3 class="kvx-sum__t">Vaša zostava</h3>'
+      + '<div class="kvx-sum__act">'
+      + '<button type="button" class="kvx-ic kvx-ic--line" data-kv-poslat aria-label="Poslať zostavu do dopytu" title="Poslať zostavu do dopytu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6 8.5-6"/></svg></button>'
+      + '<button type="button" class="kvx-ic kvx-ic--line" data-kv-zdielat aria-label="Zdieľať odkaz na zostavu" title="Zdieľať odkaz na zostavu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="6" r="2.5"/><circle cx="17.5" cy="18" r="2.5"/><path d="M8.2 10.9l7.1-3.8M8.2 13.1l7.1 3.8"/></svg></button>'
+      + '</div></div><ul class="kvx-sum__rows"></ul><p class="kvx-sum__incl"></p>';
+    stepEl.appendChild(box);
+    var rowsEl = box.querySelector('.kvx-sum__rows');
+    var incl = box.querySelector('.kvx-sum__incl');
+    var noteEl = quote.querySelector('.sp-quote__note');
+    /* Začať odznova: čistá adresa produktu bez uloženého rozmeru a výbavy.
+       Starý odkaz zo skrytého riadku pod krokmi sa presunie sem. */
+    var odznova = root.querySelector('[data-kv-reset]');
+    if (!odznova) {
+      odznova = el('a', { href: location.pathname + '?page=' + page, 'data-kv-reset': '' });
+    }
+    odznova.className = 'kvx-sum__reset';
+    odznova.textContent = 'Začať odznova';
+    odznova.setAttribute('aria-label', 'Začať konfiguráciu odznova');
+    box.appendChild(odznova);
+
+    function krokPodla(meno) {
+      return Array.prototype.slice.call(root.querySelectorAll('.sp-rail [data-sp-goto]')).filter(function (b) {
+        return new RegExp(meno, 'i').test(b.textContent);
+      })[0];
+    }
+    function txt(sel) { var e = root.querySelector(sel); return e ? e.textContent.trim() : ''; }
+    function riadok(kat, krok, val, sub, cena) {
+      var li = el('li', { class: 'kvx-sum__row' });
+      li.appendChild(el('span', { class: 'kvx-sum__cat', text: kat }));
+      li.appendChild(el('span', { class: 'kvx-sum__val', text: val }));
+      if (sub) li.appendChild(el('span', { class: 'kvx-sum__sub', text: sub }));
+      li.appendChild(el('span', { class: 'kvx-sum__price', text: cena || '' }));
+      var b = krokPodla(krok);
+      if (b) {
+        var u = el('button', { type: 'button', class: 'kvx-sum__edit', 'aria-label': 'Upraviť: ' + kat.toLowerCase() }, 'Upraviť');
+        u.addEventListener('click', function () { b.click(); });
+        li.appendChild(u);
+      }
+      rowsEl.appendChild(li);
+    }
+    function cenaSkupiny(items) {
+      if (!items.length) return '';
+      var sum = 0, otv = 0;
+      items.forEach(function (it) { if (it.n == null) otv++; else sum += it.n; });
+      if (!sum && otv) return 'na nacenenie';
+      return eur(sum) + (otv ? ' + na nacenenie' : '');
+    }
+    function prepocet() {
+      var data = Array.prototype.slice.call(lines.querySelectorAll('li')).map(function (li) {
+        var k = li.querySelector('span'), v = li.querySelector('b');
+        var kt = k ? k.textContent.trim() : '', vt = v ? v.textContent.trim() : '';
+        return { k: kt, v: vt, n: hodnota(vt), vCene: /v cene/i.test(vt) };
+      });
+      rowsEl.textContent = '';
+      if (!data.length) return;
+      var base = data[0];
+      var rest = data.slice(1);
+      var boky = rest.filter(function (d) { return STRANY.test(d.k) || /^Konštrukcia pre steny/i.test(d.k); });
+      var farbaL = rest.filter(function (d) { return /RAL|farb|odtie/i.test(d.k) && boky.indexOf(d) < 0; });
+      var vcene = rest.filter(function (d) { return d.vCene && boky.indexOf(d) < 0 && farbaL.indexOf(d) < 0; });
+      var dopl = rest.filter(function (d) { return boky.indexOf(d) < 0 && farbaL.indexOf(d) < 0 && vcene.indexOf(d) < 0; });
+
+      /* Rozmer */
+      var w = cislo(txt('[data-sp-w-out]')), l = cislo(txt('[data-sp-l-out]')), h = cislo(txt('[data-sp-h-out]'));
+      var model = (base.k.split('·')[0] || '').trim();
+      var sub = [];
+      if (page === 'koverta' && w) sub.push(w >= 5500 ? 'pre 2 autá' : 'pre 1 auto');
+      else if (model) sub.push(model);
+      if (h) sub.push('výška ' + fmt(h) + ' mm');
+      if (root.hasAttribute('data-sp-na-mieru')) sub.push('rozmer na mieru');
+      riadok('Rozmer', 'Rozmer', (w && l) ? fmt(w) + ' × ' + fmt(l) + ' mm' : base.k, sub.join(' · '), base.n != null ? eur(base.n) : (base.v || 'na nacenenie'));
+
+      /* Farba */
+      var chip = root.querySelector('[data-sp-frame-colors] [aria-pressed="true"]');
+      var ral = chip ? ((chip.getAttribute('title') || '').match(/RAL\s*\d{4}/) || [''])[0] : '';
+      var meno = txt('[data-sp-frame-val]') || (chip && chip.getAttribute('title')) || '';
+      riadok('Farba', 'Farba', meno.replace(/\s*RAL\s*\d{4}/, ''), ral, farbaL.length ? cenaSkupiny(farbaL) : 'v cene');
+
+      /* Boky */
+      var steny = boky.filter(function (d) { return STRANY.test(d.k); });
+      var kon = boky.filter(function (d) { return !STRANY.test(d.k); })[0];
+      var vsetky = root.querySelectorAll('.sp-sides [data-sp-side]:not([hidden])').length;
+      if (steny.length) {
+        var bsub = [];
+        if (vsetky > steny.length) bsub.push('ostatné strany otvorené');
+        if (kon) bsub.push(kon.k.replace(/^Konštrukcia pre steny:\s*/i, '').toLowerCase());
+        riadok('Boky', 'Boky', steny.map(function (d) { return d.k.replace(/:\s*(.)/, function (m, c) { return ': ' + c.toLowerCase(); }); }).join(', '), bsub.join(' · '), cenaSkupiny(boky));
+      } else if (krokPodla('Boky')) {
+        riadok('Boky', 'Boky', 'Všetky strany otvorené', '', '');
+      }
+
+      /* Doplnky (pri Soltecu aj strecha a ostatná výbava) */
+      if (dopl.length) {
+        var nazvy = dopl.map(function (d) { return d.k; });
+        var hl = nazvy.map(function (t) { return rozdelNazov(t)[0]; }).join(', ');
+        var ds = nazvy.length === 1 ? rozdelNazov(nazvy[0])[1] : '';
+        riadok('Doplnky', 'Doplnky', hl, ds, cenaSkupiny(dopl));
+      } else if (krokPodla('Doplnky')) {
+        riadok('Doplnky', 'Doplnky', 'Bez doplnkov', '', '');
+      }
+
+      if (koverta) {
+        var veci = vcene.map(function (d) { return d.k.toLowerCase(); }).concat(['doprava', 'montáž a DPH']);
+        incl.innerHTML = '<b>V cene je aj</b> ' + veci.join(', ').replace(/, montáž a DPH$/, ', montáž a DPH') + '.';
+      } else {
+        incl.textContent = noteEl ? noteEl.textContent.trim() : '';
+      }
+    }
+    prepocet();
+    new MutationObserver(prepocet).observe(lines, { childList: true, subtree: true, characterData: true });
+  }
+
+  /* -------------------------------------------------------------- ODOSLANIE
+     „Chcem presnú ponuku“ otvorí okno s krátkym formulárom (meno, telefón,
+     nepovinne e-mail a miesto). Odosiela sa ten istý dopytový formulár pod
+     konfigurátorom (#sp-dopyt) — jeho skript, meranie aj ďakovná stránka
+     ostávajú; okno len vyplní jeho polia. Počas odosielania beží kresba
+     z návrhu a ďakovná stránka počká, kým dobehne (window.__kvPredDakujem). */
+  var SF_SCENA = "<svg class=\"b-scene\" viewBox=\"0 0 293 256\" aria-hidden=\"true\" stroke-linejoin=\"round\">\n<polygon class=\"b-shadow cf\" style=\"--f:rgba(18,23,26,.08)\" points=\"175.1,96.0 271.2,151.5 117.9,240.0 21.8,184.5\" fill=\"rgba(18,23,26,0)\" stroke=\"rgba(18,23,26,.18)\" stroke-width=\"1\" stroke-dasharray=\"3 4\"></polygon>\n<g stroke=\"#12171A\" stroke-width=\"3.2\" stroke-linecap=\"round\"><line class=\"b-post\" style=\"--d:0.05s\" x1=\"175.1\" y1=\"106.5\" x2=\"175.1\" y2=\"34.5\"></line><line class=\"b-post\" style=\"--d:0.15s\" x1=\"253.0\" y1=\"151.5\" x2=\"253.0\" y2=\"79.5\"></line><line class=\"b-post\" style=\"--d:0.25s\" x1=\"40.0\" y1=\"184.5\" x2=\"40.0\" y2=\"112.5\"></line></g>\n<g class=\"b-car\" style=\"--cx:-181.9px;--cy:105.0px\" stroke=\"#12171A\" stroke-width=\"1.3\"><polygon class=\"cf\" style=\"--f:#F4F5F6\" points=\"239.0,130.8 239.0,112.2 236.4,110.1 192.7,132.9 176.1,123.9 148.1,139.5 144.9,142.5 144.4,162.3 101.3,187.8 101.3,208.5 106.5,207.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"200.3,153.4 200.5,150.6 201.1,147.6 202.1,144.6 203.4,141.6 205.1,138.7 207.0,136.0 209.2,133.7 211.4,131.6 213.8,130.1 216.1,128.9 218.4,128.3 220.5,128.2 222.5,128.7 224.1,129.6 225.5,131.1 226.5,133.0 227.1,135.3 227.3,137.8\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"115.3,202.5 115.5,199.7 116.1,196.7 117.1,193.7 118.5,190.6 120.2,187.8 122.1,185.1 124.2,182.7 126.5,180.7 128.8,179.1 131.2,178.0 133.5,177.4 135.6,177.3 137.5,177.7 139.2,178.7 140.5,180.1 141.5,182.0 142.1,184.3 142.3,186.9\" fill=\"#FFFFFF\"></polygon><line x1=\"237.7\" y1=\"119.5\" x2=\"228.1\" y2=\"125.1\" stroke=\"#12171A\" stroke-width=\"0.9\"></line><line x1=\"199.0\" y1=\"141.9\" x2=\"143.1\" y2=\"174.2\" stroke=\"#12171A\" stroke-width=\"0.9\"></line><line x1=\"114.0\" y1=\"190.9\" x2=\"101.8\" y2=\"198.0\" stroke=\"#12171A\" stroke-width=\"0.9\"></line><line x1=\"189.6\" y1=\"156.9\" x2=\"189.6\" y2=\"134.1\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"160.5\" y1=\"173.7\" x2=\"160.5\" y2=\"162.9\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"160.5\" y1=\"153.9\" x2=\"160.5\" y2=\"134.1\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"145.5\" y1=\"182.4\" x2=\"145.5\" y2=\"160.8\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"149.6\" y1=\"159.0\" x2=\"146.5\" y2=\"160.8\" stroke=\"#12171A\" stroke-width=\"2\"></line><line x1=\"164.7\" y1=\"150.3\" x2=\"161.6\" y2=\"152.1\" stroke=\"#12171A\" stroke-width=\"2\"></line><polygon class=\"cf\" style=\"--f:#2E3A42\" points=\"189.1,133.5 175.6,126.6 161.6,134.7 161.6,149.4\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2E3A42\" points=\"159.5,150.6 159.5,135.9 148.6,142.2 147.0,157.8\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"193.3,136.2 188.6,138.9 189.1,133.8 192.7,131.7\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#3A4044\" points=\"189.9,160.3 147.0,185.1 147.0,186.9 189.9,162.1\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#ECEEF0\" points=\"52.5,180.3 101.3,208.5 101.3,187.8 52.5,159.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#9AA1A6\" points=\"51.7,183.8 101.6,212.6 101.6,208.7 51.7,179.9\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#C83A3A\" points=\"53.5,172.5 58.2,175.2 58.2,165.0 53.5,162.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#C83A3A\" points=\"95.6,196.8 100.3,199.5 100.3,189.3 95.6,186.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#FFFFFF\" points=\"187.6,81.9 236.4,110.1 192.7,132.9 143.9,104.7\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#3A4752\" points=\"143.9,104.7 192.7,132.9 176.1,123.9 127.3,95.7\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#FFFFFF\" points=\"127.3,95.7 176.1,123.9 148.1,139.5 99.2,111.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#E6E9EB\" points=\"99.2,111.3 148.1,139.5 144.9,142.5 96.1,114.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#E6E9EB\" points=\"96.1,114.3 144.9,142.5 144.4,162.3 95.6,134.1\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#F4F5F6\" points=\"95.6,134.1 144.4,162.3 101.3,187.8 52.5,159.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A2F33\" points=\"96.4,136.7 140.5,162.2 101.0,185.6 56.9,160.1\" fill=\"#FFFFFF\"></polygon><g transform=\"matrix(0.675,-0.390,0,0.780,150.1,160.8)\" stroke=\"none\"><path d=\"M7 0H0V9H7\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"2\"></path><text x=\"9.5\" y=\"8.6\" font-family=\"Archivo, system-ui, sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#455A64\" letter-spacing=\"0.4\">Koverta</text></g><polygon class=\"cf\" style=\"--f:#1E2326\" points=\"203.7,151.8 203.9,149.3 204.5,146.8 205.4,144.1 206.7,141.6 208.3,139.2 210.1,137.0 212.0,135.2 214.1,133.8 216.1,132.9 218.0,132.4 219.8,132.5 221.4,133.1 222.7,134.1 223.7,135.7 224.2,137.6 224.4,139.8 224.2,142.3 223.7,144.8 222.7,147.5 221.4,150.0 219.8,152.4 218.0,154.6 216.1,156.4 214.1,157.8 212.0,158.7 210.1,159.2 208.3,159.1 206.7,158.5 205.4,157.5 204.5,155.9 203.9,154.0\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#BFC5CA\" points=\"207.8,149.7 208.0,147.6 208.7,145.4 209.7,143.3 211.1,141.3 212.6,139.7 214.3,138.4 216.0,137.7 217.6,137.6 218.9,138.0 219.9,139.0 220.6,140.4 220.8,142.2 220.6,144.3 219.9,146.5 218.9,148.6 217.6,150.6 216.0,152.2 214.3,153.4 212.6,154.2 211.1,154.3 209.7,153.9 208.7,152.9 208.0,151.5\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#5B6166\" points=\"212.5,147.3 212.8,145.9 213.5,144.6 214.6,143.7 215.6,143.4 216.4,143.9 216.6,144.9 216.4,146.3 215.6,147.6 214.6,148.5 213.5,148.8 212.8,148.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#1E2326\" points=\"118.7,200.9 118.9,198.4 119.5,195.8 120.5,193.2 121.7,190.6 123.3,188.2 125.1,186.1 127.1,184.3 129.1,182.9 131.1,181.9 133.1,181.5 134.9,181.5 136.4,182.1 137.7,183.2 138.7,184.7 139.3,186.6 139.5,188.9 139.3,191.3 138.7,193.9 137.7,196.5 136.4,199.1 134.9,201.5 133.1,203.6 131.1,205.4 129.1,206.9 127.1,207.8 125.1,208.2 123.3,208.2 121.7,207.6 120.5,206.5 119.5,205.0 118.9,203.1\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#BFC5CA\" points=\"122.9,198.8 123.1,196.7 123.7,194.5 124.8,192.3 126.1,190.4 127.7,188.7 129.4,187.5 131.0,186.8 132.6,186.6 133.9,187.0 135.0,188.0 135.6,189.4 135.8,191.2 135.6,193.3 135.0,195.5 133.9,197.7 132.6,199.6 131.0,201.3 129.4,202.5 127.7,203.2 126.1,203.4 124.8,203.0 123.7,202.0 123.1,200.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#5B6166\" points=\"127.5,196.4 127.8,195.0 128.6,193.7 129.6,192.8 130.7,192.5 131.4,192.9 131.7,194.0 131.4,195.3 130.7,196.6 129.6,197.6 128.6,197.8 127.8,197.4\" fill=\"#FFFFFF\"></polygon></g>\n<g stroke=\"#12171A\" stroke-width=\"3.2\" stroke-linecap=\"round\"><line class=\"b-post\" style=\"--d:0.35s\" x1=\"117.9\" y1=\"229.5\" x2=\"117.9\" y2=\"157.5\"></line></g>\n<g class=\"b-roof\" stroke=\"#12171A\" stroke-width=\"1.5\"><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"262.4,79.5 117.9,162.9 117.9,156.3 262.4,72.9\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#383E42\" points=\"30.6,112.5 117.9,162.9 117.9,156.3 30.6,105.9\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#FFFFFF\" points=\"175.1,22.5 262.4,72.9 117.9,156.3 30.6,105.9\" fill=\"#FFFFFF\"></polygon>\n<g class=\"b-slats\" stroke=\"rgba(18,23,26,.35)\" stroke-width=\"1\"><line style=\"--d:0.825s\" x1=\"169.3\" y1=\"33.0\" x2=\"244.1\" y2=\"76.2\"></line><line style=\"--d:0.850s\" x1=\"157.2\" y1=\"40.0\" x2=\"232.1\" y2=\"83.2\"></line><line style=\"--d:0.875s\" x1=\"145.2\" y1=\"46.9\" x2=\"220.0\" y2=\"90.2\"></line><line style=\"--d:0.900s\" x1=\"133.2\" y1=\"53.9\" x2=\"208.0\" y2=\"97.1\"></line><line style=\"--d:0.925s\" x1=\"121.1\" y1=\"60.8\" x2=\"196.0\" y2=\"104.0\"></line><line style=\"--d:0.950s\" x1=\"109.1\" y1=\"67.8\" x2=\"183.9\" y2=\"111.0\"></line><line style=\"--d:0.975s\" x1=\"97.1\" y1=\"74.8\" x2=\"171.9\" y2=\"118.0\"></line><line style=\"--d:1.000s\" x1=\"85.0\" y1=\"81.7\" x2=\"159.8\" y2=\"124.9\"></line><line style=\"--d:1.025s\" x1=\"73.0\" y1=\"88.7\" x2=\"147.8\" y2=\"131.8\"></line><line style=\"--d:1.050s\" x1=\"60.9\" y1=\"95.6\" x2=\"135.8\" y2=\"138.8\"></line><line style=\"--d:1.075s\" x1=\"48.9\" y1=\"102.5\" x2=\"123.7\" y2=\"145.8\"></line></g></g>\n</svg>";
+  var SF_ZNAK = "<svg class=\"sf-mark\" width=\"96\" height=\"96\" viewBox=\"0 0 104 104\" aria-hidden=\"true\"><circle class=\"sf-disc\" cx=\"52\" cy=\"52\" r=\"48\" fill=\"#12171A\"></circle><circle class=\"sf-ring\" cx=\"52\" cy=\"52\" r=\"48\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"3\"></circle><path class=\"sf-mpath\" d=\"M34 54 L46 66 L72 39 L72 39\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>";
+  function odoslanie(root, page) {
+    var form = document.querySelector('#sp-dopyt form[data-k-dopyt]');
+    if (!form) return;
+    var pole = function (n) { return form.querySelector('[name="' + n + '"]'); };
+    var sprava = pole('contact[body]');
+    var suhlas = pole('contact[Súhlas]');
+    var odkazy = suhlas ? Array.prototype.slice.call(suhlas.closest('label').querySelectorAll('a')) : [];
+    var odkaz = function (i, t) { var a = odkazy[i]; return a ? '<a href="' + a.getAttribute('href') + '" target="_blank" rel="noopener">' + t + '</a>' : t; };
+    var koverta = page === 'koverta' || page === 'zahrada';
+    var REDUCED_M = REDUCED.matches;
+
+    var back = el('div', { class: 'kvx-sf', hidden: '' });
+    back.innerHTML = '<div class="kvx-sf__card" role="dialog" aria-modal="true" aria-labelledby="kvx-sf-t">'
+      + '<form class="kvx-sf__form" novalidate>'
+      + '<div class="kvx-sf__top"><div><h2 id="kvx-sf-t" class="kvx-sf__t">Pošleme vám presnú ponuku</h2>'
+      + '<p class="kvx-sf__lead">Stačí meno a telefón. Vašu zostavu priložíme automaticky.</p></div>'
+      + '<button type="button" class="kvx-ic kvx-sf__x" aria-label="Zavrieť">' + '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'
+      + '<div class="kvx-sf__zostava"><span class="kvx-sf__logo" aria-hidden="true"></span><span class="kvx-sf__zt"><b></b><span></span></span><span class="kvx-sf__zc"></span></div>'
+      + '<div class="kvx-sf__pola">'
+      + '<label class="kvx-sf__f"><span>Meno<i aria-hidden="true"> *</i></span><input class="kvx-sf__in" type="text" name="kvx-meno" autocomplete="name" placeholder="Ján Novák" required></label>'
+      + '<label class="kvx-sf__f"><span>Telefón<i aria-hidden="true"> *</i></span><input class="kvx-sf__in" type="tel" name="kvx-tel" inputmode="tel" autocomplete="tel" placeholder="+421 9xx xxx xxx" required></label>'
+      + '<label class="kvx-sf__f"><span>E-mail<em> · nepovinné</em></span><input class="kvx-sf__in" type="email" name="kvx-mail" autocomplete="email" placeholder="meno@email.sk"></label>'
+      + '<label class="kvx-sf__f"><span>Miesto realizácie<em> · nepovinné</em></span><input class="kvx-sf__in" type="text" name="kvx-miesto" autocomplete="address-level2" placeholder="Obec"></label>'
+      + '</div><p class="kvx-sf__err" role="alert" hidden></p>'
+      + '<button type="submit" class="kvx-btn kvx-btn--primary kvx-sf__send"><span>Odoslať dopyt</span>' + IKONA.sipka + '</button>'
+      + '<p class="kvx-sf__ok">Odoslaním súhlasíte so ' + odkaz(1, 'spracovaním údajov') + ' a ' + odkaz(0, 'podmienkami') + '.</p>'
+      + '</form>'
+      + '<div class="kvx-sf__stage" hidden><div class="kvx-sf__scena">' + SF_SCENA + '<span class="kvx-sf__znak">' + SF_ZNAK + '</span></div>'
+      + '<p class="kvx-sf__cap" role="status">Odosielame váš dopyt</p>'
+      + '<div class="kvx-sf__grow"><div class="kvx-sf__growin">'
+      + '<p class="kvx-sf__dik" tabindex="-1">Ďakujeme, dopyt je u nás.</p>'
+      + '<p class="kvx-sf__dik2">Ozveme sa do jedného pracovného dňa.</p>'
+      + '<div class="kvx-sf__dik3"><a class="kvx-sf__tel" href="tel:+421948482266"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>+421 948 482 266</a>'
+      + '<button type="button" class="kvx-btn kvx-btn--ink kvx-sf__hotovo">Hotovo</button></div>'
+      + '</div></div></div></div>';
+    document.body.appendChild(back);
+    var card = back.querySelector('.kvx-sf__card');
+    var mForm = back.querySelector('.kvx-sf__form');
+    var stage = back.querySelector('.kvx-sf__stage');
+    var err = back.querySelector('.kvx-sf__err');
+    var inMeno = mForm.querySelector('[name="kvx-meno"]');
+    var inTel = mForm.querySelector('[name="kvx-tel"]');
+    var inMail = mForm.querySelector('[name="kvx-mail"]');
+    var inMiesto = mForm.querySelector('[name="kvx-miesto"]');
+    var logo = root.querySelector('.kvx-head__logo');
+    if (logo) back.querySelector('.kvx-sf__logo').appendChild(logo.cloneNode(true));
+
+    var faza = 'zavrete', predtym = null, autoText = null, scrollY0 = 0, startKresby = 0;
+    var hotovoResolve = null;
+
+    function zostava() {
+      var w = cislo((root.querySelector('[data-sp-w-out]') || {}).textContent);
+      var l = cislo((root.querySelector('[data-sp-l-out]') || {}).textContent);
+      var znacka = koverta ? 'Koverta' : 'Soltec';
+      back.querySelector('.kvx-sf__zt b').textContent = znacka + (w && l ? ' · ' + fmt(w) + ' × ' + fmt(l) + ' mm' : '');
+      var casti = Array.prototype.slice.call(root.querySelectorAll('.kvx-sum__row')).slice(1).map(function (r) {
+        var v = r.querySelector('.kvx-sum__val'), sub = r.querySelector('.kvx-sum__sub');
+        var cat = (r.querySelector('.kvx-sum__cat') || {}).textContent || '';
+        if (/Farba/i.test(cat)) return sub ? sub.textContent : '';
+        var t = v ? v.textContent : '';
+        return /otvorené|Bez doplnkov/i.test(t) ? '' : t.toLowerCase();
+      }).filter(Boolean);
+      back.querySelector('.kvx-sf__zt span').textContent = casti.join(' · ');
+      var mini = root.querySelector('[data-sp-mini-total]');
+      back.querySelector('.kvx-sf__zc').textContent = mini ? mini.textContent.trim() : '';
+    }
+    function otvor() {
+      if (faza !== 'zavrete') return;
+      faza = 'formular';
+      predtym = document.activeElement;
+      zostava();
+      err.hidden = true;
+      mForm.hidden = false; stage.hidden = true;
+      card.classList.remove('is-stage', 'is-done');
+      back.hidden = false;
+      document.documentElement.classList.add('kvx-sf-open');
+      void back.offsetWidth;
+      back.classList.add('is-open');
+      window.setTimeout(function () { inMeno.focus({ preventScroll: true }); }, 60);
+    }
+    function zavri() {
+      if (faza === 'odosiela') return;
+      if (faza === 'hotovo' && hotovoResolve) { hotovoResolve(); return; }
+      faza = 'zavrete';
+      back.classList.remove('is-open');
+      document.documentElement.classList.remove('kvx-sf-open');
+      window.setTimeout(function () { if (faza === 'zavrete') back.hidden = true; }, 220);
+      if (predtym && predtym.focus) predtym.focus({ preventScroll: true });
+    }
+    back.querySelector('.kvx-sf__x').addEventListener('click', zavri);
+    back.querySelector('.kvx-sf__hotovo').addEventListener('click', function () { if (hotovoResolve) hotovoResolve(); });
+    back.addEventListener('mousedown', function (e) { if (e.target === back) zavri(); });
+    back.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { zavri(); return; }
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.slice.call(card.querySelectorAll('a[href], button, input')).filter(function (x) { return x.offsetParent !== null && !x.disabled; });
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+
+    /* Tlačidlo ponuky: zostavu do správy zapíše pôvodný kód (a posunie
+       stránku k formuláru) — posun sa vráti a otvorí sa okno. */
+    /* Kód konfigurátora tlačidlo zachytáva už vo fáze zachytenia na
+       dokumente a zastaví ho, preto sa tu počúva o úroveň vyššie (window). */
+    var caka = false;
+    window.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('#SoltecPremium [data-sp-cfg-quote], #SoltecPremium [data-kv-poslat], #SoltecPremium [data-sp-next][data-sp-final="1"]');
+      if (!t || faza !== 'zavrete' || caka) return;
+      caka = true;
+      scrollY0 = window.scrollY;
+      if (sprava && autoText != null && sprava.value === autoText) sprava.value = '';
+      window.setTimeout(function () {
+        caka = false;
+        window.scrollTo({ top: scrollY0, behavior: 'auto' });
+        otvor();
+        /* Odkaz na zostavu sa do správy dopisuje s oneskorením. */
+        window.setTimeout(function () { if (sprava) autoText = sprava.value; window.scrollTo({ top: scrollY0, behavior: 'auto' }); }, 260);
+      }, 0);
+    }, true);
+
+    function koniecChyby(text) {
+      faza = 'formular';
+      window.__kvPredDakujem = undefined;
+      card.classList.remove('is-stage', 'is-done');
+      stage.hidden = true; mForm.hidden = false;
+      err.textContent = text; err.hidden = false;
+    }
+    mForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (faza !== 'formular') return;
+      err.hidden = true;
+      if (!mForm.reportValidity()) return;
+      var set = function (n, v) { var x = pole(n); if (x) { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); } };
+      set('contact[name]', inMeno.value.trim());
+      set('contact[phone]', inTel.value.trim());
+      set('contact[email]', inMail.value.trim());
+      set('contact[Miesto realizácie]', inMiesto.value.trim());
+      /* E-mail je v okne nepovinný (server ho nevyžaduje), súhlas dáva veta
+         pod tlačidlom „Odoslaním súhlasíte…“. */
+      var mail = pole('contact[email]');
+      if (mail) mail.required = false;
+      if (suhlas) suhlas.checked = true;
+      if (!form.checkValidity()) {
+        koniecChyby('Niektoré údaje sa nedajú odoslať. Skontrolujte ich prosím, alebo nám zavolajte na +421 948 482 266.');
+        return;
+      }
+      faza = 'odosiela';
+      startKresby = Date.now();
+      var dakujem = new Promise(function (res) { hotovoResolve = res; });
+      window.__kvPredDakujem = function () {
+        /* Server dopyt prijal: kresba sa dokreslí (aspoň 2,15 s), potom
+           fajka a poďakovanie; ďakovná stránka príde po „Hotovo“
+           alebo chvíľu po dočítaní. */
+        var zostava = REDUCED_M ? 0 : Math.max(0, 2150 - (Date.now() - startKresby));
+        window.setTimeout(function () {
+          faza = 'hotovo';
+          card.classList.add('is-done');
+          stage.classList.add('done');
+          var dik = back.querySelector('.kvx-sf__dik');
+          window.setTimeout(function () { dik.focus({ preventScroll: true }); }, REDUCED_M ? 0 : 2700);
+          window.setTimeout(function () { if (hotovoResolve) hotovoResolve(); }, REDUCED_M ? 3000 : 5400);
+        }, zostava);
+        return dakujem;
+      };
+      mForm.hidden = true;
+      stage.classList.remove('done');
+      stage.hidden = false;
+      void stage.offsetWidth;
+      card.classList.add('is-stage');
+      if (form.requestSubmit) form.requestSubmit();
+      else form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    });
+
+    /* Keď server dopyt neprijme, pôvodný skript ukáže pod konfigurátorom
+       chybu s náhradnou cestou (e-mail, telefón). Okno sa vráti k formuláru
+       a povie to isté. */
+    var chyba = form.parentElement && form.parentElement.querySelector('[data-k-chyba]');
+    if (chyba) new MutationObserver(function () {
+      if (!chyba.hidden && faza === 'odosiela') {
+        koniecChyby('Dopyt sa nepodarilo odoslať. Skúste to znova, napíšte na obchod@koverta.sk alebo zavolajte +421 948 482 266.');
+      }
+    }).observe(chyba, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
+  function start() {
+    var root = document.getElementById('SoltecPremium');
+    if (!root) return;
+    /* Čaká sa, kým konfigurátor dobehne celý štart (bootConfigurator):
+       ten prestavuje kroky a pridáva ovládanie. Šablóna z cfg-pages.js má
+       .sp-rail aj .sp-navrow už pred ním, takže tie nestačia. */
+    var hotovo = function () { return root.dataset.spBooted === 'true' && root.querySelector('.sp-rail') && root.querySelector('.sp-navrow'); };
+    if (hotovo()) { init(root); return; }
+    var mo = new MutationObserver(function () {
+      if (hotovo()) { mo.disconnect(); init(root); }
+    });
+    mo.observe(root, { attributes: true, attributeFilter: ['data-sp-booted'] });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

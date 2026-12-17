@@ -27,12 +27,19 @@ const metre = (mm) => String(mm / 1000).replace('.', ',') + ' m';
 const cena = (e) => e.toLocaleString('sk-SK').replace(/\s/g, ' ') + ' €';
 const handle = (fam, w, l) => (fam === 'zahrada' ? 'zahradny-pristresok-koverta-' : 'pristresok-koverta-') + w + 'x' + l;
 
+const NOVE_SIRKY = [6400, 6800];
+
 function skupina(fam, model, nazov, sirky) {
   const riadky = sirky.map((w) => {
     const wi = model.widths.indexOf(w);
     const kusy = model.lengths.map((l, li) => {
       const h = handle(fam, w, l);
-      return '<a class="kh-size__chip" href="/products/' + h + '"{% if product.handle == \'' + h + '\' %} aria-current="page"{% endif %}'
+      /* Rozmery z cenníka 15. 12. 2026 (6,4 a 6,8 m) nemali starý produkt.
+         Kým ich produkt v obchode nežije, čip vedie do konfigurátora. */
+      const href = NOVE_SIRKY.includes(w)
+        ? '{% if all_products[\'' + h + '\'].id %}/products/' + h + '{% else %}/pages/konfigurator?page=' + (fam === 'zahrada' ? 'zahrada' : 'koverta') + '&amp;w=' + w + '&amp;l=' + l + '{% endif %}'
+        : '/products/' + h;
+      return '<a class="kh-size__chip" href="' + href + '"{% if product.handle == \'' + h + '\' %} aria-current="page"{% endif %}'
         + ' aria-label="Rozmer ' + metre(w) + ' × ' + metre(l) + ', ' + cena(model.prices[li][wi]) + '">'
         + '<span>' + metre(l) + '</span><small>' + cena(model.prices[li][wi]) + '</small></a>';
     }).join('');
@@ -50,8 +57,9 @@ function skupina(fam, model, nazov, sirky) {
 function snippet() {
   const k = data('koverta').models.K;
   const z = data('zahrada').models.Z;
-  const auto1 = k.widths.filter((w) => w < 5000);
-  const auto2 = k.widths.filter((w) => w >= 5000);
+  /* Delenie podľa cenníka majiteľa (15. 12. 2026): 1 auto do 5,4 m. */
+  const auto1 = k.widths.filter((w) => w <= 5400);
+  const auto2 = k.widths.filter((w) => w > 5400);
   return '{%- comment -%} Vygenerované: node tools/shopify-rozmery.js. Neupravovať ručne. {%- endcomment -%}\n'
     + '{%- if family == \'zahrada\' -%}\n<div class="kh-size kp-size kp-size--jedna">\n'
     + skupina('zahrada', z, 'Záhradný prístrešok', z.widths)

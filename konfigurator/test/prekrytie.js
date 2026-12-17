@@ -94,7 +94,7 @@ const URL = process.env.KV_URL || 'http://127.0.0.1:8901/konfigurator/?page=kove
             const front = actual.geometry.roof.lemCelo;
             const side = actual.geometry.roof.lemBok;
             const zTop = actual.height + actual.geometry.roof.lemH;
-            for (let t = 0.06; t < 0.94; t += 0.01) for (const u of [0.25, 0.45, 0.65, 0.8]) {
+            for (let t = 0.06; t < 0.94; t += 0.01) for (const u of [0.25, 0.45, 0.65]) {
               top.push([u * front, t * W, zTop + 1.5]);
               top.push([L - u * front, t * W, zTop + 1.5]);
               top.push([t * L, u * side, zTop]);
@@ -109,7 +109,10 @@ const URL = process.env.KV_URL || 'http://127.0.0.1:8901/konfigurator/?page=kove
             if (px < 1 || py < 1 || px >= s.w - 1 || py >= s.h - 1) continue;
             const d = s.g.getImageData(px - 1, py - 1, 3, 3).data;
             let green = 0;
-            for (let i = 0; i < d.length; i += 4) {
+            /* Horné rameno má od 12/2026 len 120 mm a v náhľade 2 až 3 px;
+               okolie 3 × 3 by siahlo na plech vedľa neho. Pri ňom rozhoduje
+               stredový pixel sondy. */
+            for (let i = horizontal ? 16 : 0; i < (horizontal ? 20 : d.length); i += 4) {
               if (d[i + 1] > 150 && d[i] < 130 && d[i + 2] < 130) green++;
             }
             /* Svetový bod sa pri rasterizácii môže zaokrúhliť na susedný

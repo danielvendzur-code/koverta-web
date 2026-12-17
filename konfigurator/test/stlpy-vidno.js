@@ -43,7 +43,9 @@ const { prepareContext, watchErrors, setModelColors } = require('./browser-qa');
         /* štvorstĺpová: tri väznice v strede ± (L/4 + 250), stĺpy pod krajnými */
         const sm = L / 4 + band.vaznicStred;
         vaz = [stred - sm, stred, stred + sm];
-        osi = [vaz[0], vaz[2]];
+        /* pri hĺbke 5,2 m stoja stĺpy na krajných osiach rámu (pokyn
+           majiteľa, 16. 12. 2026) — rovnako ako kvBand v engine */
+        osi = (band.stlpyNaVaznici && L === 5200) ? [zad, odk] : [vaz[0], vaz[2]];
       } else {
         const nv = band.vaznicPole > 0
           ? Math.max(1, Math.ceil((odk - zad) / band.vaznicPole) - 1)

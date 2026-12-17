@@ -63,9 +63,9 @@ def metre(n):
     return f'{n/1000:g}'.replace('.', ',')
 
 def auta(sirka):
-    """Koľko áut sa zmestí. Prahy sú tie, podľa ktorých je delená katalógová
-       tabuľka na stránke — nie odhad."""
-    return 1 if sirka <= 4500 else 2
+    """Koľko áut sa zmestí. Prah je z cenníka majiteľa (15. 12. 2026):
+       tabuľka „pre 1 auto“ končí šírkou 5,4 m, „pre 2 autá“ začína 5,6 m."""
+    return 1 if sirka <= 5400 else 2
 
 def sklon(w, l):
     plocha = w * l / 1_000_000
@@ -86,7 +86,7 @@ SABLONY = {
 
 def telo(kluc, w, l, cena, vsetky):
     t = SABLONY[kluc]
-    plocha = sklon(w, l)
+    plocha = str(sklon(w, l)).replace('.', ',')
     wm, lm = w / 1000, l / 1000
     wtxt, ltxt = str(wm).replace('.', ',').rstrip(',0') or str(wm), str(lm).replace('.', ',')
     wtxt = f'{wm:g}'.replace('.', ',')
@@ -193,7 +193,7 @@ def strankuj():
                 wtxt, ltxt = f'{w/1000:g}'.replace('.', ','), f'{l/1000:g}'.replace('.', ',')
                 nazov = f'{t["druh"]} {wtxt} × {ltxt} m'
                 popis = (f'{nazov} — cena od {medzery(cena)} € s DPH, dopravou aj montážou. '
-                         f'Zakrytá plocha {plocha} m². Konečná cena závisí od farby, podkladu a doplnkov.')
+                         f'Zakrytá plocha {str(plocha).replace(".", ",")} m². Konečná cena závisí od farby, podkladu a doplnkov.')
                 # Rodičovská stránka má v sociálnych metadátach fotografiu
                 # výrobku. Blok sa pri generovaní nahrádza celý, takže sa
                 # fotografia musí doplniť späť — bez nej má zdieľaný odkaz
@@ -324,5 +324,236 @@ def strankuj():
     io.open(sitemap_cesta, 'w', encoding='utf-8').write(sitemap)
     return pocet
 
+# ---------------------------------------------------------------------------
+# Katalóg rozmerov na stránke Prístrešky pre autá.
+# Karty s produktovým renderom na bielom pozadí (pôvodné vizualizácie
+# zo starého e-shopu, assets/rendery/). Pri prejdení myšou sa ukáže
+# zostava s lamelovými stenami. Počet áut a hĺbka sú natívne rolovacie
+# výbery bez JavaScriptu (CSS :has); bez podpory :has sa ukážu všetky karty.
+# Ceny a rozmery sa berú z cenníka konfigurátora, nič sa neprepisuje ručne.
+
+# Šírky 6,4 a 6,8 m nemajú render zo starého e-shopu. Ich obrázky sú
+# vodorovne zúžené rendery 6,6 a 7 m (rovnaká konštrukcia, tri stĺpy na
+# stranu), uložené pod vlastným názvom v assets/rendery/.
+KATALOG_OD = '<!-- KATALOG-ROZMEROV -->'
+KATALOG_DO = '<!-- /KATALOG-ROZMEROV -->'
+VIAC_AUT_OD = 12490
+# Ukážka odtieňov na karte (14 RAL bez príplatku podľa cenníka konfigurátora).
+FARBY_HTML = ''.join(f'<i style="background:{h}"></i>' for h in ('#383e42', '#0e0e10', '#a5a8a6', '#f1ece1', '#45322e'))
+
+
+def karta(w, l, cena, n, kotva='', zahrada=False):
+    zaklad = f'../assets/rendery/{"zahrada" if zahrada else "koverta"}-{w}x{l}'
+    nazov = f'{metre(w)} × {metre(l)} m'
+    plocha = str(round(w * l / 1e6, 1)).replace('.', ',')
+    alt = f'{"Záhradný prístrešok" if zahrada else "Prístrešok"} Koverta {nazov}'
+
+    def img(k, a):
+        return (f'<img class="kh-karta__{k}" src="{zaklad}-{k}.webp" '
+                f'srcset="{zaklad}-{k}-w640.webp 640w, {zaklad}-{k}.webp 1200w" '
+                f'sizes="(max-width: 619px) 46vw, (max-width: 1099px) 31vw, 320px" '
+                f'width="1200" height="900" alt="{a}" loading="lazy" decoding="async">')
+    kapacita = '' if zahrada else (' · 1 auto' if n == 1 else ' · 2 autá')
+    return (f'<li class="kh-karta" data-a="{n}" data-l="{l}"{kotva}>'
+            f'<a class="kh-karta__odkaz" href="./rozmer/{w}x{l}/" aria-label="{nazov}, od {medzery(cena)} €">'
+            f'<span class="kh-karta__foto">{img("a", alt)}{img("b", "")}</span>'
+            f'<span class="kh-karta__text"><strong class="kh-karta__nazov">{nazov}</strong>'
+            f'<span class="kh-karta__meta">{plocha} m²{kapacita}</span>'
+            f'<span class="kh-karta__cena"><small>od</small> {medzery(cena)} €</span>'
+            f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>14 farieb</em></span>'
+            f'<span class="kh-karta__detail" aria-hidden="true">Detail</span></span></a>'
+            f'<a class="kh-karta__3d" href="../konfigurator/?page={"zahrada" if zahrada else "koverta"}&amp;w={w}&amp;l={l}" '
+            f'aria-label="Otvoriť {nazov} v 3D konfigurátore" title="Otvoriť v 3D konfigurátore">3D</a></li>')
+
+
+def karta_viac():
+    """Tabuľkový rozmer pre 3 a viac áut (9 × 6 m). Nie je v konfigurátore,
+    preto karta otvára dopyt s predvyplneným rozmerom."""
+    nazov = '9 × 6 m'
+    return (f'<li class="kh-karta kh-karta--viac" data-a="3" id="roz-3-auta">'
+            f'<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o prístrešok {nazov} pre 3 autá: " '
+            f'data-k-dopyt-kontext="Prístrešok pre 3 autá · {nazov} · od {medzery(VIAC_AUT_OD)} €" '
+            f'aria-label="{nazov} pre 3 autá, od {medzery(VIAC_AUT_OD)} €, nezáväzná cenová ponuka">'
+            f'<span class="kh-karta__foto"><img class="kh-karta__a" src="../assets/mapa/horne-saliby.jpg" '
+            f'srcset="../assets/mapa/horne-saliby-w640.webp 640w, ../assets/mapa/horne-saliby-w1000.webp 1000w, ../assets/mapa/horne-saliby.jpg 1280w" '
+            f'sizes="(max-width: 619px) 92vw, (max-width: 1099px) 46vw, 640px" width="1280" height="854" '
+            f'alt="Dlhý prístrešok Koverta pre viac áut, Horné Saliby" loading="lazy" decoding="async"></span>'
+            f'<span class="kh-karta__text"><strong class="kh-karta__nazov">{nazov}</strong>'
+            f'<span class="kh-karta__meta">54 m² · 3 autá · spojené prístrešky</span>'
+            f'<span class="kh-karta__cena"><small>od</small> {medzery(VIAC_AUT_OD)} €</span>'
+            f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>14 farieb</em></span>'
+            f'<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka</span></span></a></li>')
+
+
+def katalog_sekcia():
+    mo = katalog()['koverta']
+    W, L, P = mo['widths'], mo['lengths'], mo['prices']
+    skup = {1: [w for w in W if auta(w) == 1], 2: [w for w in W if auta(w) == 2]}
+    od = {n: min(P[li][W.index(w)] for w in ws for li in range(len(L))) for n, ws in skup.items()}
+    pocet = {n: len(ws) * len(L) for n, ws in skup.items()}
+    kotvy = {1: ' id="roz-1-auto"', 2: ' id="roz-2-auta"'}
+    karty = ''
+    for n, ws in skup.items():
+        for li, l in enumerate(L):
+            for w in ws:
+                karty += karta(w, l, P[li][W.index(w)], n, kotvy.pop(n, ''))
+    karty += karta_viac()
+    hlbky = ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
+    filtre = '\n  '.join(
+        f'.kh-kat:has(#kat-l option[value="{l}"]:checked) .kh-karta:not([data-a="3"]):not([data-l="{l}"]) {{ display: none; }}'
+        for l in L)
+    return f'''{KATALOG_OD}
+<section class="k-band k-bone kh-kat" id="rozmery" aria-labelledby="rozTitle">
+  <style>
+  .kh-kat:has(#kat-a option[value="1"]:checked) .kh-karta:not([data-a="1"]),
+  .kh-kat:has(#kat-a option[value="2"]:checked) .kh-karta:not([data-a="2"]),
+  .kh-kat:has(#kat-a option[value="3"]:checked) .kh-karta:not([data-a="3"]) {{ display: none; }}
+  {filtre}
+  .kh-kat:has(#kat-a option[value="3"]:checked) .kh-kat__pole--hlbka {{ visibility: hidden; }}
+  </style>
+  <div class="k-wrap">
+    <header class="k-head k-head--split">
+      <div class="k-head__title">
+        <p class="k-eyebrow k-rise">Katalógové rozmery</p>
+        <h2 id="rozTitle" class="k-h2 k-rise" data-k-headline data-k-delay="1">Vyberte si rozmer prístrešku</h2>
+      </div>
+      <div class="k-rise" data-k-delay="2"><p class="k-copy">{pocet[1] + pocet[2]} katalógových rozmerov pre 1 a 2 autá, väčšie zostavy na mieru. Ceny sú s DPH, dopravou aj montážou. Prejdením myšou na obrázok uvidíte prístrešok s lamelovými stenami.</p></div>
+    </header>
+    <div class="kh-kat__ovl">
+      <label class="kh-kat__pole"><span>Počet áut</span>
+        <select id="kat-a" name="kat-a">
+          <option value="1" selected>Pre 1 auto · od {medzery(od[1])} €</option>
+          <option value="2">Pre 2 autá · od {medzery(od[2])} €</option>
+          <option value="3">Pre 3 a viac áut · od {medzery(VIAC_AUT_OD)} €</option>
+        </select></label>
+      <label class="kh-kat__pole kh-kat__pole--hlbka"><span>Hĺbka</span>
+        <select id="kat-l" name="kat-l">{hlbky}</select></label>
+    </div>
+    <ul class="kh-kat__grid" role="list">{karty}</ul>
+    <div class="kh-size-custom k-rise">
+      <div>
+        <p class="kh-size-custom__eyebrow">Nenašli ste presný rozmer?</p>
+        <p class="kh-size-custom__text">Nevadí. Vyrobíme ho na mieru vášho miesta a cenu podľa rozmeru pošleme v ponuke.</p>
+      </div>
+      <a class="k-btn k-btn--primary" href="#ponuka" data-k-dopyt="Mám záujem o rozmer na mieru: ">Požiadať o rozmer na mieru <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </div>
+</section>
+{KATALOG_DO}'''
+
+
+def obnov_strukturovane_data(html):
+    """Zoznam katalógových rozmerov v JSON-LD (ItemList) a AggregateOffer
+    v schéme produktu sa skladajú z cenníka konfigurátora, aby sa ceny pre
+    vyhľadávače nerozišli s tými na stránke."""
+    mo = katalog()['koverta']
+    W, L, P = mo['widths'], mo['lengths'], mo['prices']
+
+    def uprav_zoznam(m):
+        d = json.loads(m.group(1))
+        zoz = next((g for g in d.get('@graph', []) if g.get('@type') == 'ItemList'), None)
+        if not zoz:
+            return m.group(0)
+        stare = zoz['itemListElement']
+        vzor, posledny = stare[0]['item'], stare[-1]['item']
+        nove = []
+        for w in W:
+            for li, l in enumerate(L):
+                it = json.loads(json.dumps(vzor))
+                n = auta(w)
+                it['name'] = f'Prístrešok pre {"1 auto" if n == 1 else "2 autá"} - {metre(w)} x {metre(l)}m'
+                url = f'https://koverta.sk/pages/konfigurator?page=koverta&w={w}&l={l}'
+                it['url'] = url
+                it['offers']['price'] = f'{P[li][W.index(w)]}.00'
+                it['offers']['url'] = url
+                nove.append(it)
+        nove.append(posledny)
+        zoz['itemListElement'] = [{'@type': 'ListItem', 'position': i + 1, 'item': it} for i, it in enumerate(nove)]
+        zoz['numberOfItems'] = len(nove)
+        return '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False) + '</script>'
+
+    html = re.sub(r'<script type="application/ld\+json">(\{"@context": "https://schema.org", "@graph": .*?)</script>',
+                  uprav_zoznam, html, count=1, flags=re.S)
+    najnizsia = min(min(r) for r in P)
+    html = re.sub(r'("@type": "AggregateOffer", "priceCurrency": "EUR", "lowPrice": )\d+', lambda m: m.group(1) + str(najnizsia), html)
+    html = re.sub(r'("highPrice": 12490, "offerCount": )\d+', lambda m: m.group(1) + str(len(W) * len(L) + 1), html)
+    return html
+
+
+def vloz_katalog():
+    cesta = os.path.join(KOREN, 'pristresky-pre-auta', 'index.html')
+    html = io.open(cesta, encoding='utf-8').read()
+    if KATALOG_OD in html:
+        a = html.index(KATALOG_OD)
+        b = html.index(KATALOG_DO) + len(KATALOG_DO)
+    else:
+        # prvé vloženie: nahradí pôvodnú sekciu s maticou rozmerov
+        i = html.index('id="rozTitle"')
+        a = html.rindex('<section', 0, i)
+        b = html.index('</section>', i) + len('</section>')
+    nove = obnov_strukturovane_data(html[:a] + katalog_sekcia() + html[b:])
+    if nove != html:
+        io.open(cesta, 'w', encoding='utf-8').write(nove)
+
+
+def katalog_zahrada_sekcia():
+    """Rovnaký katalóg kariet ako pri autách: render zo starého e-shopu,
+    pri prejdení myšou zostava s lamelovými stenami, výber hĺbky."""
+    mo = katalog()['zahrada']
+    W, L, P = mo['widths'], mo['lengths'], mo['prices']
+    od = min(min(r) for r in P)
+    karty = ''.join(karta(w, l, P[li][W.index(w)], 1, zahrada=True) for li, l in enumerate(L) for w in W)
+    hlbky = ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
+    filtre = '\n  '.join(
+        f'.kh-kat:has(#kat-l option[value="{l}"]:checked) .kh-karta:not([data-l="{l}"]) {{ display: none; }}'
+        for l in L)
+    return f'''{KATALOG_OD}
+<section class="k-band k-bone kh-kat" id="rozmery" aria-labelledby="rozTitle">
+  <style>
+  {filtre}
+  </style>
+  <div class="k-wrap">
+    <header class="k-head k-head--split">
+      <div class="k-head__title">
+        <p class="k-eyebrow k-rise">Katalógové rozmery</p>
+        <h2 id="rozTitle" class="k-h2 k-rise" data-k-headline data-k-delay="1">Vyberte si rozmer prístrešku</h2>
+      </div>
+      <div class="k-rise" data-k-delay="2"><p class="k-copy">{len(W) * len(L)} katalógových rozmerov od {metre(W[0])} × {metre(L[0])} do {metre(W[-1])} × {metre(L[-1])} m, väčšie zostavy na mieru. Ceny sú s DPH, dopravou aj montážou. Prejdením myšou na obrázok uvidíte prístrešok s lamelovými stenami.</p></div>
+    </header>
+    <div class="kh-kat__ovl">
+      <label class="kh-kat__pole kh-kat__pole--hlbka"><span>Hĺbka</span>
+        <select id="kat-l" name="kat-l">{hlbky}</select></label>
+      <p class="kh-kat__od">od <strong>{medzery(od)} €</strong></p>
+    </div>
+    <ul class="kh-kat__grid" role="list">{karty}</ul>
+    <div class="kh-size-custom k-rise">
+      <div>
+        <p class="kh-size-custom__eyebrow">Nenašli ste presný rozmer?</p>
+        <p class="kh-size-custom__text">Nevadí. Vyrobíme ho na mieru vášho miesta a cenu podľa rozmeru pošleme v ponuke.</p>
+      </div>
+      <a class="k-btn k-btn--primary" href="#ponuka" data-k-dopyt="Mám záujem o rozmer na mieru: ">Požiadať o rozmer na mieru <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    </div>
+  </div>
+</section>
+{KATALOG_DO}'''
+
+
+def vloz_katalog_zahrada():
+    cesta = os.path.join(KOREN, 'zahradne-pristresky', 'index.html')
+    html = io.open(cesta, encoding='utf-8').read()
+    if KATALOG_OD in html:
+        a = html.index(KATALOG_OD)
+        b = html.index(KATALOG_DO) + len(KATALOG_DO)
+    else:
+        i = html.index('id="rozTitle"')
+        a = html.rindex('<section', 0, i)
+        b = html.index('</section>', i) + len('</section>')
+    nove = html[:a] + katalog_zahrada_sekcia() + html[b:]
+    if nove != html:
+        io.open(cesta, 'w', encoding='utf-8').write(nove)
+
+
 if __name__ == '__main__':
+    vloz_katalog()
+    vloz_katalog_zahrada()
     print('vygenerovaných stránok:', strankuj())

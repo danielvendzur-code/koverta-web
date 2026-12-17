@@ -2857,7 +2857,18 @@ if (typeof window !== 'undefined' && !window.kvChat
             const koren = ((document.querySelector('link[rel="stylesheet"][href*="koverta-2026"][href*=".css"]') || {}).getAttribute
               ? document.querySelector('link[rel="stylesheet"][href*="koverta-2026"][href*=".css"]').getAttribute('href') : '')
               .replace(/assets\/koverta-2026(?:-[a-z-]+)?\.css.*$/, '') || './';
-            window.location.assign((cesta.charAt(0) === '/' ? cesta : koren + 'dakujeme/') + '?contact_posted=true');
+            const chod = () => window.location.assign((cesta.charAt(0) === '/' ? cesta : koren + 'dakujeme/') + '?contact_posted=true');
+            /* Okno dopytu v konfigurátore (kv-ui.js) dohrá animáciu odoslania
+               a až potom sa ide na ďakovnú stránku — najneskôr po 9 s. Meranie
+               sa tým nemení: udalosť už prebehla, adresa ďakovnej stránky tiež
+               ostáva rovnaká. */
+            const pockaj = typeof window.__kvPredDakujem === 'function' ? window.__kvPredDakujem(f) : null;
+            if (pockaj && typeof pockaj.then === 'function') {
+              let raz = false;
+              const dalej = () => { if (raz) return; raz = true; chod(); };
+              pockaj.then(dalej, dalej);
+              window.setTimeout(dalej, 9000);
+            } else chod();
           };
           /* Poďakovanie je len jedno — na ďakovnej stránke. Panel vo formulári
              sa pred odchodom neukazuje (predtým blikli dve poďakovania za

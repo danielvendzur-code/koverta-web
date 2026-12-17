@@ -174,13 +174,14 @@ for (const subor of formularove) {
 }
 
 /* 6 · katalógové rozmery sú skutočné Shopify produkty ----------------------
-   Cenové tabuľky majú 54 automobilových a 12 záhradných rozmerov. Každý
+   Cenové tabuľky majú 60 automobilových a 12 záhradných rozmerov. Každý
    odkaz musí zostať na koverta.sk a smerovať na /products/. GitHub Pages je
    iba zdroj/náhľad, nie zákaznícka produktová adresa. */
 
 const STARA_PAGE_ROZMER = /href="\/pages\/[^"]*-rozmer-[^"]*"/g;
 const GITHUB_ROZMER = /href="https?:\/\/danielvendzur-code\.github\.io\/koverta-web\/(?:pristresky-pre-auta|zahradne-pristresky)\/rozmer\/[^"]+"/g;
 const PRODUKT_ROZMER = /href="\/products\/(?:pristresok-koverta|zahradny-pristresok-koverta)-(\d+)x(\d+)"/g;
+const PRODUKT_PODMIENENY = /(?:kv_zive contains '\||all_products\[')(?:pristresok-koverta|zahradny-pristresok-koverta)-(\d+)x(\d+)(?:\|'|'\]\.id) %\}\/products\//g;
 const produktoveRozmery = new Set();
 
 for (const subor of vsetky) {
@@ -192,10 +193,13 @@ for (const subor of vsetky) {
   if (github.length) nalez(subor, github.length + ' rozmerových odkazov stále smeruje na GitHub Pages');
   let m;
   while ((m = PRODUKT_ROZMER.exec(text))) produktoveRozmery.add(m[1] + 'x' + m[2]);
+  /* Rozmer bez starého produktu (6,4 a 6,8 m) vedie na produkt podmienene:
+     kým nežije, ide odkaz do konfigurátora. Aj to je odkaz na produkt. */
+  while ((m = PRODUKT_PODMIENENY.exec(text))) produktoveRozmery.add(m[1] + 'x' + m[2]);
 }
 
-if (produktoveRozmery.size !== 66) {
-  nalezy.push('shopify-tema: očakávaných 66 unikátnych produktových rozmerov, našlo sa ' + produktoveRozmery.size);
+if (produktoveRozmery.size !== 72) {
+  nalezy.push('shopify-tema: očakávaných 72 unikátnych produktových rozmerov, našlo sa ' + produktoveRozmery.size);
 }
 
 for (const rel of ['templates/product.json', 'templates/cart.json',

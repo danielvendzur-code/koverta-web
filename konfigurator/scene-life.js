@@ -162,10 +162,11 @@ function kvAdresa(kluc, zaloha) {
         if(!biggest&&got.capacity)biggest=got;
         if(!most||got.items.length>most.items.length)most=got;
       }
-      /* Pri "podľa priestoru" rozhoduje veľkosť auta, pri konkrétnom počte ich
-         počet: kto si vypýtal tri, nemá dostať jedno len preto, že to jedno je
-         väčšie. */
-      return (want?(most||biggest):(biggest||most));
+      /* Rozhoduje počet áut, pri zhode väčšie auto (`most` drží prvé, teda
+         najväčšie, s najvyšším počtom). Pri „koľko sa zmestí“ predtým
+         vyhrávala veľkosť: pod 5 × 9,15 m stál jeden sedan pozdĺžne, hoci
+         naprieč sa zmestia tri autá (pokyn majiteľa, 16. 12. 2026). */
+      return most||biggest;
     }
     if(mode==='bistro') return seatPlan(c,count,margin,available,x0,x1,result);
     return {items:[],capacity:0,reason:''};
@@ -696,9 +697,10 @@ function kvAdresa(kluc, zaloha) {
         root.dispatchEvent(new CustomEvent('kv-prostredie',{detail:{scena:b.dataset.sceneEnv}}));
         return;
       }
-      /* Posedenie má priestor vyplniť, auto nie: jedno auto je bežná
-         predstava parkovania, tri kusy nábytku bežná predstava terasy. */
-      if(b.dataset.sceneMode){state.mode=b.dataset.sceneMode;state.count=b.dataset.sceneMode==='bistro'?'auto':'1';}
+      /* Auto aj posedenie vyplnia priestor: pod prístrešok na tri autá patria
+         tri autá, nie jedno (pokyn majiteľa, 16. 12. 2026). Počet sa dá
+         v ponuke znížiť. */
+      if(b.dataset.sceneMode){state.mode=b.dataset.sceneMode;state.count='auto';}
       if(b.dataset.sceneWeather){state.weather=b.dataset.sceneWeather;stalled=false;pace=0;paints=0;}
       if(b.hasAttribute('data-scene-pause'))state.paused=!state.paused;
       update();

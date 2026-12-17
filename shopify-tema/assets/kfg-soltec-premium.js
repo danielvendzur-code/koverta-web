@@ -1025,12 +1025,19 @@ function kvAdresa(kluc, zaloha) {
           }
           return values.length - 1;
         };
-        const widthMM = () => isLoad()
+        /* Rozmer na mieru (návrh 12/2026): napísané číslo, ktoré nie je
+           v katalógu. Model sa natiahne presne naň, cena sa neprepočíta —
+           ide „na nacenenie“ a dopyt nesie príznak na mieru. Posuvník
+           a katalógové tlačidlá rozmer na mieru zrušia. */
+        const naMieruW = () => (state.naMieru && Number.isFinite(state.naMieru.w) && !isLoad()) ? state.naMieru.w : null;
+        const naMieruL = () => (state.naMieru && Number.isFinite(state.naMieru.l)) ? state.naMieru.l : null;
+        const jeNaMieru = () => naMieruW() != null || naMieruL() != null;
+        const widthMM = () => naMieruW() != null ? naMieruW() : (isLoad()
           ? model().width
-          : (Number.isFinite(state.widthValue) ? state.widthValue : model().widths[state.width]);
-        const lengthMM = () => Number.isFinite(state.lengthValue)
+          : (Number.isFinite(state.widthValue) ? state.widthValue : model().widths[state.width]));
+        const lengthMM = () => naMieruL() != null ? naMieruL() : (Number.isFinite(state.lengthValue)
           ? state.lengthValue
-          : model().lengths[state.length];
+          : model().lengths[state.length]);
         /* SL is priced by load alone and G by load and size together, so the
            list of loads is not the same thing as the fixed-width SL layout. */
         /* Cars, to give the span a size the eye can read. The sections are
@@ -1106,6 +1113,14 @@ function kvAdresa(kluc, zaloha) {
             return Object.assign({}, band, model().kvStenovyPas,
               { stlpyNaVaznici: false, vaznicStred: null, stenovy: true });
           }
+          /* Hĺbka 5,2 m (pokyn majiteľa, 16. 12. 2026): stĺpy nestoja pod
+             väznicami s metrovým presahom, ale v osiach čelných rámov —
+             zadné pri zadnej hrane a predné pri odkvape, takže zvod ide
+             rovno po stĺpe. Tak to má aj odmeraná zostava 7,0 × 5,2 m.
+             Počet stĺpov ani väznice sa nemenia. */
+          if (band.stlpyNaVaznici && lengthMM() === 5200) {
+            return Object.assign({}, band, { stlpyNaVaznici: false });
+          }
           return band;
         };
         /* Steny prístrešku Koverta (pokyn majiteľa, 24. 9. 2026):
@@ -1158,16 +1173,16 @@ function kvAdresa(kluc, zaloha) {
         };
         const kvRoofRef = () => {
           const base = model().kvRef || {};
-          const exact = kvMeasured() || {};
           const roofSizes = model().kvRoofBySize || {};
           const roof = roofSizes[`${widthMM()}x${lengthMM()}`] || {};
+          /* Horné rameno lemovania má 120 mm na všetkých stranách (pokyn
+             majiteľa, 16. 12. 2026). Namerané 190/240 mm zo starých scén
+             v dátach ostávajú, ale strecha ich už nepoužíva. */
+          const LEM_SIRKA = 120;
           return {
             ...base, ...roof,
-            lemCelo: Number(exact.lemCelo) || Number(roof.lemCelo) || Number(base.lemCeloFallback) || Number(base.lemCelo) || 190,
-            /* Every recovered active scene with a measurable side fascia uses
-               240 mm. Exact scenes override this explicitly; for unmeasured
-               sizes this remains a visual fallback, not a certified dimension. */
-            lemBok: Number(exact.lemBok) || Number(roof.lemBok) || Number(base.lemBokExport) || Number(base.lemBok) || 240
+            lemCelo: LEM_SIRKA,
+            lemBok: LEM_SIRKA
           };
         };
         const kvOsnova = () => {
@@ -1481,8 +1496,8 @@ function kvAdresa(kluc, zaloha) {
            standard lengths on the "Konfiguracije strehe" pages step by exactly
            one panel - 1080 mm on a 170 profile, 1110 on a 240, over an end
            allowance of 63 resp. 93 mm. A length that is not on the list is made
-           up with a REZAN PANEL: one in a four-post roof, one at each end in a
-           six-post one, which is what those pages draw. Systems whose lengths run
+           up with cut panels, two of equal width, one at each end, so the roof
+           reads symmetrical. Systems whose lengths run
            free rather than by the module - SL and the glazed G - have no such
            table and keep the plain division. */
         const PANEL_MIN = 900, PANEL_MAX = 1300;
@@ -1519,14 +1534,15 @@ function kvAdresa(kluc, zaloha) {
              sa prekryli a medzi nimi ostala diera bez panela — presne to bolo
              vidieť pri pravom kraji strechy. Taký zvyšok sa preto rozpustí do
              všetkých plných modulov a švy ostanú rovnomerné. */
-          const MIN_MODUL = 300;
-          if (rem < MIN_MODUL) return new Array(full).fill(mod.p + rem / full);
-          const six = postLayout().n > 2;
-          if (six && rem >= 2 * MIN_MODUL) {
-            const half = rem / 2;
-            return [half].concat(new Array(full).fill(mod.p)).concat([half]);
-          }
-          return [rem].concat(new Array(full).fill(mod.p));
+          /* Zvyšok do pár centimetrov je zaokrúhlenie, nie panel. */
+          if (rem < 50) return new Array(full).fill(mod.p + rem / full);
+          /* Strecha je súmerná: plné panely v strede a dva rovnako skrátené na
+             krajoch. Keď sa tri plné nezmestia, montuje sa jeden celý a dva
+             skrátené na šírku, nie dva celé a úzky pás pri kraji (pokyn
+             majiteľa, 16. 12. 2026). Krajný panel je tak vždy aspoň pol modulu
+             a priečne profily neležia tesne vedľa seba. */
+          const edge = (mod.p + rem) / 2;
+          return [edge].concat(new Array(full - 1).fill(mod.p)).concat([edge]);
         };
 
         /* --------------------------------------------------------- addons */
@@ -1710,8 +1726,8 @@ function kvAdresa(kluc, zaloha) {
           const zaklad = panelom ? (m.kvPanelBySize || {})[`${widthMM()}x${lengthMM()}`] : base;
           /* Bunka, ktorú cenník nepublikuje, sa neúčtuje ako nula — ide do
              súhrnu ako položka na nacenenie. */
-          const baseOk = Number.isFinite(zaklad);
-          lines.push({ k: `${m.label} · ${money.format(widthMM())} × ${money.format(lengthMM())} mm` + (hasLoads() ? ` · ${loadKg()} kg/m²` : '') + (panelom ? ' · sendvičová strecha' : ''), v: baseOk ? zaklad : null, sum: baseOk ? zaklad : 0 });
+          const baseOk = Number.isFinite(zaklad) && !jeNaMieru();
+          lines.push({ k: `${m.label} · ${money.format(widthMM())} × ${money.format(lengthMM())} mm` + (jeNaMieru() ? ' · rozmer na mieru' : '') + (hasLoads() ? ` · ${loadKg()} kg/m²` : '') + (panelom ? ' · sendvičová strecha' : ''), v: baseOk ? zaklad : null, sum: baseOk ? zaklad : 0, naMieru: jeNaMieru() });
           let open = !baseOk;
           /* Cenník Soltec: „Štyri stĺpy so zvoleným kotvením sú v cene, každý
              ďalší stĺp sa účtuje podľa cenníka.“ Dlhšie zostavy a vyššia
@@ -6716,6 +6732,7 @@ function kvAdresa(kluc, zaloha) {
             if (dir > 0) i = Math.min(list.length - 1, list[i] > now + 0.5 ? i : i + 1);
             else i = Math.max(0, list[i] < now - 0.5 ? i : i - 1);
             const val = list[i];
+            if (state.naMieru) state.naMieru[kind === 'w' ? 'w' : 'l'] = null;
             if (kind === 'w') { state.widthValue = val; state.width = dimensionBandIndex(list, val); }
             else { state.lengthValue = val; state.length = dimensionBandIndex(list, val); }
           }
@@ -6949,6 +6966,10 @@ function kvAdresa(kluc, zaloha) {
             btn.hidden = !kvStenaSmie(btn.dataset.spSide);
             btn.setAttribute('aria-expanded', String(btn.dataset.spSide === side));
             btn.classList.toggle('is-set', state.sides[btn.dataset.spSide] !== 'open');
+            /* Pre vrstvu vzhľadu: aká výplň na strane je (podpis pod tlačidlom). */
+            const vyplnStrany = SIDE_OPTS.find((o) => o.id === state.sides[btn.dataset.spSide]);
+            btn.dataset.spFill = state.sides[btn.dataset.spSide] || 'open';
+            btn.dataset.spFillLabel = vyplnStrany ? vyplnStrany.label : 'Otvorená';
           });
           const span = sideSpan(side);
           let note = `${SIDE_LABEL[side]} strana meria ${mm(side === 'front' || side === 'rear' ? lengthMM() : widthMM())}.`;
@@ -7562,9 +7583,11 @@ function kvAdresa(kluc, zaloha) {
           const areaM2 = (widthMM() / 1000) * (lengthMM() / 1000);
           q('[data-sp-dims]').innerHTML = `<b>${m.label}</b> · ${mm(widthMM())} × ${mm(lengthMM())} · výška ${mm(state.height)} · ${area1.format(areaM2)} m² · ${postCount()} ${postCount() === 1 ? 'stĺp' : postCount() > 1 && postCount() < 5 ? 'stĺpy' : 'stĺpov'}` + (m.lamellas ? ` · ${m.lamellas[state.length]} lamiel` : '');
           const { lines, total, open } = priceLines();
-          q('[data-sp-total]').textContent = open ? `od ${money.format(total)} €` : `${money.format(total)} €`;
+          q('[data-sp-total]').textContent = jeNaMieru() ? 'Na nacenenie' : open ? `od ${money.format(total)} €` : `${money.format(total)} €`;
           const mini = q('[data-sp-mini-total]');
-          if (mini) mini.textContent = (open ? 'od ' : '') + money.format(total) + ' €';
+          if (mini) mini.textContent = jeNaMieru() ? 'Na nacenenie' : (open ? 'od ' : '') + money.format(total) + ' €';
+          cfgRoot.toggleAttribute('data-sp-na-mieru', jeNaMieru());
+          root.toggleAttribute('data-sp-na-mieru', jeNaMieru());
           const host = q('[data-sp-lines]');
           host.textContent = '';
           lines.forEach((ln) => {
@@ -7867,12 +7890,21 @@ function kvAdresa(kluc, zaloha) {
           } else return;
           renderAll();
         });
+        /* Rozmer na mieru zo vrstvy vzhľadu: { w, l } v mm, null ruší. */
+        root.addEventListener('sp:namieru', (event) => {
+          const d = (event && event.detail) || {};
+          const ok = (v, lo, hi) => (Number.isFinite(v) && v >= lo && v <= hi) ? Math.round(v) : null;
+          const w = ok(Number(d.w), 1000, 12000), l = ok(Number(d.l), 1000, 15000);
+          state.naMieru = (w != null || l != null) ? { w, l } : null;
+          clampToModel();
+          scheduleRender();
+        });
         cfgRoot.addEventListener('input', (event) => {
           const t = event.target;
           if (t.hasAttribute('data-sp-louver-range')) { stopAutomatedMove(); MOVER.louver.set(Number(t.value) / 100); scheduleStage(); return; }
           if (t.hasAttribute('data-sp-side-range')) { stopAutomatedMove(); MOVER.side.set(Number(t.value) / 100); scheduleStage(); return; }
-          if (t.hasAttribute('data-sp-w')) state.widthValue = Number(t.value);
-          else if (t.hasAttribute('data-sp-l')) state.lengthValue = Number(t.value);
+          if (t.hasAttribute('data-sp-w')) { state.widthValue = Number(t.value); if (state.naMieru) state.naMieru.w = null; }
+          else if (t.hasAttribute('data-sp-l')) { state.lengthValue = Number(t.value); if (state.naMieru) state.naMieru.l = null; }
           else if (t.hasAttribute('data-sp-h')) state.height = Number(t.value);
           else if (t.hasAttribute('data-sp-anchor')) state.anchor = t.value;
           else return;
@@ -7897,6 +7929,9 @@ function kvAdresa(kluc, zaloha) {
           const next = cfgRoot.querySelector('[data-sp-next]');
           if (back) back.disabled = step === 1;
           if (next) { next.textContent = step === STEPS ? 'Chcem ponuku' : 'Ďalej'; next.dataset.spFinal = step === STEPS ? '1' : ''; }
+          /* Vrstva vzhľadu (kv-ui.js) si podľa tejto udalosti prepíše
+             tlačidlo „Ďalej: …“ a ukazovateľ krokov. Logiku nemení. */
+          try { cfgRoot.dispatchEvent(new CustomEvent('sp:step', { bubbles: true, detail: { step, steps: STEPS, names: STEP_NAMES.slice() } })); } catch (e) {}
           const steps = cfgRoot.querySelector('.sp-steps');
           if (steps) steps.scrollTop = 0;
           /* Vo fullscreene na telefóne a tablete sa posúva celý panel, nie
@@ -7985,6 +8020,7 @@ function kvAdresa(kluc, zaloha) {
         /* Open on a size someone would actually build. Landing on the smallest
            entry in the price list makes the product look like a bike shelter. */
         const openingSize = () => {
+          state.naMieru = null;
           const m = model();
           if (m.widths) {
             const wanted = m.widths.findIndex((v) => v >= 2500);
@@ -8249,7 +8285,8 @@ function kvAdresa(kluc, zaloha) {
           lt: Math.round(state.louverT * 100) / 100,
           fc: ralFarby(state.frameColor), lc: ralFarby(state.louverColor), bc: ralFarby(state.boxColor),
           rf: state.roofFinish, rs: state.roofSkin, ks: state.kvStrecha, s: state.sides, c: state.car, x: state.extras,
-          a: state.anchor, b: state.box, ce: state.ceiling, ls: state.ledSet, sn: state.sensors, pk: state.picks
+          a: state.anchor, b: state.box, ce: state.ceiling, ls: state.ledSet, sn: state.sensors, pk: state.picks,
+          nm: state.naMieru
         });
         const obnovZostavu = (d) => {
           if (!d || typeof d !== 'object' || d.v !== ZOSTAVA_VERZIA || (d.p && d.p !== (BIO.page || ''))) return false;
@@ -8264,6 +8301,11 @@ function kvAdresa(kluc, zaloha) {
           if (w) state.widthValue = Math.round(w);
           if (l) state.lengthValue = Math.round(l);
           if (h) state.height = Math.round(h);
+          /* Rozmer na mieru (mimo katalógu) — inak by odkaz ukázal katalógový. */
+          if (d.nm && typeof d.nm === 'object') {
+            const nw = cislo(d.nm.w, 1000, 12000), nl = cislo(d.nm.l, 1000, 15000);
+            state.naMieru = (nw !== null || nl !== null) ? { w: nw !== null ? Math.round(nw) : null, l: nl !== null ? Math.round(nl) : null } : null;
+          }
           const ld = cislo(d.ld, 0, 50); if (ld !== null) state.load = Math.round(ld);
           const lt = cislo(d.lt, 0, 1); if (lt !== null) state.louverT = lt;
           const fc = farbaPodlaRal(d.fc); if (fc) state.frameColor = fc;
@@ -8336,10 +8378,15 @@ function kvAdresa(kluc, zaloha) {
           zapisCakac = 0;
           let q, z;
           try { q = new URLSearchParams(location.search); z = kodujZostavu(zostavaData()); } catch (e) { return; }
-          const w = Number.isFinite(state.widthValue) ? String(Math.round(state.widthValue)) : null;
-          const l = Number.isFinite(state.lengthValue) ? String(Math.round(state.lengthValue)) : null;
-          if (q.get('z') === z && (!w || q.get('w') === w) && (!l || q.get('l') === l)) return;
+          /* Pri rozmere na mieru nesie rozmer len `z`: w/l by pri otvorení
+             nastavil posuvník (index.html, kvRozmerZAdresy) a ten rozmer na
+             mieru zruší. */
+          const mieru = Boolean(state.naMieru);
+          const w = !mieru && Number.isFinite(state.widthValue) ? String(Math.round(state.widthValue)) : null;
+          const l = !mieru && Number.isFinite(state.lengthValue) ? String(Math.round(state.lengthValue)) : null;
+          if (q.get('z') === z && (mieru ? !q.has('w') && !q.has('l') : (!w || q.get('w') === w) && (!l || q.get('l') === l))) return;
           q.set('z', z);
+          if (mieru) { q.delete('w'); q.delete('l'); }
           if (w) q.set('w', w);
           if (l) q.set('l', l);
           try { history.replaceState(history.state, '', location.pathname + '?' + q.toString() + location.hash); } catch (e) {}
@@ -8385,6 +8432,8 @@ function kvAdresa(kluc, zaloha) {
           if (booted) return;
           booted = true;
           bootConfigurator();
+          /* Signál pre vrstvu vzhľadu (kv-ui.js): štart je celý hotový. */
+          root.dataset.spBooted = 'true';
         };
         if ('IntersectionObserver' in window) {
           const cfgObserver = new IntersectionObserver((entries) => {

@@ -1500,3 +1500,710 @@ body { background: var(--k-white); color: var(--k-ink); }
   border-color: #2f5f96;
   background-color: #8fb0d6;
 }
+
+/* ==========================================================================
+   KONFIGURÁTOR 2026 — návrh z Claude Design (12/2026)
+   ==========================================================================
+   Celá šírka okna je 3D scéna, vpravo pláva sklenený panel s krokmi a cenou.
+   Skript kv-ui.js dopĺňa hlavičku panela, kroky, tachometer ceny, nástroje
+   nad 3D a okno scény; štýly sú tu. Platí, keď skript beží (html.kvx). */
+html.kvx {
+  --kvx-ink: #12171A;
+  --kvx-yellow: #FFCC00;
+  --kvx-yellow-hov: #F5C400;
+  --kvx-yellow-act: #E8B900;
+  --kvx-tint: #FFF7D6;
+  --kvx-paper: #F6F5F2;
+  --kvx-muted: rgba(18,23,26,.62);
+  --kvx-hair: rgba(18,23,26,.11);
+  --kvx-slate: #455A64;
+  --kvx-glass: rgba(255,255,255,.72);
+  --kvx-scene: #EEEEED;
+  --kvx-pw: 440px;
+  --kvx-head: 102px;
+}
+html.kvx #SoltecPremium,
+html.kvx .kvx-dlg { font-family: Archivo, "Archivo zaskok", system-ui, sans-serif; color: var(--kvx-ink); letter-spacing: normal; }
+html.kvx #SoltecPremium .kvx-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* --- spoločné prvky ----------------------------------------------------- */
+html.kvx .kvx-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; padding: 0 22px 0 24px; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700; letter-spacing: -0.005em; white-space: nowrap; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; text-decoration: none; }
+html.kvx .kvx-btn--primary { background: var(--kvx-yellow); border: 1px solid var(--kvx-yellow); color: var(--kvx-ink); }
+html.kvx .kvx-btn--primary:hover { background: var(--kvx-yellow-hov); border-color: var(--kvx-yellow-hov); }
+html.kvx .kvx-btn--primary:active { background: var(--kvx-yellow-act); }
+html.kvx .kvx-btn .kvx-arr { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .16s ease; }
+html.kvx .kvx-btn--primary:hover .kvx-arr { transform: translateX(3px); }
+html.kvx .kvx-btn--ink { background: var(--kvx-ink); border: 1px solid var(--kvx-ink); color: #fff; }
+html.kvx .kvx-btn--ink:hover { background: #2A3034; }
+html.kvx .kvx-btn--line { background: rgba(255,255,255,.7); border: 1px solid rgba(18,23,26,.2); color: var(--kvx-ink); }
+html.kvx .kvx-btn--line:hover { border-color: var(--kvx-ink); }
+html.kvx .kvx-ic { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; padding: 0; border-radius: 50%; background: #fff; border: 1px solid rgba(18,23,26,.14); color: var(--kvx-ink); cursor: pointer; }
+html.kvx .kvx-ic:hover { border-color: var(--kvx-ink); }
+html.kvx .kvx-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+html.kvx .kvx-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 700; color: var(--kvx-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(18,23,26,.35); cursor: pointer; }
+html.kvx .kvx-btn:focus-visible, html.kvx .kvx-ic:focus-visible, html.kvx .kvx-link:focus-visible,
+html.kvx #SoltecPremium button:focus-visible, html.kvx .kvx-dlg a:focus-visible, html.kvx .kvx-dlg button:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 3px; }
+
+/* --- rozloženie (počítač) ----------------------------------------------- */
+@media (min-width: 990px) {
+  /* Pôvodný prepínač produktu nad konfigurátorom nahrádza „Zmeniť produkt“. */
+  html.kvx #kv-root > .kv-cfg,
+  html.kvx #kv-root > .page-width:has(.kv-fs) { display: none; }
+  html.kvx #SoltecPremium .sp-cfg { padding: 0 !important; margin: 0 !important; background: var(--kvx-scene); }
+  html.kvx #SoltecPremium .sp-cfg > .page-width { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  html.kvx #SoltecPremium .sp-cfg__head,
+  html.kvx #SoltecPremium .sp-cfg__tabs,
+  html.kvx #SoltecPremium .sp-cfg__spacer,
+  html.kvx #SoltecPremium .sp-calcswitch,
+  html.kvx #SoltecPremium .sp-howto,
+  html.kvx #SoltecPremium .kv-akcie,
+  html.kvx #SoltecPremium .sp-railcap,
+  html.kvx #SoltecPremium .kv-allmove,
+  html.kvx #SoltecPremium .sp-stage__dims,
+  html.kvx #SoltecPremium .sp-stage__bar,
+  html.kvx #SoltecPremium .kvx-hidden-dock,
+  html.kvx #SoltecPremium .sp-stage__ref { display: none !important; }
+  html.kvx #SoltecPremium .sp-cfg:not(.is-full) .sp-cfg__grid,
+  html.kvx #SoltecPremium .sp-cfg.is-full .sp-cfg__grid {
+    position: relative; display: block !important; width: 100%; max-width: none; margin: 0; padding: 0;
+    height: calc(100svh - var(--kvx-head)); min-height: 600px; background: var(--kvx-scene); gap: 0;
+  }
+  html.kvx #SoltecPremium .sp-cfg .sp-stage {
+    position: absolute !important; top: 0; left: 0; bottom: 0; right: calc(var(--kvx-pw) + 32px);
+    width: auto; height: auto !important; max-height: none; border: 0 !important; border-radius: 0 !important;
+    background: transparent; box-shadow: none; overflow: hidden;
+  }
+  html.kvx #SoltecPremium .sp-cfg .sp-stage__canvas { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0 !important; max-height: none; aspect-ratio: auto !important; }
+  html.kvx #SoltecPremium .sp-cfg .sp-panel {
+    position: absolute !important; top: 16px; right: 16px; bottom: 16px; width: var(--kvx-pw); height: auto !important; max-height: none;
+    display: flex !important; flex-direction: column; gap: 0; margin: 0; padding: 0 !important; overflow: hidden;
+    border-radius: 22px; background: var(--kvx-glass);
+    -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255,255,255,.75);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 1px 2px rgba(18,23,26,.06), 0 18px 48px rgba(18,23,26,.12);
+  }
+  html.kvx #SoltecPremium .sp-cfg .sp-panel > * { flex-shrink: 0; }
+  html.kvx #SoltecPremium .sp-cfg .sp-steps { flex: 1 1 auto !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 24px 20px !important; margin: 0 !important; }
+  html.kvx #SoltecPremium .sp-cfg.is-full .sp-cfg__close { display: none; }
+  /* Celá obrazovka: panel ostáva, len hlavička webu zmizne. */
+  html.kvx #SoltecPremium .sp-cfg.is-full .sp-cfg__grid { height: 100dvh; }
+}
+@media (min-width: 990px) and (max-height: 800px) {
+  html.kvx .kv-topbar { display: none; }
+  html.kvx { --kvx-pw: 420px; }
+}
+
+/* --- hlavička panela ---------------------------------------------------- */
+html.kvx #SoltecPremium .kvx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 0; }
+html.kvx #SoltecPremium .kvx-head__znacka { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+html.kvx #SoltecPremium .kvx-head__logo { display: block; width: 74px; height: auto; }
+html.kvx #SoltecPremium .kvx-head__logo--soltec { width: 52px; }
+html.kvx #SoltecPremium .kvx-head__nazov { font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.kvx #SoltecPremium .kvx-head__zmenit { height: 40px; padding: 0 15px; font-size: 13px; flex: none; }
+html.kvx .kvx-show-s { display: none; }
+
+/* --- kroky -------------------------------------------------------------- */
+html.kvx #SoltecPremium .kvx-steps { position: relative; margin: 18px 24px 0; padding-bottom: 14px; border-bottom: 1px solid rgba(18,23,26,.08); }
+html.kvx #SoltecPremium .kvx-steps__track,
+html.kvx #SoltecPremium .kvx-steps__prog { position: absolute; top: 15px; height: 2px; border-radius: 2px; left: var(--kvx-edge, 10%); }
+html.kvx #SoltecPremium .kvx-steps__track { right: var(--kvx-edge, 10%); background: rgba(18,23,26,.12); }
+html.kvx #SoltecPremium .kvx-steps__prog { width: var(--kvx-prog, 0%); background: var(--kvx-ink); transition: width .6s cubic-bezier(.65,0,.35,1); }
+html.kvx #SoltecPremium .kvx-steps .sp-rail {
+  position: relative !important; top: auto !important; display: flex !important; gap: 0 !important; margin: 0 !important; padding: 0 !important;
+  border: 0 !important; background: none !important; box-shadow: none !important; overflow: visible !important; grid-template-columns: none !important;
+}
+html.kvx #SoltecPremium .kvx-steps .sp-rail::before,
+html.kvx #SoltecPremium .kvx-steps .sp-rail::after { display: none !important; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button {
+  position: relative; flex: 1 1 0; min-width: 0; display: flex !important; flex-direction: column; align-items: center; gap: 6px;
+  height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; color: var(--kvx-ink); font: inherit; cursor: pointer;
+}
+html.kvx #SoltecPremium .kvx-steps .sp-rail button::before,
+html.kvx #SoltecPremium .kvx-steps .sp-rail button::after { display: none !important; content: none !important; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button i {
+  position: relative; z-index: 1; display: flex !important; align-items: center; justify-content: center;
+  width: 30px; height: 30px; margin: 0 !important; border-radius: 50%; font-style: normal; font-size: 13px; font-weight: 700;
+  font-variant-numeric: tabular-nums; background: #fff; color: var(--kvx-muted); box-shadow: inset 0 0 0 1.5px rgba(18,23,26,.18);
+  transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
+}
+html.kvx #SoltecPremium .kvx-steps .sp-rail button i .kvx-fajka { display: none; width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button span:not(.kvx-n) { position: static !important; width: auto !important; height: auto !important; clip: auto !important; overflow: visible !important; font-size: 12px; line-height: 15px; font-weight: 600; white-space: nowrap; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button[aria-current="step"] i { background: var(--kvx-yellow); color: var(--kvx-ink); box-shadow: none; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button[aria-current="step"] span:not(.kvx-n) { font-weight: 700; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-done i { background: var(--kvx-ink); color: #fff; box-shadow: none; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-done i .kvx-n { display: none; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-done i .kvx-fajka { display: block; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-done span:not(.kvx-n) { color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button:hover i { box-shadow: inset 0 0 0 1.5px var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button[aria-current="step"]:hover i,
+html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-done:hover i { box-shadow: none; }
+/* Prechod: čiara dobehne (600 ms), z predošlého kroku sa dokreslí fajka a nový
+   krok naskočí s oneskorením 550 ms. Bez žiary a bez pulzovania. */
+@keyframes kvxPop { 0% { transform: scale(.55); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes kvxDraw { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-pop i { animation: kvxPop .5s .55s cubic-bezier(.2,.8,.2,1) both; }
+html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-draw i .kvx-fajka path { stroke-dasharray: 18; animation: kvxDraw .35s .25s ease-out both; }
+
+/* --- obsah krokov --------------------------------------------------------- */
+html.kvx #SoltecPremium .sp-steps .sp-step__label { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 16px; padding: 0; border: 0; }
+html.kvx #SoltecPremium .sp-steps .sp-step__label b { font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -0.015em; font-family: inherit; text-transform: none; }
+html.kvx #SoltecPremium .sp-steps .sp-step__n { display: none !important; }
+html.kvx #SoltecPremium .sp-steps .sp-step__val { font-size: 13px; font-weight: 600; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .sp-steps .sp-side-note,
+html.kvx #SoltecPremium .sp-steps .sp-hint { font-size: 12.5px; line-height: 18px; color: var(--kvx-muted); letter-spacing: normal; }
+@keyframes kvxIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+html.kvx #SoltecPremium .sp-steps .sp-step:not([hidden]) { animation: kvxIn .45s cubic-bezier(.2,.8,.2,1) both; }
+
+/* --- cenová lišta ----------------------------------------------------------- */
+html.kvx #SoltecPremium .sp-navrow {
+  position: relative !important; inset: auto !important; display: flex !important; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 92px; margin: 0 !important; padding: 0 24px !important; border: 0; border-top: 1px solid rgba(18,23,26,.08) !important;
+  border-radius: 0 !important; background: rgba(255,255,255,.55) !important; box-shadow: none !important;
+}
+html.kvx #SoltecPremium .sp-navrow .sp-navrow__price { display: flex !important; flex-direction: column; gap: 3px; min-width: 0; margin: 0 auto 0 0; padding: 0; text-align: left; order: 0; font-size: inherit; }
+html.kvx #SoltecPremium .kvx-odo { display: inline-flex; font-size: 27px; line-height: 1.1; font-weight: 700; letter-spacing: -0.025em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-odo__d { display: inline-block; height: 1.1em; overflow: hidden; }
+html.kvx #SoltecPremium .kvx-odo__d .kvx-odo__s { display: block; white-space: pre-line; transition: transform 1.2s cubic-bezier(.16,1,.3,1); }
+html.kvx #SoltecPremium .kvx-odo__c { display: inline-block; white-space: pre; }
+html.kvx #SoltecPremium .kvx-price__label { font-size: 12px; line-height: 15px; color: var(--kvx-muted); max-width: 150px; }
+html.kvx #SoltecPremium .sp-navrow [data-sp-back] { order: 1; width: 52px !important; height: 52px !important; min-width: 0; padding: 0 !important; background: rgba(255,255,255,.8); }
+html.kvx #SoltecPremium .sp-navrow [data-sp-back]:disabled { opacity: .35; cursor: default; background: transparent; border-color: rgba(18,23,26,.14); display: inline-flex !important; }
+html.kvx #SoltecPremium .sp-navrow [data-sp-next] { order: 2; flex: none !important; width: auto !important; min-width: 0; margin: 0 !important; }
+html.kvx #SoltecPremium .sp-navrow [data-sp-next]::after,
+html.kvx #SoltecPremium .sp-navrow [data-sp-next]::before { display: none !important; content: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  html.kvx #SoltecPremium .kvx-odo__d .kvx-odo__s, html.kvx #SoltecPremium .kvx-steps__prog { transition: none; }
+  html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-pop i,
+  html.kvx #SoltecPremium .kvx-steps .sp-rail button.is-draw i .kvx-fajka path,
+  html.kvx #SoltecPremium .sp-steps .sp-step:not([hidden]) { animation: none; }
+}
+
+/* --- nástroje nad 3D ------------------------------------------------------ */
+html.kvx #SoltecPremium .kvx-tools {
+  position: absolute; left: 50%; bottom: 20px; z-index: 6; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px; height: 56px; padding: 6px; border-radius: 999px;
+  background: var(--kvx-glass); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255,255,255,.75); box-shadow: 0 1px 2px rgba(18,23,26,.06), 0 10px 30px rgba(18,23,26,.12);
+}
+html.kvx #SoltecPremium .kvx-tools .sp-viewpick { display: flex !important; gap: 2px; margin: 0; padding: 0; border: 0; background: none; }
+html.kvx #SoltecPremium .kvx-tools .sp-viewpick button {
+  height: 44px; min-height: 0; padding: 0 16px; border: 0 !important; border-radius: 999px !important; background: transparent !important;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--kvx-ink) !important; box-shadow: none !important; cursor: pointer;
+}
+html.kvx #SoltecPremium .kvx-tools .sp-viewpick button:hover { background: rgba(18,23,26,.06) !important; }
+html.kvx #SoltecPremium .kvx-tools .sp-viewpick button[aria-pressed="true"] { background: var(--kvx-ink) !important; color: #fff !important; }
+html.kvx #SoltecPremium .kvx-tools__sep { width: 1px; height: 24px; margin: 0 8px; background: rgba(18,23,26,.14); }
+html.kvx #SoltecPremium .kvx-tools .sp-zoom-tools { position: static !important; inset: auto !important; display: flex !important; align-items: center; gap: 2px; margin: 0; padding: 0; border: 0; background: none !important; box-shadow: none !important; transform: none !important; }
+html.kvx #SoltecPremium .kvx-tools .sp-zoom-tools button {
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0 !important;
+  border-radius: 50% !important; background: transparent !important; color: var(--kvx-ink) !important; box-shadow: none !important; cursor: pointer;
+}
+html.kvx #SoltecPremium .kvx-tools .sp-zoom-tools button:hover { background: rgba(18,23,26,.06) !important; }
+html.kvx #SoltecPremium .kvx-tools .sp-zoom-tools button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+html.kvx #SoltecPremium .kvx-tools .sp-zoom-tools output { min-width: 52px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--kvx-ink); background: none; border: 0; padding: 0; }
+html.kvx #SoltecPremium .kvx-tools__full { width: 40px; height: 40px; border: 0; background: transparent; }
+html.kvx #SoltecPremium .kvx-tools__full:hover { background: rgba(18,23,26,.06); }
+html.kvx #SoltecPremium .kvx-viewsel__box { display: none; }
+html.kvx #SoltecPremium .sp-zoom { display: none !important; }
+html.kvx #SoltecPremium .sp-stage__hint { display: none !important; }
+
+html.kvx #SoltecPremium .kvx-hint {
+  position: absolute; left: 50%; bottom: 92px; z-index: 6; transform: translateX(-50%); display: flex; align-items: center; gap: 8px;
+  margin: 0; height: 32px; padding: 0 14px; border-radius: 999px; background: rgba(18,23,26,.78); color: #fff;
+  font-size: 13px; font-weight: 500; white-space: nowrap; pointer-events: none; transition: opacity .5s ease;
+}
+html.kvx #SoltecPremium .kvx-hint svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html.kvx #SoltecPremium .kvx-hint.is-out { opacity: 0; }
+
+/* --- scéna: čip a okno ------------------------------------------------------ */
+html.kvx #SoltecPremium .kvx-scenechip {
+  position: absolute; top: 20px; left: 20px; z-index: 6; display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px 0 14px;
+  border: 1px solid rgba(255,255,255,.75); border-radius: 999px; background: var(--kvx-glass);
+  -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  box-shadow: 0 1px 2px rgba(18,23,26,.06), 0 8px 24px rgba(18,23,26,.1); font: inherit; font-size: 14px; font-weight: 600; color: var(--kvx-ink); cursor: pointer;
+}
+html.kvx #SoltecPremium .kvx-scenechip > svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+html.kvx #SoltecPremium .kvx-scenechip__e { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-scenechip__e svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+html.kvx #SoltecPremium .kvx-scenechip:hover { border-color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-scenechip[hidden] { display: none; }
+
+html.kvx #SoltecPremium .kvx-scenedlg { position: absolute; inset: 0; z-index: 8; display: flex; align-items: center; justify-content: center; padding: 24px; pointer-events: none; }
+html.kvx #SoltecPremium .kvx-scenedlg[hidden] { display: none; }
+html.kvx #SoltecPremium .kvx-scenedlg__box {
+  width: min(480px, 100%); padding: 22px 24px 20px; border-radius: 22px; pointer-events: auto;
+  background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255,255,255,.75); box-shadow: 0 2px 6px rgba(18,23,26,.06), 0 24px 60px rgba(18,23,26,.18);
+  opacity: 0; transform: translateY(12px); transition: opacity .22s ease, transform .3s cubic-bezier(.2,.8,.2,1);
+}
+html.kvx #SoltecPremium .kvx-scenedlg.is-open .kvx-scenedlg__box { opacity: 1; transform: none; }
+html.kvx #SoltecPremium .kvx-scenedlg__title { margin: 0; font-size: 19px; line-height: 24px; font-weight: 700; letter-spacing: -0.015em; }
+html.kvx #SoltecPremium .kvx-scenedlg__copy { margin: 6px 0 0; font-size: 13px; line-height: 18px; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-scenedlg__group { margin-top: 18px; }
+html.kvx #SoltecPremium .kvx-scenedlg__label { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-scenedlg__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+html.kvx #SoltecPremium .kvx-scard {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 72px; padding: 10px 8px;
+  border: 1px solid rgba(18,23,26,.11); border-radius: 14px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--kvx-ink); cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+html.kvx #SoltecPremium .kvx-scard:hover { border-color: rgba(18,23,26,.45); }
+html.kvx #SoltecPremium .kvx-scard[aria-checked="true"] { background: var(--kvx-tint); border-color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-scard[hidden] { display: none; }
+html.kvx #SoltecPremium .kvx-scard__ic svg { display: block; width: 28px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+html.kvx #SoltecPremium .kvx-scenedlg__akcie { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+html.kvx #SoltecPremium .kvx-scenedlg__akcie .kvx-btn { height: 44px; padding: 0 20px; font-size: 14px; }
+
+/* --- okno výberu produktu ----------------------------------------------------- */
+html.kvx .kvx-dlg { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(18,23,26,.32); opacity: 0; transition: opacity .2s ease; }
+html.kvx .kvx-dlg[hidden] { display: none; }
+html.kvx .kvx-dlg.is-open { opacity: 1; }
+html.kvx .kvx-dlg__box { position: relative; width: min(520px, 100%); max-height: calc(100dvh - 48px); overflow: auto; padding: 24px; border-radius: 22px; background: #fff; box-shadow: 0 24px 60px rgba(18,23,26,.2); transform: translateY(12px); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+html.kvx .kvx-dlg.is-open .kvx-dlg__box { transform: none; }
+html.kvx .kvx-dlg__eyebrow { display: inline-block; margin: 0; font-size: 13px; font-weight: 700; border-bottom: 2px solid var(--kvx-yellow); }
+html.kvx .kvx-dlg__title { margin: 8px 0 4px; font-size: 24px; line-height: 30px; font-weight: 700; letter-spacing: -0.02em; }
+html.kvx .kvx-dlg__close { position: absolute; top: 16px; right: 16px; }
+html.kvx .kvx-dlg__group { margin: 16px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--kvx-muted); }
+html.kvx .kvx-produkt { position: relative; display: flex; align-items: center; gap: 14px; margin-bottom: 8px; padding: 12px 14px; border: 1px solid rgba(18,23,26,.11); border-radius: 14px; background: #fff; color: var(--kvx-ink); text-decoration: none; transition: border-color .15s ease; }
+html.kvx .kvx-produkt:hover { border-color: rgba(18,23,26,.45); }
+html.kvx .kvx-produkt[aria-current="page"] { background: var(--kvx-tint); border-color: var(--kvx-ink); }
+html.kvx .kvx-produkt .kv-cfg__ikona { width: 40px; height: 27px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
+html.kvx .kvx-produkt .kv-cfg__text { display: flex; flex-direction: column; gap: 3px; }
+html.kvx .kvx-produkt .kv-cfg__logo { width: auto; height: 11px; }
+html.kvx .kvx-produkt strong { font-size: 14px; font-weight: 700; }
+html.kvx .kvx-produkt .kvx-tick { margin-left: auto; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--kvx-yellow); }
+html.kvx .kvx-produkt .kvx-tick svg { width: 12px; height: 12px; fill: none; stroke: var(--kvx-ink); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- krok Rozmer ---------------------------------------------------------- */
+html.kvx #SoltecPremium .kvx-hidden { display: none !important; }
+html.kvx #SoltecPremium .kvx-rozmer .sp-field.kvx-field { display: flex; flex-direction: column; gap: 6px; margin: 0 0 16px; padding: 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+html.kvx #SoltecPremium .kvx-flabel { font-size: 13px; font-weight: 700; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-fhead { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+html.kvx #SoltecPremium .kvx-fhead__l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+html.kvx #SoltecPremium .kvx-fhead__r { display: flex; gap: 6px; padding-bottom: 2px; }
+html.kvx #SoltecPremium .kvx-fhead__r .kvx-nudge { width: 44px; height: 44px; background: rgba(255,255,255,.85); }
+html.kvx #SoltecPremium .kvx-fhead__r .kvx-nudge:disabled { opacity: .35; cursor: default; }
+html.kvx #SoltecPremium .kvx-fhead__r .kvx-nudge svg { width: 16px; height: 16px; }
+html.kvx #SoltecPremium .kvx-big__row { display: flex; align-items: baseline; gap: 10px; }
+html.kvx #SoltecPremium .kvx-big {
+  width: 5.2ch; margin: 0 -2px; padding: 0 2px; border: 0; border-bottom: 2px dashed rgba(18,23,26,.18); border-radius: 8px 8px 0 0;
+  background: transparent; font: inherit; font-size: 34px; line-height: 44px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums;
+  color: var(--kvx-ink); outline: none; box-shadow: none; transition: border-color .15s ease, background-color .15s ease;
+}
+html.kvx #SoltecPremium .kvx-big:hover { border-bottom-color: rgba(18,23,26,.45); }
+html.kvx #SoltecPremium .kvx-big:focus { border-bottom-color: var(--kvx-ink); background: rgba(255,204,0,.14); }
+html.kvx #SoltecPremium .kvx-big__unit { font-size: 15px; font-weight: 600; color: var(--kvx-muted); }
+
+/* Pravítko: input type=range je priehľadný nad čiarkami, gulička je jeho palec. */
+html.kvx #SoltecPremium .kvx-rl { --kvx-k: 30px; position: relative; height: 52px; margin: 4px 0 0; }
+html.kvx #SoltecPremium .kvx-rl--zony { height: 74px; }
+html.kvx #SoltecPremium .kvx-rl__ticks { position: absolute; left: calc(var(--kvx-k) / 2); right: calc(var(--kvx-k) / 2); top: 0; height: 52px; pointer-events: none; }
+html.kvx #SoltecPremium .kvx-tk { position: absolute; bottom: 14px; left: calc(var(--p) * 100%); width: 2px; height: 14px; margin-left: -1px; border-radius: 1px; background: rgba(18,23,26,.2); transition: background-color .2s ease, height .2s ease; }
+html.kvx #SoltecPremium .kvx-tk--big { height: 22px; }
+html.kvx #SoltecPremium .kvx-tk.is-on { background: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-tk.is-at { height: 0; }
+html.kvx #SoltecPremium .kvx-rl input[type="range"] {
+  position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 52px; margin: 0; padding: 0; z-index: 3;
+  -webkit-appearance: none; appearance: none; background: transparent !important; border: 0; box-shadow: none; cursor: grab;
+}
+html.kvx #SoltecPremium .kvx-rl input[type="range"]:active { cursor: grabbing; }
+html.kvx #SoltecPremium .kvx-rl input[type="range"]::-webkit-slider-runnable-track { height: 52px; background: transparent; border: 0; }
+html.kvx #SoltecPremium .kvx-rl input[type="range"]::-moz-range-track { height: 52px; background: transparent; border: 0; }
+html.kvx #SoltecPremium .kvx-rl input[type="range"]::-moz-range-progress { background: transparent; }
+html.kvx #SoltecPremium .kvx-rl input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: var(--kvx-k); height: var(--kvx-k); margin-top: 7px; border: 0; border-radius: 50%;
+  background: var(--kvx-yellow); box-shadow: 0 0 0 3px #fff, 0 4px 14px rgba(18,23,26,.25); transition: transform .2s ease;
+}
+html.kvx #SoltecPremium .kvx-rl input[type="range"]::-moz-range-thumb {
+  width: var(--kvx-k); height: var(--kvx-k); border: 0; border-radius: 50%; transform: translateY(-8px);
+  background: var(--kvx-yellow); box-shadow: 0 0 0 3px #fff, 0 4px 14px rgba(18,23,26,.25);
+}
+html.kvx #SoltecPremium .kvx-rl:hover input[type="range"]::-webkit-slider-thumb { transform: scale(1.08); }
+html.kvx #SoltecPremium .kvx-rl input[type="range"]:focus { outline: none; }
+html.kvx #SoltecPremium .kvx-rl input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--kvx-ink); outline-offset: 4px; }
+html.kvx #SoltecPremium .kvx-rl input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--kvx-ink); outline-offset: 4px; }
+html.kvx #SoltecPremium .kvx-rl__zony { position: absolute; left: calc(var(--kvx-k) / 2); right: calc(var(--kvx-k) / 2); bottom: 0; height: 18px; pointer-events: none; }
+html.kvx #SoltecPremium .kvx-zona { position: absolute; bottom: 0; height: 18px; display: flex; align-items: flex-end; justify-content: center; gap: 2px; border-top: 2px solid rgba(18,23,26,.15); font-size: 12px; font-weight: 600; color: rgba(18,23,26,.6); transition: color .2s ease, border-color .2s ease; }
+html.kvx #SoltecPremium .kvx-zona[data-z="1"] { left: 0; width: calc(var(--kvx-ph, .55) * 100% - 4px); }
+html.kvx #SoltecPremium .kvx-zona[data-z="2"] { left: calc(var(--kvx-ph, .55) * 100% + 4px); right: 0; }
+html.kvx #SoltecPremium .kvx-zona.is-on { color: var(--kvx-ink); border-color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-zona svg { width: 18px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+html.kvx #SoltecPremium .kvx-zona span { margin-left: 3px; line-height: 15px; }
+html.kvx #SoltecPremium .kvx-scale { display: flex !important; justify-content: space-between; margin: -4px 0 0; padding: 0; font-size: 11px; font-weight: 600; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-rozmer .sp-field:not(.kvx-field--seg) .kvx-scale { display: none !important; }
+html.kvx #SoltecPremium[data-sp-page="carport"] .kvx-rozmer .kvx-scale,
+html.kvx #SoltecPremium[data-sp-page="canopy"] .kvx-rozmer .kvx-scale,
+html.kvx #SoltecPremium[data-sp-page="bio"] .kvx-rozmer .kvx-scale { display: flex !important; }
+html.kvx #SoltecPremium .kvx-vlastny,
+html.kvx #SoltecPremium .kvx-mieru { margin: 2px 0 0; font-size: 12.5px; line-height: 18px; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-vlastny strong, html.kvx #SoltecPremium .kvx-mieru strong { color: var(--kvx-ink); font-weight: 700; }
+html.kvx #SoltecPremium .kvx-mieru[hidden] { display: none; }
+html.kvx #SoltecPremium .kvx-mieru { animation: kvxIn .3s cubic-bezier(.2,.8,.2,1) both; font-size: 13px; }
+html.kvx #SoltecPremium .kvx-field.is-mieru + .kvx-vlastny,
+html.kvx #SoltecPremium .kvx-rozmer:has(.is-mieru) .kvx-vlastny { display: none; }
+html.kvx #SoltecPremium .kvx-segs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(18,23,26,.06); }
+html.kvx #SoltecPremium .kvx-seg { flex: 1; height: 44px; min-height: 0; padding: 0 8px; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; font: inherit; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--kvx-ink) !important; cursor: pointer; transition: background-color .15s ease; }
+html.kvx #SoltecPremium .kvx-seg:hover { background: rgba(18,23,26,.06) !important; }
+html.kvx #SoltecPremium .kvx-seg[aria-checked="true"] { background: var(--kvx-ink) !important; color: #fff !important; }
+html.kvx #SoltecPremium .kvx-field--seg > :not(.kvx-flabel):not(.kvx-segs) { display: none !important; }
+html.kvx #SoltecPremium .kvx-field--seg { gap: 10px !important; }
+html.kvx #SoltecPremium .sp-tools .kvx-tools .sp-viewpick button,
+html.kvx #SoltecPremium .kvx-tools .sp-viewpick button { white-space: nowrap; }
+
+/* --- krok Farba ----------------------------------------------------------- */
+html.kvx #SoltecPremium .kvx-ral { margin-left: auto; font-size: 13px; font-weight: 700; color: var(--kvx-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+html.kvx #SoltecPremium .sp-colorrow.kvx-colors { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 10px; margin: 0 0 16px; padding: 6px 4px; overflow: visible; flex-wrap: initial; }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip { position: relative; display: flex; flex-direction: column; align-items: stretch; width: auto; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0; background: none !important; box-shadow: none !important; font: inherit; cursor: pointer; }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip::before,
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip::after { display: none !important; content: none !important; }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip > span {
+  position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: auto !important; aspect-ratio: 1 / 1; border-radius: 16px !important;
+  background: var(--sp-swatch) !important; border: 0 !important; outline: 0;
+  box-shadow: inset 0 0 0 1px rgba(18,23,26,.1), inset 0 1px 0 rgba(255,255,255,.18);
+  transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease;
+}
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip > span::before,
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip > span::after { display: none !important; }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip:hover > span { transform: scale(1.08); box-shadow: inset 0 0 0 1px rgba(18,23,26,.1), 0 10px 22px rgba(18,23,26,.22); }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip[aria-pressed="true"] > span { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip[aria-pressed="true"] > span::after {
+  content: "" !important; display: block !important; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%;
+  background: rgba(18,23,26,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip small { display: block; margin-top: 6px; text-align: center; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--kvx-muted); position: static; transform: none; opacity: 1; }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip[aria-pressed="true"] small { font-weight: 700; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 4px; border-radius: 16px; }
+@media (prefers-reduced-motion: reduce) { html.kvx #SoltecPremium .kvx-colors .sp-colorchip > span { transition: none; } }
+
+/* ---- Boky: pôdorys so stranami a karty výplní ---- */
+html.kvx #SoltecPremium .kvx-boky .sp-sides { grid-template-columns: 56px minmax(0, 1fr) 56px; grid-template-rows: auto auto auto; gap: 8px; max-width: none; margin: 4px 0 18px; align-items: stretch; justify-items: stretch; }
+html.kvx #SoltecPremium .kvx-boky .sp-sides__plan { position: relative; min-height: 150px; max-height: 210px; width: 100%; align-content: center; gap: 4px; border: 1.5px dashed rgba(18,23,26,.22); border-radius: 12px; background: #fff; color: var(--kvx-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+html.kvx #SoltecPremium .kvx-boky .sp-sides.kvx-vjazd .sp-sides__plan::after { content: "Vjazd ↓"; display: block; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(18,23,26,.42); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; max-width: none; width: 100%; padding: 8px 4px; border: 1px solid var(--kvx-hair); border-radius: 12px; background: #fff; color: var(--kvx-ink); font: inherit; cursor: pointer; transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn--rear, html.kvx #SoltecPremium .kvx-boky .sp-side-btn--front { min-height: 40px; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn:hover { border-color: rgba(18,23,26,.4); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn .kvx-sname { font-size: 13px; font-weight: 700; line-height: 1.2; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn .kvx-sfill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn.is-set { background: var(--kvx-ink); border-color: var(--kvx-ink); color: #fff; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn.is-set .kvx-sfill { color: rgba(255,255,255,.7); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn[aria-expanded="true"] { border: 2px solid var(--kvx-yellow); box-shadow: 0 0 0 3px rgba(255,204,0,.28); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 2px; }
+html.kvx #SoltecPremium .kvx-vyplnhead { margin: 0 0 10px; font-size: 14px; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-vyplnhead b { font-weight: 700; }
+html.kvx #SoltecPremium .kvx-vyplnhead span { color: var(--kvx-muted); font-variant-numeric: tabular-nums; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-opts__group { display: none; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-opts button.sp-sideopt.kvx-vcard { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-height: 0; margin: 0; padding: 6px 6px 10px; border: 1px solid var(--kvx-hair); border-radius: 12px; background: #fff; text-align: center; box-shadow: none; cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-opts button.sp-sideopt.kvx-vcard:hover:not(:disabled) { border-color: rgba(18,23,26,.4); transform: translateY(-1px); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-opts button.sp-sideopt.kvx-vcard[aria-pressed="true"] { border: 2px solid var(--kvx-ink); padding: 5px 5px 9px; background: var(--kvx-tint); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-opts button.sp-sideopt.kvx-vcard:disabled { opacity: .45; cursor: not-allowed; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-opts button.sp-sideopt.kvx-vcard:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 2px; }
+html.kvx #SoltecPremium .kvx-boky .kvx-vcard .sp-sideopt__copy { display: block; }
+html.kvx #SoltecPremium .kvx-boky .kvx-vcard .sp-sideopt__copy strong { display: block; font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-boky .kvx-vcard .sp-sideopt__copy em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html.kvx #SoltecPremium .kvx-boky .kvx-vcard .sp-sideopt__check { display: none; }
+html.kvx #SoltecPremium .kvx-boky .sp-sideopt--coskoro.kvx-vcard::after { content: "Čoskoro"; position: absolute; top: 10px; right: 10px; padding: 2px 6px; border-radius: 999px; background: var(--kvx-ink); color: #fff; font-size: 10px; font-weight: 600; }
+html.kvx #SoltecPremium .kvx-vzor { display: block; height: 40px; border-radius: 8px; background: #eef0f1; }
+html.kvx #SoltecPremium .kvx-vzor[data-v="open"] { background: #fff; border: 1.5px dashed rgba(18,23,26,.25); }
+html.kvx #SoltecPremium .kvx-vzor[data-v="drevo"] { background: repeating-linear-gradient(180deg, #B07A4C 0 6px, #f4ede6 6px 8px); }
+html.kvx #SoltecPremium .kvx-vzor[data-v="hlinik"] { background: repeating-linear-gradient(180deg, #A9AEB2 0 6px, #eef0f1 6px 8px); }
+html.kvx #SoltecPremium .kvx-vzor[data-v="panel"] { background: repeating-linear-gradient(90deg, #d9dcde 0 31px, #b9bec1 31px 32px); }
+html.kvx #SoltecPremium .kvx-vzor[data-v="brisolej"] { background: repeating-linear-gradient(90deg, #8f9599 0 5px, #eef0f1 5px 11px); }
+html.kvx #SoltecPremium .kvx-vzor[data-v="zip"] { background: #4a4f53 repeating-linear-gradient(180deg, rgba(255,255,255,.06) 0 1px, transparent 1px 3px); }
+html.kvx #SoltecPremium .kvx-vzor[data-v="sklo"] { background: linear-gradient(120deg, rgba(255,255,255,.7) 0 18%, transparent 18% 30%, rgba(255,255,255,.5) 30% 36%, transparent 36%), linear-gradient(90deg, #c9dde6 0 49%, #8a969c 49% 51%, #c9dde6 51%); }
+html.kvx #SoltecPremium .kvx-boky .sp-side-note { margin-top: 12px; font-size: 13px; color: var(--kvx-muted); }
+
+/* ---- Doplnky: počítadlá ako karty ---- */
+html.kvx #SoltecPremium .kvx-dopl-note { margin-left: auto; font-size: 13px; font-weight: 500; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-doplnky .sp-add.kvx-flat { border: 0; padding: 0; background: none; box-shadow: none; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-add.kvx-flat > .sp-add__head { display: none; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-add.kvx-flat > .sp-add__body { padding: 0; border: 0; margin: 0; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-xlist { display: grid; gap: 10px; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-xrow { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border: 1px solid var(--kvx-hair); border-radius: 14px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-xrow.is-on { border-color: var(--kvx-ink); box-shadow: inset 0 0 0 1px var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-doplnky .kvx-xic { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--kvx-hair); border-radius: 12px; background: var(--kvx-paper, #fafafa); }
+html.kvx #SoltecPremium .kvx-doplnky .kvx-xic svg { width: 20px; height: 20px; fill: none; stroke: var(--kvx-ink); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-xrow__t { flex: 1; min-width: 0; display: block; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-xrow__t b { display: block; font-size: 14.5px; font-weight: 700; line-height: 1.25; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-doplnky .sp-xrow__t small { display: block; margin-top: 3px; font-size: 13px; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-doplnky .sp-stepper--sm { flex: none; display: inline-flex; align-items: center; gap: 0; height: 40px; padding: 0 4px; border: 1px solid var(--kvx-hair); border-radius: 999px; background: #fff; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-stepper--sm button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--kvx-ink); font-size: 18px; line-height: 1; cursor: pointer; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-stepper--sm button:hover { background: rgba(18,23,26,.06); }
+html.kvx #SoltecPremium .kvx-doplnky .sp-stepper--sm button:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 1px; }
+html.kvx #SoltecPremium .kvx-doplnky .sp-stepper--sm output { min-width: 20px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ---- Súhrn: „Vaša zostava“ a široká lišta s ponukou ---- */
+html.kvx #SoltecPremium .kvx-sum__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
+html.kvx #SoltecPremium .kvx-sum__t { margin: 0; font-family: inherit; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-sum__act { display: flex; gap: 8px; }
+html.kvx #SoltecPremium .kvx-sum__act .kvx-ic { width: 40px; height: 40px; }
+html.kvx #SoltecPremium .kvx-sum__act .kvx-ic svg { stroke-width: 1.8; }
+html.kvx #SoltecPremium .kvx-sum__act .kvx-ic:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 2px; }
+html.kvx #SoltecPremium .kvx-sum__rows { margin: 0; padding: 0; list-style: none; }
+html.kvx #SoltecPremium .kvx-sum__row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--kvx-hair); }
+html.kvx #SoltecPremium .kvx-sum__cat { grid-column: 1; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-sum__val { grid-column: 1; margin-top: 2px; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-sum__sub { grid-column: 1; margin-top: 2px; font-size: 13px; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-sum__price { grid-column: 2; grid-row: 1 / span 3; align-self: center; font-size: 14px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--kvx-ink); transition: opacity .2s; }
+html.kvx #SoltecPremium .kvx-sum__edit { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 7px 14px; border: 1px solid var(--kvx-ink); border-radius: 999px; background: #fff; color: var(--kvx-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .2s; }
+html.kvx #SoltecPremium .kvx-sum__row:hover .kvx-sum__edit, html.kvx #SoltecPremium .kvx-sum__edit:focus-visible { opacity: 1; pointer-events: auto; }
+html.kvx #SoltecPremium .kvx-sum__row:hover .kvx-sum__price { opacity: 0; }
+html.kvx #SoltecPremium .kvx-sum__edit:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 2px; }
+html.kvx #SoltecPremium .kvx-sum__row:has(.kvx-sum__edit:focus-visible) .kvx-sum__price { opacity: 0; }
+html.kvx #SoltecPremium .kvx-sum__incl { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-sum__incl b { color: var(--kvx-ink); font-weight: 600; }
+html.kvx #SoltecPremium .kvx-sum__reset { display: inline-block; margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--kvx-muted); text-decoration: underline; text-underline-offset: 3px; }
+html.kvx #SoltecPremium .kvx-sum__reset:hover { color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-sum__reset:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 2px; }
+@media (hover: none) {
+  html.kvx #SoltecPremium .kvx-sum__edit { position: static; transform: none; grid-column: 1; justify-self: start; margin-top: 8px; padding: 0; border: 0; background: none; text-decoration: underline; opacity: 1; pointer-events: auto; }
+  html.kvx #SoltecPremium .kvx-sum__row:hover .kvx-sum__price { opacity: 1; }
+}
+/* Posledný krok: veľká cena hore, pod ňou späť a široké „Chcem presnú ponuku“. */
+html.kvx #SoltecPremium .sp-navrow.kvx-final { flex-wrap: wrap; padding: 18px 24px 18px !important; row-gap: 14px; }
+html.kvx #SoltecPremium .sp-navrow.kvx-final .sp-navrow__price { flex: 1 0 100%; }
+html.kvx #SoltecPremium .sp-navrow.kvx-final .kvx-odo { font-size: 34px; }
+html.kvx #SoltecPremium .sp-navrow.kvx-final .kvx-price__label { max-width: none; }
+html.kvx #SoltecPremium .sp-navrow.kvx-final [data-sp-next] { flex: 1 1 auto !important; justify-content: center; }
+
+/* ---- Telefón a tablet (do 989 px): 3D hore, panel pod ním, lišta dole ----
+   Konfigurátor je blok na výšku obrazovky pod hlavičkou webu; kroky sa
+   posúvajú v paneli, cena s tlačidlom stojí stále dole. Stránka pod ním
+   (dopyt, pätička) ostáva normálne dostupná. */
+@media (max-width: 989px) {
+  html.kvx #kv-root > .kv-cfg,
+  html.kvx #kv-root > .page-width:has(.kv-fs) { display: none; }
+  html.kvx #SoltecPremium .sp-cfg { padding: 0 !important; margin: 0 !important; background: var(--kvx-scene); }
+  html.kvx #SoltecPremium .sp-cfg > .page-width { max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  html.kvx #SoltecPremium .sp-cfg__head,
+  html.kvx #SoltecPremium .sp-cfg__tabs,
+  html.kvx #SoltecPremium .sp-cfg__spacer,
+  html.kvx #SoltecPremium .sp-calcswitch,
+  html.kvx #SoltecPremium .sp-howto,
+  html.kvx #SoltecPremium .kv-akcie,
+  html.kvx #SoltecPremium .sp-railcap,
+  html.kvx #SoltecPremium .kv-allmove,
+  html.kvx #SoltecPremium .sp-stage__dims,
+  html.kvx #SoltecPremium .sp-stage__bar,
+  html.kvx #SoltecPremium .kvx-hidden-dock,
+  html.kvx #SoltecPremium .sp-stage__ref,
+  html.kvx #SoltecPremium .sp-cfg__close,
+  html.kvx #SoltecPremium .sp-mjump,
+  html.kvx #SoltecPremium [data-sp-mjump] { display: none !important; }
+  html.kvx #SoltecPremium .sp-cfg .sp-cfg__grid {
+    position: relative; display: block !important; width: 100%; max-width: none; margin: 0; padding: 0;
+    height: calc(100svh - var(--kvx-head)); min-height: 560px; background: var(--kvx-scene); gap: 0; overflow: hidden;
+  }
+  html.kvx #SoltecPremium .sp-cfg.is-full .sp-cfg__grid { height: 100dvh; min-height: 0; }
+  html.kvx #SoltecPremium .sp-cfg .sp-stage {
+    position: absolute !important; top: 0; left: 0; right: 0; height: 40% !important; width: auto !important;
+    max-height: none; min-height: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
+    background: transparent; box-shadow: none; overflow: hidden; display: flex; flex-direction: column;
+  }
+  html.kvx #SoltecPremium .sp-cfg .sp-stage__canvas { flex: 1 1 auto; width: 100% !important; height: 100% !important; min-height: 0 !important; max-height: none; aspect-ratio: auto !important; }
+  html.kvx #SoltecPremium .sp-cfg .sp-panel {
+    position: absolute !important; top: calc(40% - 18px); left: 0; right: 0; bottom: 0; width: auto !important; height: auto !important; max-height: none;
+    display: flex !important; flex-direction: column; gap: 0; margin: 0 !important; padding: 0 !important; overflow: hidden;
+    border: 0; border-radius: 22px 22px 0 0; background: #fff; box-shadow: 0 -8px 30px rgba(18,23,26,.10); z-index: 7;
+  }
+  html.kvx #SoltecPremium .sp-cfg .sp-panel > * { flex-shrink: 0; }
+  html.kvx #SoltecPremium .sp-cfg .sp-steps { flex: 1 1 auto !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 18px !important; margin: 0 !important; }
+  /* Hlavička panela: len názov a „Zmeniť“, kroky hneď pod ňou. */
+  html.kvx #SoltecPremium .kvx-head { padding: 12px 16px 0; }
+  html.kvx #SoltecPremium .kvx-head__logo { width: 60px; }
+  html.kvx #SoltecPremium .kvx-head__logo--soltec { width: 44px; }
+  html.kvx #SoltecPremium .kvx-head__nazov { font-size: 15px; }
+  html.kvx #SoltecPremium .kvx-head .kvx-btn { height: 34px; padding: 0 12px; font-size: 13px; }
+  html.kvx #SoltecPremium .kvx-steps { padding-left: 16px !important; padding-right: 16px !important; }
+  /* Lišta s cenou. */
+  html.kvx #SoltecPremium .sp-navrow { min-height: 76px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)) !important; }
+  html.kvx #SoltecPremium .kvx-odo { font-size: 22px; }
+  html.kvx #SoltecPremium .kvx-price__label { font-size: 11px; line-height: 14px; max-width: 140px; }
+  html.kvx #SoltecPremium .sp-navrow [data-sp-back] { width: 44px !important; height: 44px !important; }
+  html.kvx #SoltecPremium .sp-navrow [data-sp-next] { height: 48px; padding: 0 18px !important; font-size: 15px; }
+  html.kvx #SoltecPremium .sp-navrow.kvx-final { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)) !important; row-gap: 10px; }
+  html.kvx #SoltecPremium .sp-navrow.kvx-final .kvx-odo { font-size: 28px; }
+  /* Nástroje nad 3D: výber pohľadu ako zoznam vľavo, celá obrazovka vpravo. */
+  html.kvx #SoltecPremium .kvx-tools { left: 12px; right: 12px; bottom: 28px; transform: none; height: auto; padding: 0; gap: 0; justify-content: space-between; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+  html.kvx #SoltecPremium .kvx-tools > * { pointer-events: auto; }
+  html.kvx #SoltecPremium .kvx-tools .sp-viewpick,
+  html.kvx #SoltecPremium .kvx-tools .sp-zoom-tools,
+  html.kvx #SoltecPremium .kvx-tools__sep { display: none !important; }
+  html.kvx #SoltecPremium .kvx-viewsel__box { position: relative; display: inline-flex; align-items: center; }
+  html.kvx #SoltecPremium .kvx-viewsel { appearance: none; -webkit-appearance: none; height: 40px; padding: 0 36px 0 16px; border: 1px solid rgba(255,255,255,.75); border-radius: 999px; background: var(--kvx-glass); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 4px 16px rgba(18,23,26,.10); font: inherit; font-size: 14px; font-weight: 600; color: var(--kvx-ink); }
+  html.kvx #SoltecPremium .kvx-viewsel__box svg { position: absolute; right: 12px; width: 16px; height: 16px; fill: none; stroke: var(--kvx-ink); stroke-width: 2; pointer-events: none; }
+  html.kvx #SoltecPremium .kvx-tools__full { width: 40px; height: 40px; background: var(--kvx-glass); border: 1px solid rgba(255,255,255,.75); box-shadow: 0 4px 16px rgba(18,23,26,.10); }
+  html.kvx #SoltecPremium .kvx-hint { bottom: 80px; font-size: 12px; height: 30px; }
+  html.kvx #SoltecPremium .kvx-scenechip { top: 12px; left: 12px; }
+  /* Obsah krokov na úzkom paneli. */
+  html.kvx #SoltecPremium .kvx-colors { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 8px; }
+  html.kvx #SoltecPremium .kvx-boky .sp-sides__plan { min-height: 120px; max-height: 160px; }
+  html.kvx #SoltecPremium .kvx-boky .sp-side-opts { gap: 6px; }
+  html.kvx #SoltecPremium .kvx-doplnky .sp-xrow__t b { font-size: 14px; }
+  html.kvx #SoltecPremium .kvx-sum__row:hover .kvx-sum__price { opacity: 1; }
+}
+html.kvx .kv-vyzva { display: none !important; }
+@media (max-width: 989px) {
+  /* Okno scény ako spodný list cez celý konfigurátor (v 3D by bolo orezané). */
+  html.kvx #SoltecPremium .kvx-scenedlg { position: fixed; inset: 0; z-index: 1000; align-items: flex-end; padding: 0; background: rgba(18,23,26,.32); }
+  html.kvx #SoltecPremium .kvx-scenedlg.is-open { pointer-events: auto; }
+  html.kvx #SoltecPremium .kvx-scenedlg:not(.is-open) { background: transparent; }
+  html.kvx #SoltecPremium .kvx-scenedlg__box { width: 100%; max-width: none; max-height: 86svh; overflow-y: auto; border-radius: 22px 22px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); background: #fff; }
+  html.kvx #SoltecPremium .sp-navrow [data-sp-back]:disabled { display: none !important; }
+  html.kvx #SoltecPremium .kvx-price__label { font-size: 10.5px; line-height: 13px; max-width: 150px; }
+}
+
+/* ---- Okno dopytu a animácia odoslania (návrh SendFlow) ----
+   Okno a texty sa objavujú len cez opacity + translateY (ostrý text). */
+html.kvx-sf-open { overflow: hidden; }
+html.kvx .kvx-sf { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(18,23,26,.28); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .25s ease; color: var(--kvx-ink); font-family: inherit; }
+html.kvx .kvx-sf[hidden] { display: none; }
+html.kvx .kvx-sf.is-open { opacity: 1; }
+html.kvx .kvx-sf__card { position: relative; width: 560px; max-width: 100%; max-height: 100%; overflow: auto; border-radius: 26px; background: #fff; box-shadow: 0 1px 2px rgba(18,23,26,.06), 0 30px 80px rgba(18,23,26,.22); opacity: 0; transform: translateY(18px); transition: opacity .45s cubic-bezier(.2,.8,.2,1), transform .45s cubic-bezier(.2,.8,.2,1), width .5s cubic-bezier(.2,.8,.2,1), min-height .5s cubic-bezier(.2,.8,.2,1); }
+html.kvx .kvx-sf.is-open .kvx-sf__card { opacity: 1; transform: none; }
+html.kvx .kvx-sf__card.is-stage { width: 760px; min-height: min(720px, calc(100svh - 48px)); overflow: hidden; }
+html.kvx .kvx-sf__form { display: flex; flex-direction: column; gap: 16px; padding: 28px; }
+html.kvx .kvx-sf__form[hidden], html.kvx .kvx-sf__stage[hidden] { display: none; }
+html.kvx .kvx-sf__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+html.kvx .kvx-sf__t { margin: 0; font-family: inherit; font-size: 24px; line-height: 28px; font-weight: 600; letter-spacing: -0.03em; color: var(--kvx-ink); }
+html.kvx .kvx-sf__lead { margin: 4px 0 0; font-size: 13.5px; line-height: 19px; color: var(--kvx-muted); }
+html.kvx .kvx-sf__x { width: 40px; height: 40px; }
+html.kvx .kvx-sf__x svg { width: 16px; height: 16px; stroke-width: 2.2; }
+html.kvx .kvx-sf__zostava { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 16px; background: #F6F5F2; }
+html.kvx .kvx-sf__logo { flex: none; display: grid; place-items: center; width: 76px; height: 56px; border-radius: 10px; background: #fff; }
+html.kvx .kvx-sf__logo img, html.kvx .kvx-sf__logo svg { width: 56px; height: auto; }
+html.kvx .kvx-sf__zt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 18px; }
+html.kvx .kvx-sf__zt b { font-size: 14px; font-weight: 700; }
+html.kvx .kvx-sf__zt span { font-size: 12.5px; color: var(--kvx-muted); }
+html.kvx .kvx-sf__zc { padding-right: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html.kvx .kvx-sf__pola { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+html.kvx .kvx-sf__f { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: var(--kvx-ink); }
+html.kvx .kvx-sf__f i { font-style: normal; color: #B3261E; }
+html.kvx .kvx-sf__f em { font-style: normal; font-weight: 500; color: var(--kvx-muted); }
+html.kvx .kvx-sf__in { width: 100%; height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid rgba(18,23,26,.12); background: #F6F5F2; font: inherit; font-size: 15px; font-weight: 500; color: var(--kvx-ink); outline: none; box-shadow: none; transition: border-color .15s ease, background-color .15s ease; }
+html.kvx .kvx-sf__in:focus { background: #fff; border-color: var(--kvx-ink); }
+html.kvx .kvx-sf__in:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 1px; }
+html.kvx .kvx-sf__in::placeholder { color: rgba(18,23,26,.4); }
+html.kvx .kvx-sf__err { margin: 0; padding: 10px 14px; border-radius: 12px; background: #FDECEA; color: #8C1D18; font-size: 13.5px; line-height: 19px; }
+html.kvx .kvx-sf__err[hidden] { display: none; }
+html.kvx .kvx-sf__send { width: 100%; height: 54px; font-size: 15.5px; justify-content: center; }
+html.kvx .kvx-sf__ok { margin: 0; font-size: 12px; line-height: 16px; text-align: center; color: var(--kvx-muted); }
+html.kvx .kvx-sf__ok a { font-weight: 600; color: var(--kvx-ink); }
+/* Kresba: stĺpy, strecha, lamely, auto; potom fajka a farby. */
+html.kvx .kvx-sf__stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 36px 40px; text-align: center; animation: kxIn .3s ease both; }
+html.kvx .kvx-sf__scena { position: relative; width: 470px; max-width: 100%; }
+html.kvx .kvx-sf__scena .b-scene { display: block; width: 100%; height: auto; overflow: visible; }
+html.kvx .kvx-sf .b-shadow { animation: kxFade .35s ease both; }
+html.kvx .kvx-sf .b-post { stroke-dasharray: 80; stroke-dashoffset: 80; animation: kxDraw .35s var(--d) cubic-bezier(.3,0,.2,1) forwards; }
+html.kvx .kvx-sf .b-roof { animation: kxRoof .5s .45s cubic-bezier(.2,.9,.25,1.15) both; }
+html.kvx .kvx-sf .b-slats line { opacity: 0; animation: kxOn .2s var(--d) ease forwards; }
+html.kvx .kvx-sf .b-car { animation: kxCar .95s 1s cubic-bezier(.16,.85,.3,1) both; }
+html.kvx .kvx-sf__cap { margin: 18px 0 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; animation: kxIn .4s .2s ease both; }
+html.kvx .kvx-sf__stage.done .kvx-sf__cap { display: none; }
+html.kvx .kvx-sf__znak { position: absolute; right: -4px; bottom: 9%; display: none; }
+html.kvx .kvx-sf__stage.done .kvx-sf__znak { display: block; animation: kxFade .2s .9s both; }
+html.kvx .kvx-sf__znak .sf-mark { width: 96px; height: 96px; filter: drop-shadow(0 8px 18px rgba(18,23,26,.25)); overflow: visible; }
+html.kvx .kvx-sf__znak .sf-disc { transform-origin: 52px 52px; animation: kxDisc .5s 1.35s cubic-bezier(.2,.9,.3,1.3) both; }
+html.kvx .kvx-sf__znak .sf-ring { transform-origin: 52px 52px; opacity: 0; animation: kxRing 1s 2.35s ease-out both; }
+html.kvx .kvx-sf__znak .sf-mpath { stroke-dasharray: 120; animation: kxMarkIn .55s .95s cubic-bezier(.6,0,.3,1) both, kxMorph .75s 1.65s cubic-bezier(.65,0,.25,1.25) both; }
+html.kvx .kvx-sf__stage.done .cf { animation: kxFill .8s 2.35s ease forwards; }
+html.kvx .kvx-sf__grow { display: none; }
+html.kvx .kvx-sf__stage.done .kvx-sf__grow { display: grid; grid-template-rows: 1fr; animation: kxGrow .9s cubic-bezier(.65,0,.25,1) both; }
+html.kvx .kvx-sf__growin { overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+html.kvx .kvx-sf__dik { margin: 18px 0 0; font-size: 42px; line-height: 1.1; font-weight: 500; letter-spacing: -0.035em; outline: none; animation: kxIn .55s 2.6s cubic-bezier(.2,.8,.2,1) both; }
+html.kvx .kvx-sf__dik2 { margin: 10px 0 0; font-size: 18px; line-height: 26px; color: var(--kvx-muted); animation: kxIn .55s 2.72s cubic-bezier(.2,.8,.2,1) both; }
+html.kvx .kvx-sf__dik3 { margin-top: 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; animation: kxIn .55s 2.84s cubic-bezier(.2,.8,.2,1) both; }
+html.kvx .kvx-sf__tel { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 24px; border-radius: 999px; border: 1px solid rgba(18,23,26,.16); font-size: 16px; font-weight: 700; color: var(--kvx-ink); text-decoration: none; transition: border-color .15s ease, background-color .15s ease; }
+html.kvx .kvx-sf__tel:hover { border-color: var(--kvx-ink); background: #F6F5F2; }
+html.kvx .kvx-sf__tel svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html.kvx .kvx-sf__hotovo { height: 52px; padding: 0 38px; font-size: 15.5px; }
+@keyframes kxIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes kxFade { from { opacity: 0; } }
+@keyframes kxDraw { to { stroke-dashoffset: 0; } }
+@keyframes kxRoof { from { opacity: 0; transform: translateY(-30px); } 60% { opacity: 1; } }
+@keyframes kxOn { to { opacity: 1; } }
+@keyframes kxCar { from { transform: translate(var(--cx), var(--cy)); opacity: 0; } 12% { opacity: 1; } }
+@keyframes kxGrow { from { grid-template-rows: 0fr; } }
+@keyframes kxDisc { from { transform: scale(0); } }
+@keyframes kxRing { 0% { opacity: 0; transform: scale(1); } 1% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
+@keyframes kxMarkIn { from { stroke-dashoffset: 120; d: path("M70 30 L34 30 L34 74 L70 74"); } to { stroke-dashoffset: 0; d: path("M70 30 L34 30 L34 74 L70 74"); } }
+@keyframes kxMorph { from { d: path("M70 30 L34 30 L34 74 L70 74"); } to { d: path("M34 54 L46 66 L72 39 L72 39"); } }
+@keyframes kxFill { to { fill: var(--f); } }
+/* Safari nevie animovať tvar cesty — fajka sa ukáže hotová. */
+@supports not (d: path("M0 0")) {
+  html.kvx .kvx-sf__znak .sf-mpath { animation: kxFade .3s 1.65s both; }
+}
+@media (max-width: 640px) {
+  html.kvx .kvx-sf { align-items: flex-end; padding: 0; }
+  html.kvx .kvx-sf__card { width: 100%; border-radius: 26px 26px 0 0; max-height: 94svh; }
+  html.kvx .kvx-sf__card.is-stage { width: 100%; min-height: min(780px, 94svh); }
+  html.kvx .kvx-sf__form { padding: 22px 18px calc(34px + env(safe-area-inset-bottom)); }
+  html.kvx .kvx-sf__pola { grid-template-columns: 1fr; }
+  html.kvx .kvx-sf__stage { padding: 24px 18px 38px; }
+  html.kvx .kvx-sf__scena { width: 350px; }
+  html.kvx .kvx-sf__znak .sf-mark { width: 74px; height: 74px; }
+  html.kvx .kvx-sf__dik { font-size: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.kvx .kvx-sf, html.kvx .kvx-sf__card { transition: none; }
+  html.kvx .kvx-sf__stage.done .cf { fill: var(--f); }
+  html.kvx .kvx-sf__stage *, html.kvx .kvx-sf__stage { animation: none !important; stroke-dashoffset: 0 !important; }
+  html.kvx .kvx-sf__stage .b-slats line, html.kvx .kvx-sf__stage .sf-ring { opacity: 1; }
+  html.kvx .kvx-sf__stage .sf-ring { opacity: 0; }
+}
+
+/* ---- Plynulosť: bez rozmazávania nad živým 3D ----
+   backdrop-filter nad WebGL sa prepočítava pri každom snímku scény a na
+   slabších počítačoch a telefónoch sekal pohyb aj prechody krokov. Panely
+   sú preto plné (takmer biele), vzhľad ostáva rovnaký. */
+html.kvx #SoltecPremium .sp-cfg .sp-panel,
+html.kvx #SoltecPremium .kvx-tools,
+html.kvx #SoltecPremium .kvx-scenechip,
+html.kvx #SoltecPremium .kvx-scenedlg__box,
+html.kvx #SoltecPremium .kvx-viewsel,
+html.kvx #SoltecPremium .kvx-tools__full { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.kvx #SoltecPremium .sp-cfg .sp-panel { background: rgba(250,250,249,.97); }
+html.kvx #SoltecPremium .kvx-tools, html.kvx #SoltecPremium .kvx-scenechip, html.kvx #SoltecPremium .kvx-viewsel, html.kvx #SoltecPremium .kvx-tools__full { background: rgba(255,255,255,.94); }
+html.kvx #SoltecPremium .kvx-scenedlg__box { background: rgba(255,255,255,.98); }
+@media (max-width: 989px) { html.kvx #SoltecPremium .kvx-tools { background: none; } }
+/* Kým sa vrstva vzhľadu nenačíta, panel a nástroje sa neukazujú (žiadne
+   bliknutie pôvodného vzhľadu), potom sa jemne zobrazia. */
+html.kvx:not(.kvx-ready) #SoltecPremium .sp-panel > *,
+html.kvx:not(.kvx-ready) #SoltecPremium .sp-stage > :not(.sp-stage__canvas):not(canvas) { opacity: 0 !important; }
+html.kvx #SoltecPremium .sp-panel > * { transition: opacity .35s ease; }
+html.kvx:not(.kvx-ready) #SoltecPremium .sp-scene-dock,
+html.kvx:not(.kvx-ready) #SoltecPremium .sp-stage__bar { display: none !important; }
+
+/* ---- 1. krok: výber prístrešku ---- */
+html.kvx #SoltecPremium .kvx-uvod { display: block; }
+html.kvx #SoltecPremium:not(.kvx-uvod-on) .sp-steps > .kvx-uvod { display: none !important; }
+html.kvx #SoltecPremium.kvx-uvod-on .sp-steps > .sp-step:not(.kvx-uvod),
+html.kvx #SoltecPremium.kvx-uvod-on .sp-steps > :not(.sp-step) { display: none !important; }
+html.kvx #SoltecPremium.kvx-uvod-on .sp-steps > .kvx-uvod { animation: kvxIn .45s cubic-bezier(.2,.8,.2,1) both; }
+html.kvx #SoltecPremium .kvx-uvod__eyebrow { display: inline-block; margin: 0 0 8px; padding-bottom: 3px; border-bottom: 2px solid var(--kvx-yellow); font-size: 13px; font-weight: 700; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-uvod__title { margin: 0 0 6px; font-family: inherit; font-size: 24px; line-height: 30px; font-weight: 600; letter-spacing: -0.02em; color: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-uvod__group { margin: 14px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-uvod__grp { display: grid; gap: 8px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt { margin: 0; min-height: 64px; padding: 10px 14px 10px 10px; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__ikona { box-sizing: content-box; width: 34px; height: 23px; padding: 10px 8px; border: 1px solid rgba(18,23,26,.11); border-radius: 10px; background: #fff; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt:focus-visible { outline: 2px solid var(--kvx-ink); outline-offset: 2px; }
+html.kvx .kvx-produkt:not([aria-current="page"]) .kvx-tick { display: none; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt[aria-current="page"] .kvx-tick { animation: kvxPopT .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes kvxPopT { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+/* Ukazovateľ krokov má o jeden krok viac — na telefóne menšie písmo. */
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .kvx-steps .sp-rail button span:not(.kvx-n) { font-size: 10.5px; }
+  html.kvx #SoltecPremium .kvx-head { display: none; }
+  html.kvx #SoltecPremium .kvx-steps { margin-top: 14px; }
+  html.kvx #SoltecPremium .kvx-uvod__title { font-size: 22px; line-height: 28px; }
+}
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__text { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt .kv-cfg__logo { display: block; width: auto !important; height: 12px !important; max-width: 90px; object-fit: contain; object-position: left center; }
+html.kvx #SoltecPremium .kvx-uvod .kvx-produkt strong { font-size: 14.5px; line-height: 19px; font-weight: 700; }
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .kvx-steps .sp-rail button span:not(.kvx-n) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 10px; letter-spacing: -0.01em; }
+  /* Pri siedmich krokoch (Soltec) je popis len pri aktuálnom kroku. */
+  html.kvx #SoltecPremium .kvx-steps .sp-rail:has(> button:nth-child(7)) button:not([aria-current="step"]) span:not(.kvx-n) { visibility: hidden; }
+  html.kvx #SoltecPremium .kvx-steps .sp-rail:has(> button:nth-child(7)) button[aria-current="step"] span:not(.kvx-n) { overflow: visible; }
+}

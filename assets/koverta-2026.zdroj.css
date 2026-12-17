@@ -3766,6 +3766,20 @@ a.kh-cta__row:hover { color: var(--k-amber); padding-left: 6px; box-shadow: none
   transition: transform 240ms var(--k-ease-out);
 }
 .kv-skip:focus-visible { transform: none; outline: 2px solid var(--k-amber); outline-offset: 3px; }
+/* Mimo klávesnicového zamerania úplne neviditeľný: žiadne prebliknutie pri
+   načítaní, posune stránky ani na mobile. */
+.kv-skip { font-family: var(--k-body); }
+.kv-skip:not(:focus-visible) {
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
 .k { scroll-margin-top: 0; }
 
 /* --- 6 · Telefón: čitateľný text a ciele, ktoré sa dajú trafiť ------------
@@ -11695,6 +11709,202 @@ main.k img[src*="soltec-tienenie-lamely-velka-luka"] { object-position: 52% 42%;
   .k .kh-size--decision .kh-size__dlzky { grid-template-columns:minmax(0,1fr) !important; }
 }
 
+/* ========================================================================
+   KATALÓG ROZMEROV (Prístrešky pre autá)
+   Karty s produktovým renderom na bielom pozadí ako v pôvodnom e-shope.
+   Po prejdení myšou sa prelína zostava s lamelovými stenami. Počet áut
+   a hĺbka sú natívne rolovacie výbery; filtrovanie robí CSS :has v útržku
+   štýlu priamo v sekcii (tools/generuj-rozmery.py). Rovné hrany, tenké
+   linky, bez tieňov – ako katalóg výrobcu, nie ako aplikácia.
+   ===================================================================== */
+.k .kh-kat__ovl {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:12px 16px;
+  margin:clamp(24px,3vw,40px) 0 clamp(18px,2.2vw,26px);
+  padding-bottom:clamp(18px,2.2vw,26px);
+  border-bottom:1px solid var(--k-hair);
+}
+.k .kh-kat__pole { display:grid; gap:7px; min-width:0; }
+.k .kh-kat__pole > span {
+  font-size:11.5px;
+  font-weight:750;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--k-grey);
+}
+.k .kh-kat__pole select {
+  -webkit-appearance:none;
+  appearance:none;
+  width:100%;
+  min-width:0;
+  height:48px;
+  padding:0 46px 0 16px;
+  border:1px solid rgba(18,23,26,.22);
+  border-radius:2px;
+  background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%2312171a' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 16px center / 12px 8px;
+  font:inherit;
+  font-size:15px;
+  font-weight:600;
+  color:var(--k-ink);
+  cursor:pointer;
+  transition:border-color .2s var(--k-ease);
+}
+.k .kh-kat__pole select:hover { border-color:var(--k-ink); }
+.k .kh-kat__pole select:focus-visible { outline:2px solid var(--k-ink); outline-offset:2px; }
+.k .kh-kat__pole:first-child { flex:0 1 380px; }
+.k .kh-kat__pole--hlbka { flex:0 0 150px; }
+.k .kh-kat__pole--hlbka:first-child { flex:0 0 200px; }
+.k .kh-kat__od { margin:0 0 12px; font-size:15px; color:var(--k-grey); }
+.k .kh-kat__od strong { font-size:18px; font-weight:750; color:var(--k-ink); }
+
+.k .kh-kat__grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(12px,1.4vw,20px);
+  margin:0 0 clamp(28px,3.4vw,44px);
+  padding:0;
+  list-style:none;
+}
+.k .kh-karta {
+  position:relative;
+  min-width:0;
+  border:1px solid var(--k-hair-soft);
+  border-radius:4px;
+  background:var(--k-white);
+  transition:border-color .25s var(--k-ease);
+}
+.k .kh-karta--viac { grid-column:span 2; }
+.k .kh-karta--viac .kh-karta__foto { aspect-ratio:8 / 3; }
+.k .kh-karta--viac .kh-karta__foto img { object-fit:cover; object-position:62% 68%; }
+.k .kh-karta__odkaz {
+  display:block;
+  color:inherit;
+  text-decoration:none;
+  border-radius:inherit;
+}
+.k .kh-karta__odkaz:focus-visible { outline:2px solid var(--k-ink); outline-offset:3px; }
+.k .kh-karta__foto {
+  position:relative;
+  display:block;
+  aspect-ratio:4 / 3;
+  overflow:hidden;
+  border-radius:4px 4px 0 0;
+  background:#fff;
+}
+.k .kh-karta__foto img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  transition:opacity .45s var(--k-ease), transform .6s var(--k-ease-out);
+}
+.k .kh-karta__b { opacity:0; }
+.k .kh-karta__text {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:baseline;
+  gap:2px 12px;
+  padding:14px 18px 17px;
+  border-top:1px solid var(--k-hair-soft);
+}
+.k .kh-karta__nazov {
+  font-family:var(--k-head);
+  font-size:clamp(17px,1.35vw,19px);
+  font-weight:650;
+  letter-spacing:-.015em;
+  color:var(--k-ink);
+  white-space:nowrap;
+}
+.k .kh-karta__meta { grid-column:1; grid-row:2; font-size:13px; color:var(--k-muted); }
+.k .kh-karta__cena {
+  grid-column:2;
+  grid-row:1 / span 2;
+  align-self:center;
+  font-size:16px;
+  font-weight:750;
+  color:var(--k-ink);
+  white-space:nowrap;
+}
+.k .kh-karta__cena small { font-size:12px; font-weight:500; color:var(--k-muted); }
+.k .kh-karta__farby {
+  grid-column:1;
+  display:flex;
+  align-items:center;
+  gap:3px;
+  margin-top:8px;
+}
+.k .kh-karta__farby i {
+  width:12px;
+  height:12px;
+  border-radius:50%;
+  box-shadow:inset 0 0 0 1px rgba(18,23,26,.18);
+}
+.k .kh-karta__farby em { margin-left:6px; font-size:12px; font-style:normal; color:var(--k-muted); }
+.k .kh-karta__detail {
+  grid-column:2;
+  align-self:end;
+  justify-self:end;
+  margin-top:8px;
+  font-size:13px;
+  font-weight:700;
+  color:var(--k-ink);
+}
+.k .kh-karta__detail::after { content:" →"; transition:margin .2s var(--k-ease); }
+@media (hover:hover) { .k .kh-karta:hover .kh-karta__detail::after { margin-left:3px; } }
+.k .kh-karta__3d {
+  position:absolute;
+  top:10px;
+  right:10px;
+  display:grid;
+  place-items:center;
+  min-width:44px;
+  height:30px;
+  padding:0 10px;
+  border:1px solid var(--k-hair);
+  border-radius:2px;
+  background:rgba(255,255,255,.92);
+  font-size:11.5px;
+  font-weight:750;
+  letter-spacing:.06em;
+  color:var(--k-grey);
+  text-decoration:none;
+  transition:color .2s var(--k-ease), border-color .2s var(--k-ease), background-color .2s var(--k-ease);
+}
+.k .kh-karta__3d:hover,
+.k .kh-karta__3d:focus-visible { color:var(--k-white); border-color:var(--k-ink); background:var(--k-ink); }
+@media (hover:hover) {
+  .k .kh-karta:hover { border-color:rgba(18,23,26,.4); }
+  .k .kh-karta:hover .kh-karta__b,
+  .k .kh-karta:focus-within .kh-karta__b { opacity:1; }
+  .k .kh-karta:hover .kh-karta__foto img { transform:scale(1.02); }
+}
+@media (prefers-reduced-motion:reduce) {
+  .k .kh-karta, .k .kh-karta__foto img { transition:none; }
+  .k .kh-karta:hover .kh-karta__foto img { transform:none; }
+}
+@media (max-width:1099px) {
+  .k .kh-kat__grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}
+@media (max-width:819px) {
+  .k .kh-kat__grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:619px) {
+  .k .kh-kat__ovl { display:grid; grid-template-columns:minmax(0,1fr) 112px; gap:10px; }
+  .k .kh-kat__pole select { height:46px; padding:0 34px 0 12px; font-size:14px; background-position:right 12px center; }
+  .k .kh-kat__grid { gap:10px; }
+  .k .kh-karta--viac .kh-karta__foto { aspect-ratio:4 / 3; }
+  .k .kh-karta__text { grid-template-columns:minmax(0,1fr); padding:10px 12px 12px; gap:1px; }
+  .k .kh-karta__nazov { font-size:15px; }
+  .k .kh-karta__meta { grid-row:auto; font-size:12px; }
+  .k .kh-karta__cena { grid-column:1; grid-row:auto; margin-top:4px; font-size:15px; }
+  .k .kh-karta__3d { top:6px; right:6px; min-width:38px; height:26px; font-size:10.5px; }
+  .k .kh-karta__farby i { width:10px; height:10px; }
+  .k .kh-karta__farby em, .k .kh-karta__detail { display:none; }
+}
+
 
 /* BATCH 5 · HEADER MENU INFORMATION ARCHITECTURE */
 @media (min-width: 1024px) {
@@ -12444,15 +12654,26 @@ body:not(.k-home) .k .kh-hero__chip strong {
 
 /* Bespoke dimensions: a short decision band instead of a pale text slab. */
 .k .kh-size-custom {
+  position:relative;
   grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:28px;
-  margin-top:24px; padding:24px 28px; border:0; border-left:5px solid var(--k-amber);
+  margin-top:24px; padding:24px 28px 24px 34px; border:0;
   border-radius:0 16px 16px 0; background:var(--k-ink); color:#fff;
+}
+/* Namiesto žltého pásika na okraji žltá zátvorka z loga (tvar pri K):
+   zvislá čiara po ľavom okraji, hore a dole krátke ramená so šikmým koncom. */
+.k .kh-size-custom::before {
+  --t:6px; --r:72px;
+  content:""; position:absolute; left:0; top:0; bottom:0; width:var(--r);
+  background:var(--k-amber); pointer-events:none;
+  clip-path:polygon(0 0, 100% 0, calc(100% - var(--t)) var(--t), var(--t) var(--t),
+    var(--t) calc(100% - var(--t)), calc(100% - var(--t)) calc(100% - var(--t)), 100% 100%, 0 100%);
 }
 .k .kh-size-custom__eyebrow { margin-bottom:7px; color:var(--k-amber); }
 .k .kh-size-custom__text { max-width:760px; color:#fff; font-size:clamp(18px,1.55vw,23px); }
 .k .kh-size-custom .k-btn--primary { justify-self:end; white-space:nowrap; }
 @media (max-width:819px) {
   .k .kh-size-custom { grid-template-columns:1fr; align-items:start; }
+  .k .kh-size-custom::before { --t:5px; --r:56px; }
   .k .kh-size-custom .k-btn--primary { justify-self:start; }
 }
 @media (max-width:619px) {

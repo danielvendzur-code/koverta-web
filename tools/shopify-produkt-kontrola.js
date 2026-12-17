@@ -8,9 +8,9 @@ const pages=sandbox.window.KV_PAGES;
 function cfg(key){const m=pages[key].match(/<script type="application\/json" data-sp-bio-data>([\s\S]*?)<\/script>/);if(!m)throw new Error('chýba data-sp-bio-data: '+key);return JSON.parse(m[1])}
 const k=cfg('koverta').models.K,z=cfg('zahrada').models.Z;
 const count=k.widths.length*k.lengths.length+z.widths.length*z.lengths.length;
-if(count!==66)throw new Error('rozmerových produktov má byť 66, je '+count);
+if(count!==72)throw new Error('rozmerových produktov má byť 72, je '+count);
 const wi=k.widths.indexOf(5000),li=k.lengths.indexOf(6000);
-if(wi<0||li<0||k.prices[li][wi]!==6897)throw new Error('5 × 6 m nemá cenu 6897 €');
+if(wi<0||li<0||k.prices[li][wi]!==7297)throw new Error('5 × 6 m nemá cenu 7297 €');
 const src=path.join(ROOT,'shopify-zdroj');
 for(const rel of ['templates/product.json','templates/cart.json','sections/koverta-product.liquid','sections/koverta-cart.liquid','assets/koverta-product.css','assets/koverta-product.js','assets/koverta-shopify.css']){
   if(!fs.existsSync(path.join(src,rel)))throw new Error('chýba shopify-zdroj/'+rel)
@@ -38,7 +38,7 @@ if(!/name="checkout"/.test(cart)||!/routes\.cart_url/.test(cart))throw new Error
 const imageMapPath=path.join(ROOT,'tools','shopify-product-images.json');
 if(!fs.existsSync(imageMapPath))throw new Error('chýba tools/shopify-product-images.json');
 const imageMap=JSON.parse(fs.readFileSync(imageMapPath,'utf8')).products||{};
-if(Object.keys(imageMap).length!==66)throw new Error('mapa produktových fotiek má mať 66 záznamov, je '+Object.keys(imageMap).length);
+if(Object.keys(imageMap).length!==72)throw new Error('mapa produktových fotiek má mať 72 záznamov, je '+Object.keys(imageMap).length);
 for(const [handle,imgs] of Object.entries(imageMap))if(!Array.isArray(imgs)||!imgs.length||!/^https:\/\//.test(imgs[0].url||''))throw new Error('neplatná mapa fotiek: '+handle);
 if(fs.existsSync(path.join(ROOT,'shopify-zdroj','product-images.json')))throw new Error('product-images.json nesmie byť v shopify-zdroj');
 const syncScript=fs.readFileSync(path.join(ROOT,'tools','shopify-products.js'),'utf8');
@@ -48,4 +48,4 @@ if(!/Doprava a montáž sú v cene\./.test(syncScript)||!/14 odtieňov RAL bez p
 if(!/publishablePublish/.test(syncScript)||!/publishableUnpublish/.test(syncScript)||!/online_store/.test(syncScript))throw new Error('sync nerieši skutočné publikovanie do Online Store');
 if(!/KOVERTA_PUBLIC_ORIGIN/.test(syncScript)||!/https:\/\/koverta\.sk/.test(syncScript))throw new Error('sync nepoužíva absolútnu produkčnú URL pre konfigurátor');
 if(!/collectionByIdentifier/.test(syncScript)||!/pristresky-pre-auta/.test(syncScript)||!/zahradne-pristresky/.test(syncScript))throw new Error('sync nechráni členstvo produktov v Shopify kolekciách');
-console.log('Shopify produkty OK: 66 rozmerov; 5 × 6 m = 6 897 €; product form + cart + checkout sú prítomné.');
+console.log('Shopify produkty OK: 72 rozmerov; 5 × 6 m = 7 297 €; product form + cart + checkout sú prítomné.');
