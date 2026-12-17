@@ -759,9 +759,9 @@ function kvAdresa(kluc, zaloha) {
           if (cap) cap.textContent = 'Krok 1 z ' + STEPS;
           if (name) name.textContent = STEP_NAMES[0];
         };
-        /* Panel s modelom stojí v zdroji pred panelom s rozmerom, lebo tak
-           išli pôvodné malé kroky. V spoločnom kroku ho treba presunúť za
-           rozmer — poradie v DOM je poradie, v akom to zákazník číta. */
+        /* Model ide v spoločnom kroku PRED rozmer. Za rozmerom bol pod
+           okrajom panela a zákazníci ho preskakovali (pokyn majiteľa,
+           17. 12. 2026) — a model určuje, aké rozmery sa vôbec dajú. */
         const modelPanelAfterSize = () => {
           if (ONE_MODEL) return;
           const modely = cfgRoot.querySelector('[data-sp-models]');
@@ -771,7 +771,7 @@ function kvAdresa(kluc, zaloha) {
           const panelRozmer = sirka.closest('.sp-step');
           if (!panelModel || !panelRozmer || panelModel === panelRozmer) return;
           if (panelModel.dataset.spStepno !== panelRozmer.dataset.spStepno) return;
-          panelRozmer.after(panelModel);
+          panelRozmer.before(panelModel);
         };
         normalizeLegacySteps();
         modelPanelAfterSize();
@@ -1146,7 +1146,19 @@ function kvAdresa(kluc, zaloha) {
            tesne pred fasádou a v náhľade sa kreslili cez ňu. Strany, ktoré
            pripúšťa model, a strany pri dome sa preto skladajú do jedného
            pravidla. */
+        /* Soltec SL má spád priznaný po dĺžke, takže predná a zadná strana
+           (merajú dĺžku) majú šikmú hornú hranu. ZIP roleta ani panely sa na
+           ne nemontujú — v pôvodnom konfigurátore tie strany ponúkané neboli
+           (pokyn majiteľa, 17. 12. 2026). Koverta (kvGeom) steny na všetkých
+           stranách rieši vlastnými pravidlami nižšie. */
+        const sikmaStrana = (strana) => {
+          const m = model();
+          if (m.kvGeom) return false;
+          const priznany = m.fallShown === true || /priznan/i.test(m.roofNote || '');
+          return priznany && (strana === 'front' || strana === 'rear');
+        };
         const kvStenaSmie = (strana) => {
+          if (sikmaStrana(strana)) return false;
           const d = kvStranyStien();
           if (d && d.indexOf(strana) < 0) return false;
           return placementWalls().indexOf(strana) < 0;
@@ -1264,6 +1276,16 @@ function kvAdresa(kluc, zaloha) {
            nič netreba. */
         const roofSkin = () => (model().glazed === true
           ? (ROOF_SKINS[state.roofSkin] || ROOF_SKINS[0]) : null);
+        /* Model z druhej rady s rovnakým profilom: F170 ↔ G170, F240 ↔ G240. */
+        const parKrytiny = (sklo) => {
+          const cislo = (String(state.model).match(/\d{3}/) || [])[0];
+          if (!cislo) return null;
+          return Object.keys(BIO.models).find((k) => {
+            const m = BIO.models[k];
+            return m && m.roof === 'panel' && m.roofKit !== 'koverta'
+              && (m.glazed === true) === sklo && k.indexOf(cislo) >= 0;
+          }) || null;
+        };
 
         const postD = () => {
           const b = kvBand();
@@ -1599,6 +1621,18 @@ function kvAdresa(kluc, zaloha) {
           return typeof v === "number" ? { v: v, w: w, d: d, wi: wi, di: di } : null;
         };
 
+        /* „Od“ je najlacnejší box, ktorý sa do prístrešku zmestí — nie cena
+           práve zvolenej veľkosti a výplne (tá stojí v súhrne). */
+        const boxOdCena = (ws, ds) => {
+          const t = boxTable();
+          if (!t || !t.prices) return null;
+          let min = Infinity;
+          Object.keys(t.prices).forEach((fin) => ws.forEach((w) => ds.forEach((d) => {
+            const v = w.ok && d.ok && t.prices[fin][String(d.v)] && t.prices[fin][String(d.v)][String(w.v)];
+            if (typeof v === 'number' && v < min) min = v;
+          })));
+          return min < Infinity ? min : null;
+        };
         const boxFinishLabel = (key = state.box.fin) => ({
           iso: 'ISO panel', wood: 'Drevený obklad', l44es: 'Ťahokov L44-ES', l44alu: 'Lamely L44-ALU20/20'
         }[key] || 'Výplň boxu');
@@ -6818,7 +6852,11 @@ function kvAdresa(kluc, zaloha) {
             wrap.innerHTML = '<div class="sp-step__label"><b>Krytina strechy</b><span class="sp-step__val" data-sp-roof-skin-val></span></div>'
               + '<div class="sp-roofcolors" role="group" aria-label="Krytina strechy" data-sp-roof-skins></div>'
               + '<p class="sp-side-note" data-sp-roof-skin-note></p>';
-            after.after(wrap);
+            /* Krytina pred farbou panela: najprv sa volí, čím je strecha
+               krytá, potom jej odtieň — inak ostala voľba krytiny pod
+               okrajom panela a dala sa prehliadnuť (pokyn majiteľa, 17. 12. 2026). */
+            const panelWrap = cfgRoot.querySelector('[data-sp-roof-colors-wrap]');
+            if (panelWrap) panelWrap.before(wrap); else after.after(wrap);
             host = wrap.querySelector('[data-sp-roof-skins]');
           }
           if (!wrap || !host) return;
@@ -6828,46 +6866,42 @@ function kvAdresa(kluc, zaloha) {
           const available = model().roof === 'panel' && model().roofKit !== 'koverta';
           wrap.hidden = !available;
           if (!available) { host.textContent = ''; return; }
-          if (!volitelna) {
-            const f = ROOF_FIXED;
-            const value = wrap.querySelector('[data-sp-roof-skin-val]');
-            if (value) value.textContent = f.label;
-            const note = wrap.querySelector('[data-sp-roof-skin-note]');
-            if (note) note.textContent = `${f.about} Tento model ju má napevno,`
-              + ' sklo a zelenú strechu nesie rada G. Vrch a spodok panela vyberiete vyššie.';
-            host.textContent = '';
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'sp-roofchip';
-            b.disabled = true;
-            b.setAttribute('aria-pressed', 'true');
-            b.innerHTML = '<span class="sp-roofchip__sample" aria-hidden="true">'
-              + '<i style="--sp-roof-top:#d7d5c8"></i><i style="--sp-roof-bottom:#a7aaa8"></i></span>'
-              + `<span><strong>${f.label}</strong><small>${f.sec}</small></span>`;
-            host.appendChild(b);
-            return;
-          }
+          /* Všetky krytiny na jednom mieste (pokyn majiteľa, 17. 12. 2026):
+             ISO panel nesie rada F, sklo a zelenú strechu rada G. Kým sa
+             ukazovala len krytina zvoleného modelu, videl zákazník pri F
+             jedinú možnosť a o skle sa nedozvedel. Voľba inej krytiny prepne
+             model na zodpovedajúci z druhej rady (F170 ↔ G170). */
+          const parF = volitelna ? parKrytiny(false) : state.model;
+          const parG = volitelna ? state.model : parKrytiny(true);
           const chosen = roofSkin();
           const value = wrap.querySelector('[data-sp-roof-skin-val]');
-          if (value) value.textContent = chosen.label;
+          if (value) value.textContent = chosen ? chosen.label : ROOF_FIXED.label;
           const note = wrap.querySelector('[data-sp-roof-skin-note]');
           if (note) {
-            note.textContent = `${chosen.about} Nosný profil ${chosen.sec}, stupne zaťaženia`
-              + ` ${chosen.caps}. Krytinu cenník neuvádza sumou, Soltec ju oceňuje`
-              + ' individuálne pre každý projekt, preto nie je v cene vyššie.';
+            note.textContent = chosen
+              ? `${chosen.about} Nosný profil ${chosen.sec}, stupne zaťaženia`
+                + ` ${chosen.caps}. Krytinu cenník neuvádza sumou, Soltec ju oceňuje`
+                + ' individuálne pre každý projekt, preto nie je v cene vyššie.'
+              : `${ROOF_FIXED.about} Vrch a spodok panela vyberiete nižšie.`;
           }
           host.textContent = '';
-          ROOF_SKINS.forEach((sk, i) => {
+          const chip = (attr, pressed, label, sec, top, low, enabled) => {
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'sp-roofchip';
-            button.dataset.spRoofSkin = String(i);
-            button.setAttribute('aria-pressed', String(i === state.roofSkin));
-            button.setAttribute('aria-label', `Krytina strechy: ${sk.label}`);
-            button.innerHTML = `<span class="sp-roofchip__sample" aria-hidden="true"><i style="--sp-roof-top:${sk.chipTop}"></i><i style="--sp-roof-bottom:${sk.chipLow}"></i></span>`
-              + `<span><strong>${sk.label}</strong><small>profil ${sk.sec}</small></span>`;
+            button.dataset.spRoofSkin = attr;
+            button.disabled = !enabled;
+            button.setAttribute('aria-pressed', String(pressed));
+            button.setAttribute('aria-label', `Krytina strechy: ${label}`);
+            button.innerHTML = `<span class="sp-roofchip__sample" aria-hidden="true"><i style="--sp-roof-top:${top}"></i><i style="--sp-roof-bottom:${low}"></i></span>`
+              + `<span><strong>${label}</strong><small>${sec}</small></span>`;
             host.appendChild(button);
-          });
+          };
+          if (parF) chip('iso', !volitelna, ROOF_FIXED.label, ROOF_FIXED.sec, '#d7d5c8', '#a7aaa8', Boolean(parG));
+          if (parG) {
+            ROOF_SKINS.forEach((sk, i) => chip(String(i), volitelna && i === state.roofSkin,
+              sk.label, `profil ${sk.sec}`, sk.chipTop, sk.chipLow, true));
+          }
         };
 
         /* The movement control belongs to the side currently being edited.
@@ -6974,6 +7008,7 @@ function kvAdresa(kluc, zaloha) {
           const span = sideSpan(side);
           let note = `${SIDE_LABEL[side]} strana meria ${mm(side === 'front' || side === 'rear' ? lengthMM() : widthMM())}.`;
           if (plno) note += ' Prístrešok sa nedá uzavrieť zo všetkých štyroch strán, jedna ostáva otvorená na vjazd.';
+          if (sikmaStrana('front')) note += ' Predná a zadná strana sú pri modeli ' + (model().label || 'SL') + ' šikmé, výplň sa na ne nemontuje.';
           if (podBoxom) note = `${SIDE_LABEL[side]} stranu celú zaberá zadný box, výplň na ňu netreba.`;
           else if (boxNaStrane(side)) note += ` Časť pri boxe zakrýva jeho stena, výplň meria ${mm(span)}.`;
           if (state.sides[side] === 'zip' && span > zipMaxL(side)) {
@@ -7114,7 +7149,7 @@ function kvAdresa(kluc, zaloha) {
             const minD = Math.min.apply(null, ds.map((o) => o.v));
             row('box', state.box.on && fits, 'Zadný box',
                 fits
-                ? `Uzamykateľný sklad na konci prístrešku. Od ${money.format(bp.v)} €.`
+                ? `Uzamykateľný sklad na konci prístrešku. Od ${money.format(boxOdCena(ws, ds) || bp.v)} €.`
                 : `Najmenší box z cenníka je ${mm(minW)} × ${mm(minD)}. Zväčšite rozmer v kroku 2.`,
               () => [
                 addChips('Šírka boxu', ws.map((o) => ({ t: mm(o.v), s: o.ok ? '' : 'širší ako prístrešok', off: !o.ok })), bp.wi, 'boxw'),
@@ -7696,8 +7731,15 @@ function kvAdresa(kluc, zaloha) {
           const t = event.target.closest('button, [data-sp-side]');
           if (t && t.dataset.spLouverHold) return;   // the hold handled it
           if (!t || !cfgRoot.contains(t)) return;
-          if (t.dataset.spModel) {
-            state.model = t.dataset.spModel;
+          let novyModel = t.dataset.spModel || null;
+          if (t.dataset.spRoofSkin) {
+            /* Krytina z druhej rady prepne model (pozri buildRoofSkins). */
+            const sklo = t.dataset.spRoofSkin !== 'iso';
+            if (sklo) state.roofSkin = Math.max(0, Math.min(ROOF_SKINS.length - 1, Number(t.dataset.spRoofSkin)));
+            if ((model().glazed === true) !== sklo) novyModel = parKrytiny(sklo);
+          }
+          if (novyModel) {
+            state.model = novyModel;
             ['front', 'rear', 'left', 'right'].forEach((k) => { if (!kvStenaSmie(k)) state.sides[k] = 'open'; });
             refIdx = 0;
             openingSize();
@@ -7729,7 +7771,7 @@ function kvAdresa(kluc, zaloha) {
           } else if (t.dataset.spKvStrecha) {
             state.kvStrecha = t.dataset.spKvStrecha === 'panel' ? 'panel' : 'trapez';
           } else if (t.dataset.spRoofSkin) {
-            state.roofSkin = Math.max(0, Math.min(ROOF_SKINS.length - 1, Number(t.dataset.spRoofSkin)));
+            /* spracované vyššie */
           } else if (t.dataset.spBoxColor) {
             state.boxColor = BIO.colors[Number(t.dataset.spBoxColor)];
           } else if (t.dataset.spLouverColor) {

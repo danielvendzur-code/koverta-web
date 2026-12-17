@@ -15082,10 +15082,14 @@ body.ma-kh-modal { overflow: hidden; }
 .k .kh-odtien span { font-size: 11.5px; }
 /* Čo je v cene (všetky produktové stránky) a riadky tienenia: menšie čísla,
    nadpisy a vnútorné okraje. */
-.k .kh-vcene li { padding: 24px 22px 26px; }
-.k .kh-vcene__cislo { font-size: 32px; line-height: 1; }
-.k .kh-vcene__nazov { font-size: 18px; }
-.k .kh-vcene__body { font-size: 13.5px; }
+/* Okraj patrí karte, nie každej odrážke — `.kh-vcene li` zachytil aj
+   riadky zoznamu a medzi nimi vznikali diery na pol karty. Číslo a nadpis
+   ľahšie: sekcia bola „moc tučná“ (pokyn majiteľa, 17. 12. 2026). */
+.k .kh-vcene__polozka { padding: 22px 22px 24px; }
+.k .kh-vcene__body li { padding: 0; }
+.k .kh-vcene__cislo { margin-bottom: 12px; font-size: 15px; font-weight: 600; letter-spacing: .02em; line-height: 1; }
+.k .kh-vcene__nazov { margin-bottom: 10px; font-size: 17px; font-weight: 600; }
+.k .kh-vcene__body { gap: 6px; align-content: start; font-size: 13.5px; }
 .k .kh-shade-product__head { padding: 24px; }
 .k .kh-shade-product__head h3 { font-size: 22px; }
 
@@ -15098,3 +15102,14 @@ body.ma-kh-modal { overflow: hidden; }
    plocha, tieň, okraj, znamienko — sa preto viaže na [open]:not(.is-zatvara):
    pri kliknutí sa vráti do zatvoreného stavu hneď a prechody bežia súčasne
    so sťahovaním výšky, nie až po ňom. */
+
+/* Čo je v cene na mobile: dve menšie karty vedľa seba namiesto štyroch
+   veľkých pod sebou (pokyn majiteľa, 17. 12. 2026). */
+@media (max-width: 699px) {
+  .k .kh-vcene__rad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .k .kh-vcene__polozka { padding: 14px 12px 16px; border-radius: 14px; }
+  .k .kh-vcene__cislo { margin-bottom: 8px; font-size: 12px; }
+  .k .kh-vcene__nazov { margin-bottom: 6px; font-size: 14.5px; line-height: 1.25; }
+  .k .kh-vcene__body { gap: 4px; }
+  .k .kh-vcene__body li { font-size: 12.5px; line-height: 1.4; }
+}

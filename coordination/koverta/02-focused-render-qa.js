@@ -133,11 +133,30 @@ async function renderProbe(page, az, el, sampleFascia) {
            roof behind it; all camera-facing fascia surfaces remain sampled. */
         /* Ku každému bodu sa nesie aj nasledujúci bod po tom istom líci.
            Ich odstup v pixeloch hovorí, či sa na líce vôbec dá mieriť. */
-        if (Math.abs(viewX) > 1e-6) body.push([viewX >= 0 ? length : 0, t * width, viewX >= 0 ? length : 0, (t + STEP) * width]);
-        if (Math.abs(viewY) > 1e-6) body.push([t * length, viewY >= 0 ? width : 0, (t + STEP) * length, viewY >= 0 ? width : 0]);
+        if (Math.abs(viewX) > 1e-6) body.push([viewX >= 0 ? length : 0, t * width, viewX >= 0 ? length : 0, (t + STEP) * width, viewX >= 0 ? 1 : -1, 0]);
+        if (Math.abs(viewY) > 1e-6) body.push([t * length, viewY >= 0 ? width : 0, (t + STEP) * length, viewY >= 0 ? width : 0, 0, viewY >= 0 ? 1 : -1]);
       }
 
-      for (const [x, y, nextX, nextY] of body) {
+      /* Kamera je perspektívna. Smer pohľadu (viewX/viewY) vyberá líce
+         správne, len kým nie je takmer z boku: pri azimute 5° stojí kamera
+         ešte pred rovinou bočného lemovania, takže jeho vonkajšie líce je
+         odvrátené a strecha ho zakrýva správne. Kým bolo rameno 240 mm,
+         ležal bod náhodou pod ramenom; pri 120 mm padol na strechu a hlásil
+         presvitanie, ktoré na obrázku nie je. Preto sa pre každý bod overí
+         v obraze, či je líce naozaj obrátené ku kamere (orientácia
+         priemetu dvoch dotyčníc so súčinom rovným vonkajšej normále). */
+      const zrkadlo = (x, y, nx, ny) => {
+        const p0 = window.SP_TEST.project(x, y, zFace);
+        const p1 = window.SP_TEST.project(x - ny * 100, y + nx * 100, zFace);
+        const p2 = window.SP_TEST.project(x, y, zFace + 100);
+        return (p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x);
+      };
+      for (const [x, y, nextX, nextY, nx, ny] of body) {
+        /* V obraze os y ide dole, takže líce obrátené ku kamere má kladnú
+           orientáciu. Odvrátené líce nie je vzorka ani nemerateľný bod —
+           nie je čo merať; keby to vyradilo všetko, zhodí beh
+           `fascia-sampling-degenerate`. */
+        if (zrkadlo(x, y, nx, ny) <= 0) continue;
         const point = window.SP_TEST.project(x, y, zFace);
         const px = Math.round(point.x);
         const py = Math.round(point.y);
