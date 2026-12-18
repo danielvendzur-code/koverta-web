@@ -19,7 +19,7 @@
 {%- if page.handle == 'nove-zahradne-pristresky' or collection.handle == 'zahradne-pristresky' -%}{%- assign kv_og = 'https://danielvendzur-code.github.io/koverta-web/assets/koverta-zahradny-pristresok-bratislava-hero.jpg' -%}{%- endif -%}
 {%- if request.page_type == 'product' and product.metafields.koverta.family -%}
   {%- if product.metafields.koverta.family.value == 'zahrada' -%}{%- assign kv_og = 'https://danielvendzur-code.github.io/koverta-web/assets/koverta-zahradny-pristresok-antracit-lamelova-stena.jpg' -%}
-  {%- elsif product.metafields.koverta.width_mm.value >= 5000 -%}{%- assign kv_og = 'https://danielvendzur-code.github.io/koverta-web/assets/koverta-pristresok-bocne-lamely-a-zvod.jpg' -%}
+  {%- elsif product.metafields.koverta.width_mm.value >= 5600 -%}{%- assign kv_og = 'https://danielvendzur-code.github.io/koverta-web/assets/koverta-pristresok-bocne-lamely-a-zvod.jpg' -%}
   {%- else -%}{%- assign kv_og = 'https://danielvendzur-code.github.io/koverta-web/assets/koverta-pristresok-pre-jedno-auto-lamelova-vypln.jpg' -%}{%- endif -%}
 {%- endif -%}
 <meta property="og:image" content="{{ kv_og }}">
