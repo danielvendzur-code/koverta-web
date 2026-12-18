@@ -14618,8 +14618,8 @@ body.ma-kh-modal { overflow: hidden; }
      pás drží na spodku a nelaguje. Kým skript nevyhodnotí polohu, je skrytý
      — inak by pri otvorení stránky na sekundu prekryl úvod. */
   .kh-dock { bottom: 0; transform: translate3d(0, 0, 0); backface-visibility: hidden; will-change: transform; contain: layout paint; }
-  .kh-dock.je-hero-skryty,
-  .kh-dock:not(.je-pripraveny) { transform: translate3d(0, calc(100% + 12px), 0); opacity: 0; pointer-events: none; }
+  /* Pás je stále na mieste od prvého vykreslenia (nevysúva sa po načítaní). */
+  .kh-dock.je-hero-skryty { transform: translate3d(0, calc(100% + 12px), 0); opacity: 0; pointer-events: none; }
   .kh-dock { grid-template-columns: 48px minmax(0, 1fr) 48px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
   .kh-dock .kh-dock__call { width: 48px; height: 48px; min-height: 48px; }
   .kh-dock .kh-dock__call svg { width: 19px; height: 19px; }
@@ -15128,3 +15128,40 @@ html, html * { -webkit-tap-highlight-color: transparent; }
 /* Štítok „3D“ na karte je v mobile malý (38 × 26 px); ťukacia plocha je
    neviditeľne väčšia, aby prst netrafil kartu pod ním. */
 .k .kh-karta__3d::before { content:""; position:absolute; inset:-9px -6px; }
+
+/* Spodná lišta je na telefóne viditeľná stále, preto úvod podstránky
+   končí nad ňou a fotografia sa zmenší o jej výšku. Obe výzvy tak nikdy
+   neležia pod lištou. */
+@media (max-width: 759px) {
+  body:not(.k-home) .k .kh-hero.kh-hero { min-height: calc(100svh - var(--kv-hlava, 65px) - var(--kv-dok, 66px)) !important; }
+  body:not(.k-home) .k .kh-hero .kh-hero__bg img,
+  body:not(.k-home) .k .kh-hero .kh-hero__bg img[src*="koverta-zahradny-pristresok-slovensky-grob"] {
+    height: clamp(96px, calc(100svh - var(--kv-hlava, 65px) - var(--kv-dok, 66px) - 370px), 240px) !important;
+    aspect-ratio: auto !important; object-position: 50% 40%;
+  }
+}
+/* Úvodná stránka na telefóne: obsah úvodu končí nad spodným pásom (pás je
+   stále viditeľný), video sa na nízkych telefónoch zmenší o výšku pásu. */
+@media (max-width: 759px) {
+  .k-home .kh-hero .kh-hero__inner { padding-bottom: calc(var(--kv-dok, 66px) + 12px) !important; }
+}
+@media (max-width: 759px) and (max-height: 700px) {
+  .k-home .kh-hero .kh-hero__bg img { height: clamp(120px, calc(36svh - var(--kv-dok, 66px)), 200px) !important; }
+}
+/* Nízke telefóny (iPhone SE): hodnotenie Google pod tlačidlami by bolo pod
+   spodným pásom, preto sa v úvode neukazuje (je nižšie na stránke) a medzery
+   sú menšie — obe výzvy ostávajú nad pásom. */
+@media (max-width: 759px) and (max-height: 640px) {
+  .k-home .kh-hero .kh-hero__trust { display: none !important; }
+  .k-home .kh-hero .kh-hero__bg img { height: clamp(100px, calc(36svh - var(--kv-dok, 66px)), 200px) !important; }
+  .k-home .kh-hero .kh-hero__box > .k-display { margin-bottom: 10px !important; }
+  .k-home .kh-hero .kh-hero__box > .kh-hero__lead { margin-bottom: 14px !important; }
+  .k-home .kh-hero .kh-hero__box > .kh-hero__actions { margin-top: 0 !important; }
+  body:not(.k-home) .k .kh-hero .kh-hero__inner { padding-top: 12px !important; }
+  body:not(.k-home) .k .kh-hero .kh-hero__box > .k-display { margin-bottom: 10px !important; }
+  body:not(.k-home) .k .kh-hero .kh-hero__box > .kh-hero__lead { margin-bottom: 12px !important; }
+}
+/* Úzke telefóny: text výzvy v spodnom páse sa zmestí do tlačidla. */
+@media (max-width: 374px) {
+  .kh-dock .k-btn { font-size: 14px !important; padding-inline: 8px !important; letter-spacing: -.01em; }
+}

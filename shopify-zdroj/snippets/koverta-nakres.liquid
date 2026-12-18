@@ -71,6 +71,9 @@
     <line class="kp-nakres__kota" x1="{{ xkota }}" y1="{{ y0 }}" x2="{{ xkota }}" y2="{{ y1 }}" marker-start="url(#kpSipka)" marker-end="url(#kpSipka)"/>
     <text class="kp-nakres__text" x="{{ xkota | minus: 8 }}" y="{{ ys }}" text-anchor="middle" transform="rotate(-90 {{ xkota | minus: 8 }} {{ ys }})">{{ l_m }} m</text>
     <text class="kp-nakres__stred" x="{{ xs }}" y="{{ ys | plus: 5 }}" text-anchor="middle">{{ area }} m²</text>
+    {%- unless family == 'zahrada' %}
+    <text class="kp-nakres__vjazd" x="{{ xs }}" y="{{ y0 | minus: 9 }}" text-anchor="middle">↓ vjazd</text>
+    {%- endunless %}
   </svg>
   <figcaption>Pôdorys v mierke · šírka × hĺbka · svetlá výška 2,4 m</figcaption>
 </figure>

@@ -145,6 +145,7 @@
   transform: translateY(110%); transition: transform 240ms var(--k-ease-out);
 }
 .kp-lista.is-on { transform: none; }
+@media (max-width: 899px) { body:has(.kp-lista.is-on) { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } }
 .kp-lista[hidden] { display: none; }
 .kp-lista__info { display: grid; min-width: 0; flex: 1; }
 .kp-lista__info small { overflow: hidden; color: var(--k-muted); font: 600 12px/1.3 var(--k-head); white-space: nowrap; text-overflow: ellipsis; }
@@ -255,6 +256,7 @@
 .kp-nakres marker path { fill: var(--k-amber-deep); }
 .kp-nakres__text { fill: var(--k-ink); font: 700 14px var(--k-head); }
 .kp-nakres__stred { fill: var(--k-muted); font: 600 13px var(--k-head); }
+.kp-nakres__vjazd { fill: var(--k-muted); font: 600 11px var(--k-head); letter-spacing: .04em; text-transform: uppercase; }
 .kp-nakres figcaption { margin-top: 10px; text-align: center; color: var(--k-muted); font: 500 12.5px/1.4 var(--k-body); }
 @media (max-width: 899px) { .kp-tech__grid { grid-template-columns: minmax(0, 1fr); } }
 .kp .kp-rozmery { background: var(--k-bone); padding-block: clamp(48px, 5vw, 96px); }

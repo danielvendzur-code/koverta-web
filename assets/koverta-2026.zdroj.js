@@ -3838,8 +3838,12 @@ if (typeof window !== 'undefined' && !window.kvChat
     };
     let pritomnyFormular = false;
     let skryty = true;
+    /* Majiteľ: spodný pás nesmie pri scrollovaní miznúť a vracať sa —
+       na telefóne je stále na mieste (úvod aj formulár s ním rátajú cez
+       --kv-dok). Skrýva sa len pri otvorenej klávesnici a menu. */
+    const STALE = true;
     const vyhodnot = () => {
-      if (!jeMobil()) { skryty = false; nastavHeroDok(false); return; }
+      if (!jeMobil() || STALE) { skryty = false; nastavHeroDok(false); return; }
       const y = window.scrollY;
       if (skryty && y > hranica) skryty = false;
       else if (!skryty && y < hranica * 0.6) skryty = true;

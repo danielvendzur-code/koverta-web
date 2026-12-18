@@ -105,13 +105,12 @@
   function lista(root) {
     const pruh = root.querySelector('[data-kp-sticky]');
     const hlavne = root.querySelector('.kp-kosik') || root.querySelector('.kp-ponuka');
-    const ponuka = root.querySelector('#ponuka');
-    if (!pruh || !hlavne || !('IntersectionObserver' in window)) return;
+    if (!pruh || !hlavne) return;
+    /* Pruh je na telefóne stále viditeľný — pri scrollovaní nesmie miznúť
+       ani sa vysúvať (želanie majiteľa). Stránka má dole rezervu, takže nič
+       neprekryje. */
     pruh.hidden = false;
-    let hore = true, pri = false;
-    const prepni = () => pruh.classList.toggle('is-on', !hore && !pri);
-    new IntersectionObserver(([z]) => { hore = z.isIntersecting || z.boundingClientRect.top > 0; prepni(); }).observe(hlavne);
-    if (ponuka) new IntersectionObserver(([z]) => { pri = z.isIntersecting; prepni(); }, { threshold: 0.05 }).observe(ponuka);
+    pruh.classList.add('is-on');
   }
 
   function posun(root) {
