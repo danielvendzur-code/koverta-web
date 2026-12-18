@@ -2423,3 +2423,12 @@ html.kvx #SoltecPremium [data-sp-roof-colors] .sp-roofchip__sample { height: 26p
 html.kvx #SoltecPremium [data-sp-roof-colors] .sp-roofchip strong { font-size: 13px; line-height: 16px; }
 html.kvx #SoltecPremium [data-sp-roof-colors] .sp-roofchip small { margin-top: 0; font-size: 11.5px; line-height: 14px; }
 html.kvx #SoltecPremium [data-sp-roof-colors-wrap] .sp-roof-finish__legend { display: none; }
+
+/* Pás „1 auto | 2 autá | 3 autá“ (Koverta 9 × 6 m, pokyn majiteľa
+   17. 12. 2026): tretí úsek od polovice skoku 7,0 → 9,0 m. */
+html.kvx #SoltecPremium .kvx-rl--zony3 .kvx-zona[data-z="2"] { right: calc((1 - var(--kvx-ph3, .85)) * 100% + 4px); }
+html.kvx #SoltecPremium .kvx-zona[data-z="3"] { left: calc(var(--kvx-ph3, .85) * 100% + 4px); right: 0; }
+html.kvx #SoltecPremium .kvx-zamk { margin: 2px 0 0; font-size: 12.5px; line-height: 18px; color: var(--kvx-muted); }
+html.kvx #SoltecPremium .kvx-zamk[hidden] { display: none; }
+html.kvx #SoltecPremium .kvx-rl--zamk .kvx-tk:not(.is-at) { opacity: .35; }
+html.kvx #SoltecPremium .kvx-zona[data-z="3"] span { margin-left: 0; white-space: nowrap; }

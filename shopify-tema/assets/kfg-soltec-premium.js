@@ -688,6 +688,18 @@ function kvAdresa(kluc, zaloha) {
       const bootConfigurator = () => {
       let BIO = null;
       if (cfgRoot && cfgDataNode) { try { BIO = JSON.parse(cfgDataNode.textContent); } catch (error) { BIO = null; } }
+      /* Koverta pre 3 autá (9 × 6 m, realizácia Klokočov, pokyn majiteľa
+         17. 12. 2026): cenník má len hĺbku 6 m, preto nie je v obdĺžnikovej
+         tabuľke `widths × lengths`, z ktorej sa generujú produkty a stránky
+         rozmerov. Do posuvníka sa pridá až tu — ostatné hĺbky dostanú
+         prázdnu bunku a hĺbka sa pri tejto šírke zamkne na 6 m. */
+      if (BIO && BIO.models) Object.keys(BIO.models).forEach((key) => {
+        const m = BIO.models[key], t = m && m.kvTriAuta;
+        if (!t || !Array.isArray(m.widths) || m.widths.indexOf(t.w) > -1) return;
+        m.widths.push(t.w);
+        (m.prices || []).forEach((row, li) => row.push(m.lengths[li] === t.l ? t.cena : null));
+        m.maxW = Math.max(Number(m.maxW) || 0, t.w);
+      });
       let REF = null;
       let refIdx = 0;
       const refNode = root.querySelector('[data-sp-ref-photos]');
@@ -1157,7 +1169,14 @@ function kvAdresa(kluc, zaloha) {
           const priznany = m.fallShown === true || /priznan/i.test(m.roofNote || '');
           return priznany && (strana === 'front' || strana === 'rear');
         };
+        /* Široká Koverta pre 3 autá: steny pri nej nie sú nacenené a majiteľ
+           ich rieši individuálne, preto sa pri nej neponúkajú vôbec. */
+        const kvTriAuta = () => {
+          const t = model().kvTriAuta;
+          return t && widthMM() > t.od ? t : null;
+        };
         const kvStenaSmie = (strana) => {
+          if (kvTriAuta()) return false;
           if (sikmaStrana(strana)) return false;
           const d = kvStranyStien();
           if (d && d.indexOf(strana) < 0) return false;
@@ -1426,6 +1445,12 @@ function kvAdresa(kluc, zaloha) {
               if (xi > 0 && xi < n - 1 && !kvStrednyNaBoku(strana === 0 ? 'rear' : 'front')) return;
               out.push({ px, py: strana === 0 ? vsun : W - rz.w - vsun, xi, rz, celo: false, strana });
             });
+            /* Koverta pre 3 autá: tretí rad stĺpov v strede šírky pod
+               pozdĺžnym nosníkom, ako na realizácii Klokočov (3 × 3 stĺpy). */
+            const b = kvBand();
+            if (b && b.stredRad) {
+              out.push({ px, py: Math.round(W / 2 - rz.w / 2), xi, rz: Object.assign({}, rz, { roh: false }), celo: false, strana: 2 });
+            }
           });
           kvStlpyVCele().forEach((s) => {
             const xi = s === 'left' ? 0 : n - 1;
@@ -1744,6 +1769,20 @@ function kvAdresa(kluc, zaloha) {
           if (cap && m.widths && m.widths.length && state.widthValue > cap) {
             state.widthValue = snap ? snapTo(m.widths, cap) : cap;
             state.width = dimensionBandIndex(m.widths, state.widthValue);
+          }
+          /* Koverta pre 3 autá je len v hĺbke 6 m — šírka vyhráva a hĺbka
+             sa k nej pridá (pokyn majiteľa: zamknúť na 6 m). */
+          const tri = m.kvTriAuta;
+          if (tri && state.widthValue > tri.od) {
+            if (state.lengthValue !== tri.l) {
+              state.lengthValue = tri.l;
+              state.length = dimensionBandIndex(m.lengths, state.lengthValue);
+            }
+            /* Steny sa pri nej neponúkajú, takže zvolené pri užšom rozmere
+               nesmú ostať v náhľade ani v cene. */
+            ['front', 'rear', 'left', 'right'].forEach((k) => {
+              if (state.sides[k] !== 'open') { state.sides[k] = 'open'; if (state.sideOpen) state.sideOpen[k] = 0; }
+            });
           }
           const ll = m.loads || m.gridLoads;
           state.load = ll ? Math.max(0, Math.min(state.load, ll.length - 1)) : 0;
@@ -5252,6 +5291,12 @@ function kvAdresa(kluc, zaloha) {
                inak by pri užšom prístrešku trčali von. */
             const VAZ_VSUN = REF.vazVsun != null ? REF.vazVsun : 30;
             const inY0 = VAZ_VSUN, inY1 = W - VAZ_VSUN;
+            /* Koverta pre 3 autá: pozdĺž hĺbky v strede šírky beží nosník
+               z dvojice C profilov ako obvodový rám, nesú ho stĺpy stredného
+               radu a väznice sa doň zapájajú z oboch strán (Klokočov). */
+            const stredRad = Boolean(kvBand() && kvBand().stredRad);
+            const midY0 = Math.round(W / 2) - RAM_PAR, midY1 = Math.round(W / 2) + RAM_PAR;
+            const vazUseky = stredRad ? [[inY0, midY0], [midY1, inY1]] : [[inY0, inY1]];
 
             /* --- spojovací kov. V exporte je 24 kusov spojok: v rohoch, kde
                sa stretá bočný a čelný C profil, a na koncoch väzníc. Sú vo
@@ -5336,7 +5381,11 @@ function kvAdresa(kluc, zaloha) {
               /* Väznica je tá istá dvojica C chrbtami k sebe ako obvodový rám,
                  len nižšia — kreslí sa z rovnakého rezu. Škáru medzi profilmi
                  má zdola vidieť, obvodový rám nie. */
-              cProfil('x', os - VAZ_W, VAZ_W * 2, ramTop - VAZ_H, VAZ_H, inY0, inY1, C_WEB, 5, true, true);
+              /* Pri strednom nosníku je väznica z dvoch kusov; inak jeden kus
+                 cez celú šírku (tento riadok drží aj QA skript v coordination/). */
+              if (stredRad) vazUseky.forEach((u) => cProfil('x', os - VAZ_W, VAZ_W * 2, ramTop - VAZ_H, VAZ_H, u[0], u[1], C_WEB, 5, true, true));
+              else
+                cProfil('x', os - VAZ_W, VAZ_W * 2, ramTop - VAZ_H, VAZ_H, inY0, inY1, C_WEB, 5, true, true);
               /* Skrutky po dĺžke väznice. Predtým tu neboli vôbec; majiteľ ich
                  na priečnych profiloch chce, tak ako sú na obvodovom ráme —
                  na oboch stojinách dvojica nad sebou, približne po metri.
@@ -5345,6 +5394,7 @@ function kvAdresa(kluc, zaloha) {
               const poliV = Math.max(1, Math.round((inY1 - inY0) / krokV));
               for (let k = 1; k < poliV; k++) {
                 const yv = inY0 + ((inY1 - inY0) * k) / poliV;
+                if (stredRad && yv > midY0 - 90 && yv < midY1 + 90) continue;
                 [[os - VAZ_W, -1], [os + VAZ_W, 1]].forEach((lico) => {
                   [-1, 1].forEach((d) => skrutka(lico[0], yv, zVaz + d * VAZ_H * 0.22, 'x', 7, lico[1]));
                 });
@@ -5353,11 +5403,18 @@ function kvAdresa(kluc, zaloha) {
             /* Koniec každej väznice: dva uholníky, po jednom na každej strane
                dvojice C profilov — teda štyri na väznicu. */
             vaznePary.forEach((os) => {
-              [[RAM_VSUN + 6, 1], [W - RAM_VSUN - 6, -1]].forEach((bo) => {
+              const konce = [[RAM_VSUN + 6, 1], [W - RAM_VSUN - 6, -1]];
+              /* Pri strednom nosníku sedí uholník rovnako hlboko v jeho líci
+                 ako pri obvodovom ráme, len zrkadlovo. */
+              if (stredRad) konce.push([midY0 + RAM_PAR - 6, -1], [midY1 - RAM_PAR + 6, 1]);
+              konce.forEach((bo) => {
                 uholnik(os - 5, -1, bo[0], bo[1], zVaz);
                 uholnik(os + 5, 1, bo[0], bo[1], zVaz);
               });
             });
+            if (stredRad) {
+              cProfil('y', midY0, RAM_PAR * 2, ramBot, RAM_H, RAM_ZAD + RAM_PAR + 2, rx1 - RAM_PAR - 2, C_WEB, 0, false, true);
+            }
 
             /* Rohy: uholník spája stojinu čelného a bočného rámu. Jeden na
                roh, teda štyri na prístrešok — v kompletnej scéne 14069 je
@@ -5686,6 +5743,7 @@ function kvAdresa(kluc, zaloha) {
                   if (b.rearY1 > b.rearY0) yBlocks.push([b.rearY0, b.rearY1]);
                   if (b.frontY1 > b.frontY0) yBlocks.push([b.frontY0, b.frontY1]);
                 });
+                if (stredRad) yBlocks.push([midY0, midY1]);
                 subtractIntervals(ledY0, ledY1, yBlocks).forEach((seg) => {
                   ledRun('vaznica' + i, x, seg[0], ledW, seg[1] - seg[0]);
                 });
@@ -6973,6 +7031,17 @@ function kvAdresa(kluc, zaloha) {
           if (!kvStenaSmie(state.activeSide)) state.activeSide = prvaVolnaStrana();
           const side = state.activeSide;
           host.textContent = '';
+          if (kvTriAuta()) {
+            cfgRoot.querySelectorAll('[data-sp-side]').forEach((btn) => { btn.hidden = true; });
+            const p = document.createElement('p');
+            p.className = 'sp-side-opts__group';
+            p.textContent = 'Steny k prístrešku pre 3 autá riešime individuálne — napíšte nám ich do poznámky a nacenime ich v ponuke.';
+            host.appendChild(p);
+            const noteEl = q('[data-sp-side-note]');
+            if (noteEl) noteEl.textContent = '';
+            renderSideMover();
+            return;
+          }
           let lastGroup = '';
           /* Model si smie zoznam výplní zúžiť. Cenník ich neviaže na model —
              kapitola o doplnkoch hovorí všeobecne o „stranách prístreška

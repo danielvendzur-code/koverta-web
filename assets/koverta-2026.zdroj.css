@@ -11776,8 +11776,11 @@ main.k img[src*="soltec-tienenie-lamely-velka-luka"] { object-position: 52% 42%;
   transition:border-color .25s var(--k-ease);
 }
 .k .kh-karta--viac { grid-column:span 2; }
-.k .kh-karta--viac .kh-karta__foto { aspect-ratio:8 / 3; }
-.k .kh-karta--viac .kh-karta__foto img { object-fit:cover; object-position:62% 68%; }
+/* Fotky realizácií pre viac áut: pomer 8 : 3 orezal na 9 × 6 m celú strechu
+   (pokyn majiteľa 18. 12. 2026 — „nevidno, čo má byť“). Pri 16 : 10 je
+   vidno strechu aj stĺpy. */
+.k .kh-karta--viac .kh-karta__foto { aspect-ratio:16 / 10; }
+.k .kh-karta--viac .kh-karta__foto img { object-fit:cover; object-position:50% 45%; }
 .k .kh-karta__odkaz {
   display:block;
   color:inherit;
