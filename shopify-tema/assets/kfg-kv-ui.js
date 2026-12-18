@@ -1191,7 +1191,7 @@
       + '<p class="kvx-sf__ok">Odoslaním súhlasíte so ' + odkaz(1, 'spracovaním údajov') + ' a ' + odkaz(0, 'podmienkami') + '.</p>'
       + '</form>'
       + '<div class="kvx-sf__stage" hidden><div class="kvx-sf__scena">' + SF_SCENA + '<span class="kvx-sf__znak">' + SF_ZNAK + '</span></div>'
-      + '<p class="kvx-sf__cap" role="status">Odosielame váš dopyt</p>'
+      + '<p class="kvx-sf__cap" role="status">Odosielame váš dopyt</p><span class="kvx-sf__pruh" aria-hidden="true"><i></i></span>'
       + '<div class="kvx-sf__grow"><div class="kvx-sf__growin">'
       + '<p class="kvx-sf__dik" tabindex="-1">Ďakujeme, dopyt je u nás.</p>'
       + '<p class="kvx-sf__dik2">Ozveme sa do jedného pracovného dňa.</p>'
@@ -1317,17 +1317,17 @@
       startKresby = Date.now();
       var dakujem = new Promise(function (res) { hotovoResolve = res; });
       window.__kvPredDakujem = function () {
-        /* Server dopyt prijal: kresba sa dokreslí (aspoň 2,15 s), potom
+        /* Server dopyt prijal: kresba sa dokreslí (aspoň 1,3 s), potom
            fajka a poďakovanie; ďakovná stránka príde po „Hotovo“
            alebo chvíľu po dočítaní. */
-        var zostava = REDUCED_M ? 0 : Math.max(0, 2150 - (Date.now() - startKresby));
+        var zostava = REDUCED_M ? 0 : Math.max(0, 1300 - (Date.now() - startKresby));
         window.setTimeout(function () {
           faza = 'hotovo';
           card.classList.add('is-done');
           stage.classList.add('done');
           var dik = back.querySelector('.kvx-sf__dik');
-          window.setTimeout(function () { dik.focus({ preventScroll: true }); }, REDUCED_M ? 0 : 2700);
-          window.setTimeout(function () { if (hotovoResolve) hotovoResolve(); }, REDUCED_M ? 3000 : 5400);
+          window.setTimeout(function () { dik.focus({ preventScroll: true }); }, REDUCED_M ? 0 : 1600);
+          window.setTimeout(function () { if (hotovoResolve) hotovoResolve(); }, REDUCED_M ? 2400 : 3600);
         }, zostava);
         return dakujem;
       };

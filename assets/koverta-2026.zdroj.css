@@ -15165,3 +15165,44 @@ html, html * { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 374px) {
   .kh-dock .k-btn { font-size: 14px !important; padding-inline: 8px !important; letter-spacing: -.01em; }
 }
+/* Odosielanie dopytu z formulára (koverta-2026.js, kvOdosielanie): krátka
+   kresba prístrešku, po potvrdení fajka „Odoslané“ a ďakovná stránka. */
+.kh-odos { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 24px; background: rgba(18,23,26,.42); opacity: 0; transition: opacity .22s ease; }
+.kh-odos.je-otvorene { opacity: 1; }
+.kh-odos__karta { width: 340px; max-width: 100%; padding: 30px 28px 26px; border-radius: 24px; background: #fff; text-align: center; box-shadow: 0 30px 80px rgba(18,23,26,.25); transform: translateY(12px) scale(.98); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+.kh-odos.je-otvorene .kh-odos__karta { transform: none; }
+.kh-odos__kresba { display: block; width: 200px; height: auto; margin: 0 auto; overflow: visible; }
+.kh-odos__zem { stroke: rgba(18,23,26,.18); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.kh-odos__stlp { stroke: #12171a; stroke-width: 4.5; stroke-linecap: round; stroke-dasharray: 72; stroke-dashoffset: 72; animation: khOdosKresli .3s var(--d) cubic-bezier(.3,0,.2,1) forwards; }
+.kh-odos__strecha path { fill: #12171a; }
+.kh-odos__strecha line { stroke: #fff; stroke-width: 1; opacity: .5; }
+.kh-odos__strecha { animation: khOdosStrecha .38s .28s cubic-bezier(.2,.9,.25,1.15) both; }
+.kh-odos__auto path { fill: #e9ecee; stroke: #12171a; stroke-width: 1.6; stroke-linejoin: round; }
+.kh-odos__auto .kh-odos__okno { fill: #2e3a42; stroke: none; }
+.kh-odos__auto circle { fill: #12171a; stroke: #fff; stroke-width: 2; }
+.kh-odos__auto { animation: khOdosAuto .55s .55s cubic-bezier(.16,.85,.3,1) both; }
+.kh-odos__znak { opacity: 0; transform-origin: 134px 22px; }
+.kh-odos__znak circle { fill: #ffcc00; }
+.kh-odos__znak path { fill: none; stroke: #12171a; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 26; stroke-dashoffset: 26; }
+.kh-odos.je-hotovo .kh-odos__znak { animation: khOdosZnak .34s cubic-bezier(.2,.9,.3,1.35) forwards; }
+.kh-odos.je-hotovo .kh-odos__znak path { animation: khOdosKresli .28s .16s ease forwards; }
+.kh-odos__text { margin: 16px 0 0; font: 600 18px/24px var(--k-head, inherit); letter-spacing: -.015em; color: #12171a; }
+.kh-odos__pod { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #5b6166; }
+.kh-odos__pruh { display: block; height: 3px; margin: 16px auto 0; width: 120px; border-radius: 3px; background: rgba(18,23,26,.08); overflow: hidden; }
+.kh-odos__pruh i { display: block; height: 100%; width: 40%; border-radius: inherit; background: #ffcc00; animation: khOdosPruh 1.1s ease-in-out infinite; }
+.kh-odos.je-hotovo .kh-odos__pruh i { width: 100%; animation: none; transition: width .2s ease; }
+@keyframes khOdosKresli { to { stroke-dashoffset: 0; } }
+@keyframes khOdosStrecha { from { opacity: 0; transform: translateY(-16px); } 60% { opacity: 1; } }
+@keyframes khOdosAuto { from { opacity: 0; transform: translateX(-70px); } 25% { opacity: 1; } }
+@keyframes khOdosZnak { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+@keyframes khOdosPruh { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+@media (max-width: 640px) {
+  .kh-odos { place-items: end stretch; padding: 0; }
+  .kh-odos__karta { width: 100%; border-radius: 24px 24px 0 0; padding: 28px 20px calc(30px + env(safe-area-inset-bottom, 0px)); transform: translateY(40px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kh-odos, .kh-odos__karta { transition: none; }
+  .kh-odos *, .kh-odos.je-hotovo * { animation: none !important; stroke-dashoffset: 0 !important; }
+  .kh-odos.je-hotovo .kh-odos__znak { opacity: 1; }
+  .kh-odos__pruh i { width: 100%; }
+}
