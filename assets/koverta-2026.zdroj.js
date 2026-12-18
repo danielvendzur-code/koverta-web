@@ -49,51 +49,51 @@ function kvMeraj(udalost, data) {
   w.dataLayer.push(zaznam);
 }
 
-/* Odosielanie dopytu z formulára na webe: krátka kresba prístrešku
-   (stĺpy, strecha, auto), po potvrdení servera fajka „Odoslané“ a hneď
-   ďakovná stránka. Poďakovanie je len jedno — na ďakovnej stránke.
-   Meranie sa nemení: udalosť ide rovnako, okno len pozdrží presmerovanie
-   o pár stotín sekundy. Pri chybe okno zmizne a ukáže sa chybový panel. */
+/* Odosielanie dopytu z formulára na webe: tá istá animácia ako v okne
+   konfigurátora (kv-ui.js) — prístrešok sa poskladá, príde auto, fajka
+   a poďakovanie; po „Hotovo“ alebo chvíľke ďakovná stránka (spolu asi
+   6,5 s). Meranie sa nemení: udalosť ide rovnako, okno len pozdrží
+   presmerovanie. Pri chybe okno zmizne a ukáže sa chybový panel. */
+var KV_SF_SCENA = "<svg class=\"b-scene\" viewBox=\"0 0 293 256\" aria-hidden=\"true\" stroke-linejoin=\"round\">\n<polygon class=\"b-shadow cf\" style=\"--f:rgba(18,23,26,.08)\" points=\"175.1,96.0 271.2,151.5 117.9,240.0 21.8,184.5\" fill=\"rgba(18,23,26,0)\" stroke=\"rgba(18,23,26,.18)\" stroke-width=\"1\" stroke-dasharray=\"3 4\"></polygon>\n<g class=\"b-plate\" style=\"--d:0.05s\"><polygon class=\"cf\" style=\"--f:#8A9298\" points=\"166.1,106.5 175.1,101.3 184.1,106.5 175.1,111.7\" fill=\"#FFFFFF\" stroke=\"#12171A\" stroke-width=\"1\"></polygon></g><g class=\"b-plate\" style=\"--d:0.15s\"><polygon class=\"cf\" style=\"--f:#8A9298\" points=\"244.0,151.5 253.0,146.3 262.0,151.5 253.0,156.7\" fill=\"#FFFFFF\" stroke=\"#12171A\" stroke-width=\"1\"></polygon></g><g class=\"b-plate\" style=\"--d:0.25s\"><polygon class=\"cf\" style=\"--f:#8A9298\" points=\"31.0,184.5 40.0,179.3 49.0,184.5 40.0,189.7\" fill=\"#FFFFFF\" stroke=\"#12171A\" stroke-width=\"1\"></polygon></g>\n<g stroke=\"#12171A\" stroke-width=\"3.2\" stroke-linecap=\"round\"><line class=\"b-post\" style=\"--d:0.05s\" x1=\"175.1\" y1=\"106.5\" x2=\"175.1\" y2=\"34.5\"></line><line class=\"b-post\" style=\"--d:0.15s\" x1=\"253.0\" y1=\"151.5\" x2=\"253.0\" y2=\"79.5\"></line><line class=\"b-post\" style=\"--d:0.25s\" x1=\"40.0\" y1=\"184.5\" x2=\"40.0\" y2=\"112.5\"></line></g>\n<g class=\"b-car\" style=\"--cx:-181.9px;--cy:105.0px\" stroke=\"#12171A\" stroke-width=\"1.3\"><polygon class=\"cf\" style=\"--f:#F4F5F6\" points=\"239.0,130.8 239.0,112.2 236.4,110.1 192.7,132.9 176.1,123.9 148.1,139.5 144.9,142.5 144.4,162.3 101.3,187.8 101.3,208.5 106.5,207.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"200.3,153.4 200.5,150.6 201.1,147.6 202.1,144.6 203.4,141.6 205.1,138.7 207.0,136.0 209.2,133.7 211.4,131.6 213.8,130.1 216.1,128.9 218.4,128.3 220.5,128.2 222.5,128.7 224.1,129.6 225.5,131.1 226.5,133.0 227.1,135.3 227.3,137.8\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"115.3,202.5 115.5,199.7 116.1,196.7 117.1,193.7 118.5,190.6 120.2,187.8 122.1,185.1 124.2,182.7 126.5,180.7 128.8,179.1 131.2,178.0 133.5,177.4 135.6,177.3 137.5,177.7 139.2,178.7 140.5,180.1 141.5,182.0 142.1,184.3 142.3,186.9\" fill=\"#FFFFFF\"></polygon><line x1=\"237.7\" y1=\"119.5\" x2=\"228.1\" y2=\"125.1\" stroke=\"#12171A\" stroke-width=\"0.9\"></line><line x1=\"199.0\" y1=\"141.9\" x2=\"143.1\" y2=\"174.2\" stroke=\"#12171A\" stroke-width=\"0.9\"></line><line x1=\"114.0\" y1=\"190.9\" x2=\"101.8\" y2=\"198.0\" stroke=\"#12171A\" stroke-width=\"0.9\"></line><line x1=\"189.6\" y1=\"156.9\" x2=\"189.6\" y2=\"134.1\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"160.5\" y1=\"173.7\" x2=\"160.5\" y2=\"162.9\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"160.5\" y1=\"153.9\" x2=\"160.5\" y2=\"134.1\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"145.5\" y1=\"182.4\" x2=\"145.5\" y2=\"160.8\" stroke=\"#12171A\" stroke-width=\"1.1\"></line><line x1=\"149.6\" y1=\"159.0\" x2=\"146.5\" y2=\"160.8\" stroke=\"#12171A\" stroke-width=\"2\"></line><line x1=\"164.7\" y1=\"150.3\" x2=\"161.6\" y2=\"152.1\" stroke=\"#12171A\" stroke-width=\"2\"></line><polygon class=\"cf\" style=\"--f:#2E3A42\" points=\"189.1,133.5 175.6,126.6 161.6,134.7 161.6,149.4\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2E3A42\" points=\"159.5,150.6 159.5,135.9 148.6,142.2 147.0,157.8\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"193.3,136.2 188.6,138.9 189.1,133.8 192.7,131.7\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#3A4044\" points=\"189.9,160.3 147.0,185.1 147.0,186.9 189.9,162.1\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#ECEEF0\" points=\"52.5,180.3 101.3,208.5 101.3,187.8 52.5,159.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#9AA1A6\" points=\"51.7,183.8 101.6,212.6 101.6,208.7 51.7,179.9\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#C83A3A\" points=\"53.5,172.5 58.2,175.2 58.2,165.0 53.5,162.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#C83A3A\" points=\"95.6,196.8 100.3,199.5 100.3,189.3 95.6,186.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#FFFFFF\" points=\"187.6,81.9 236.4,110.1 192.7,132.9 143.9,104.7\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#3A4752\" points=\"143.9,104.7 192.7,132.9 176.1,123.9 127.3,95.7\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#FFFFFF\" points=\"127.3,95.7 176.1,123.9 148.1,139.5 99.2,111.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#E6E9EB\" points=\"99.2,111.3 148.1,139.5 144.9,142.5 96.1,114.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#E6E9EB\" points=\"96.1,114.3 144.9,142.5 144.4,162.3 95.6,134.1\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#F4F5F6\" points=\"95.6,134.1 144.4,162.3 101.3,187.8 52.5,159.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#2A2F33\" points=\"96.4,136.7 140.5,162.2 101.0,185.6 56.9,160.1\" fill=\"#FFFFFF\"></polygon><g transform=\"matrix(0.675,-0.390,0,0.780,150.1,160.8)\" stroke=\"none\"><path d=\"M7 0H0V9H7\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"2\"></path><text x=\"9.5\" y=\"8.6\" font-family=\"Archivo, system-ui, sans-serif\" font-size=\"10\" font-weight=\"600\" fill=\"#455A64\" letter-spacing=\"0.4\">Koverta</text></g><polygon class=\"cf\" style=\"--f:#1E2326\" points=\"203.7,151.8 203.9,149.3 204.5,146.8 205.4,144.1 206.7,141.6 208.3,139.2 210.1,137.0 212.0,135.2 214.1,133.8 216.1,132.9 218.0,132.4 219.8,132.5 221.4,133.1 222.7,134.1 223.7,135.7 224.2,137.6 224.4,139.8 224.2,142.3 223.7,144.8 222.7,147.5 221.4,150.0 219.8,152.4 218.0,154.6 216.1,156.4 214.1,157.8 212.0,158.7 210.1,159.2 208.3,159.1 206.7,158.5 205.4,157.5 204.5,155.9 203.9,154.0\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#BFC5CA\" points=\"207.8,149.7 208.0,147.6 208.7,145.4 209.7,143.3 211.1,141.3 212.6,139.7 214.3,138.4 216.0,137.7 217.6,137.6 218.9,138.0 219.9,139.0 220.6,140.4 220.8,142.2 220.6,144.3 219.9,146.5 218.9,148.6 217.6,150.6 216.0,152.2 214.3,153.4 212.6,154.2 211.1,154.3 209.7,153.9 208.7,152.9 208.0,151.5\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#5B6166\" points=\"212.5,147.3 212.8,145.9 213.5,144.6 214.6,143.7 215.6,143.4 216.4,143.9 216.6,144.9 216.4,146.3 215.6,147.6 214.6,148.5 213.5,148.8 212.8,148.3\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#1E2326\" points=\"118.7,200.9 118.9,198.4 119.5,195.8 120.5,193.2 121.7,190.6 123.3,188.2 125.1,186.1 127.1,184.3 129.1,182.9 131.1,181.9 133.1,181.5 134.9,181.5 136.4,182.1 137.7,183.2 138.7,184.7 139.3,186.6 139.5,188.9 139.3,191.3 138.7,193.9 137.7,196.5 136.4,199.1 134.9,201.5 133.1,203.6 131.1,205.4 129.1,206.9 127.1,207.8 125.1,208.2 123.3,208.2 121.7,207.6 120.5,206.5 119.5,205.0 118.9,203.1\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#BFC5CA\" points=\"122.9,198.8 123.1,196.7 123.7,194.5 124.8,192.3 126.1,190.4 127.7,188.7 129.4,187.5 131.0,186.8 132.6,186.6 133.9,187.0 135.0,188.0 135.6,189.4 135.8,191.2 135.6,193.3 135.0,195.5 133.9,197.7 132.6,199.6 131.0,201.3 129.4,202.5 127.7,203.2 126.1,203.4 124.8,203.0 123.7,202.0 123.1,200.6\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#5B6166\" points=\"127.5,196.4 127.8,195.0 128.6,193.7 129.6,192.8 130.7,192.5 131.4,192.9 131.7,194.0 131.4,195.3 130.7,196.6 129.6,197.6 128.6,197.8 127.8,197.4\" fill=\"#FFFFFF\"></polygon></g>\n<g class=\"b-plate\" style=\"--d:0.35s\"><polygon class=\"cf\" style=\"--f:#8A9298\" points=\"108.9,229.5 117.9,224.3 126.9,229.5 117.9,234.7\" fill=\"#FFFFFF\" stroke=\"#12171A\" stroke-width=\"1\"></polygon></g>\n<g stroke=\"#12171A\" stroke-width=\"3.2\" stroke-linecap=\"round\"><line class=\"b-post\" style=\"--d:0.35s\" x1=\"117.9\" y1=\"229.5\" x2=\"117.9\" y2=\"157.5\"></line></g>\n<g class=\"b-roof\" stroke=\"#12171A\" stroke-width=\"1.5\"><polygon class=\"cf\" style=\"--f:#2A3033\" points=\"262.4,79.5 117.9,162.9 117.9,156.3 262.4,72.9\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#383E42\" points=\"30.6,112.5 117.9,162.9 117.9,156.3 30.6,105.9\" fill=\"#FFFFFF\"></polygon><polygon class=\"cf\" style=\"--f:#FFFFFF\" points=\"175.1,22.5 262.4,72.9 117.9,156.3 30.6,105.9\" fill=\"#FFFFFF\"></polygon>\n<g class=\"b-slats\" stroke=\"rgba(18,23,26,.35)\" stroke-width=\"1\"><line style=\"--d:0.825s\" x1=\"169.3\" y1=\"33.0\" x2=\"244.1\" y2=\"76.2\"></line><line style=\"--d:0.850s\" x1=\"157.2\" y1=\"40.0\" x2=\"232.1\" y2=\"83.2\"></line><line style=\"--d:0.875s\" x1=\"145.2\" y1=\"46.9\" x2=\"220.0\" y2=\"90.2\"></line><line style=\"--d:0.900s\" x1=\"133.2\" y1=\"53.9\" x2=\"208.0\" y2=\"97.1\"></line><line style=\"--d:0.925s\" x1=\"121.1\" y1=\"60.8\" x2=\"196.0\" y2=\"104.0\"></line><line style=\"--d:0.950s\" x1=\"109.1\" y1=\"67.8\" x2=\"183.9\" y2=\"111.0\"></line><line style=\"--d:0.975s\" x1=\"97.1\" y1=\"74.8\" x2=\"171.9\" y2=\"118.0\"></line><line style=\"--d:1.000s\" x1=\"85.0\" y1=\"81.7\" x2=\"159.8\" y2=\"124.9\"></line><line style=\"--d:1.025s\" x1=\"73.0\" y1=\"88.7\" x2=\"147.8\" y2=\"131.8\"></line><line style=\"--d:1.050s\" x1=\"60.9\" y1=\"95.6\" x2=\"135.8\" y2=\"138.8\"></line><line style=\"--d:1.075s\" x1=\"48.9\" y1=\"102.5\" x2=\"123.7\" y2=\"145.8\"></line></g></g>\n\n<path class=\"b-zvod\" d=\"M123.4 160.4 V224.2 Q123.4 228.6 127.6 229.2 H131\" fill=\"none\" stroke=\"#12171A\" stroke-width=\"2.4\" stroke-linecap=\"round\"></path>\n</svg>";
+var KV_SF_ZNAK = "<svg class=\"sf-mark\" width=\"96\" height=\"96\" viewBox=\"0 0 104 104\" aria-hidden=\"true\"><circle class=\"sf-disc\" cx=\"52\" cy=\"52\" r=\"48\" fill=\"#12171A\"></circle><circle class=\"sf-ring\" cx=\"52\" cy=\"52\" r=\"48\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"3\"></circle><path class=\"sf-mpath\" d=\"M34 54 L46 66 L72 39 L72 39\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>";
 function kvOdosielanie() {
   var tiche = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var KRESBA = tiche ? 0 : 1150;
-  var POTVRDENE = tiche ? 700 : 1050;
+  var KRESBA = tiche ? 0 : 1600, DOCITANIE = tiche ? 3000 : 4900, FOKUS = tiche ? 0 : 1500;
   var o = document.createElement('div');
-  o.className = 'kh-odos';
-  o.setAttribute('role', 'status');
-  o.setAttribute('aria-live', 'polite');
-  o.innerHTML = '<div class="kh-odos__karta">'
-    + '<svg class="kh-odos__kresba" viewBox="0 0 160 112" aria-hidden="true">'
-    + '<line class="kh-odos__zem" x1="8" y1="100" x2="152" y2="100"/>'
-    + '<line class="kh-odos__stlp" style="--d:0s" x1="30" y1="100" x2="30" y2="40"/>'
-    + '<line class="kh-odos__stlp" style="--d:.09s" x1="130" y1="100" x2="130" y2="30"/>'
-    + '<g class="kh-odos__strecha"><path d="M18 42 L142 28 L142 34 L18 48 Z"/>'
-    + '<line x1="44" y1="39" x2="44" y2="45"/><line x1="72" y1="36" x2="72" y2="42"/><line x1="100" y1="33" x2="100" y2="39"/><line x1="124" y1="30" x2="124" y2="36"/></g>'
-    + '<g class="kh-odos__auto"><path d="M44 92 V82 L56 79 L66 69 H96 L106 79 L118 81 V92 Z"/><path class="kh-odos__okno" d="M70 72 H93 L100 79 H63 Z"/>'
-    + '<circle cx="62" cy="92" r="7"/><circle cx="102" cy="92" r="7"/></g>'
-    + '<g class="kh-odos__znak"><circle cx="134" cy="22" r="17"/><path d="M126 22 L132 28 L143 16"/></g>'
-    + '</svg>'
-    + '<p class="kh-odos__text">Odosielame váš dopyt</p>'
-    + '<p class="kh-odos__pod">Chvíľku, posielame ho obchodu.</p>'
-    + '<span class="kh-odos__pruh" aria-hidden="true"><i></i></span>'
-    + '</div>';
+  o.className = 'kh-sf';
+  o.innerHTML = '<div class="kh-sf__card is-stage" role="dialog" aria-modal="true" aria-label="Odosielanie dopytu">'
+    + '<div class="kh-sf__stage"><div class="kh-sf__scena">' + KV_SF_SCENA + '<span class="kh-sf__znak">' + KV_SF_ZNAK + '</span></div>'
+    + '<p class="kh-sf__cap" role="status">Odosielame váš dopyt</p><span class="kh-sf__pruh" aria-hidden="true"><i></i></span>'
+    + '<div class="kh-sf__grow"><div class="kh-sf__growin">'
+    + '<p class="kh-sf__dik" tabindex="-1">Ďakujeme, dopyt je u nás.</p>'
+    + '<p class="kh-sf__dik2">Ozveme sa do jedného pracovného dňa.</p>'
+    + '<div class="kh-sf__dik3"><a class="kh-sf__tel" href="tel:+421948482266"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>+421 948 482 266</a>'
+    + '<button type="button" class="kh-sf__btn">Hotovo</button></div>'
+    + '</div></div></div></div>';
   document.body.appendChild(o);
+  document.documentElement.classList.add('kh-sf-open');
   void o.offsetWidth;
-  o.classList.add('je-otvorene');
+  o.classList.add('is-open');
+  var stage = o.querySelector('.kh-sf__stage');
   var zaciatok = Date.now();
   var zrus = function () {
-    o.classList.remove('je-otvorene');
-    window.setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 250);
+    o.classList.remove('is-open');
+    document.documentElement.classList.remove('kh-sf-open');
+    window.setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 300);
   };
   window.addEventListener('pageshow', function (e) { if (e.persisted) zrus(); }, { once: true });
   return {
     hotovo: function () {
       return new Promise(function (res) {
+        var raz = false;
+        var dalej = function () { if (!raz) { raz = true; res(); } };
+        o.querySelector('.kh-sf__btn').addEventListener('click', dalej);
         window.setTimeout(function () {
-          o.classList.add('je-hotovo');
-          o.querySelector('.kh-odos__text').textContent = 'Odoslané';
-          o.querySelector('.kh-odos__pod').textContent = 'Ozveme sa do jedného pracovného dňa.';
-          window.setTimeout(res, POTVRDENE);
+          o.querySelector('.kh-sf__card').classList.add('is-done');
+          stage.classList.add('done');
+          var dik = o.querySelector('.kh-sf__dik');
+          window.setTimeout(function () { dik.focus({ preventScroll: true }); }, FOKUS);
+          window.setTimeout(dalej, DOCITANIE);
         }, Math.max(0, KRESBA - (Date.now() - zaciatok)));
       });
     },
