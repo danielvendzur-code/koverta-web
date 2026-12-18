@@ -2440,3 +2440,22 @@ html.kvx #SoltecPremium .kvx-zamk { margin: 2px 0 0; font-size: 12.5px; line-hei
 html.kvx #SoltecPremium .kvx-zamk[hidden] { display: none; }
 html.kvx #SoltecPremium .kvx-rl--zamk .kvx-tk:not(.is-at) { opacity: .35; }
 html.kvx #SoltecPremium .kvx-zona[data-z="3"] span { margin-left: 0; white-space: nowrap; }
+
+/* Telefón: počas otáčania modelu je scéna väčšia (kv-ui.js, velke3d).
+   Plátno sa zväčší naraz (jeden prepočet), panel s krokmi zíde plynulo;
+   lišta s cenou je jeho súčasťou a ostáva viditeľná. */
+@media (max-width: 759px) {
+  html.kvx #SoltecPremium .sp-cfg .sp-panel { transition: top .3s cubic-bezier(.2,.8,.2,1); }
+  html.kvx #SoltecPremium .sp-cfg .sp-cfg__grid.kvx-3d-velke .sp-stage { height: 66% !important; }
+  html.kvx #SoltecPremium .sp-cfg .sp-cfg__grid.kvx-3d-velke .sp-panel { top: calc(66% - 18px); }
+  html.kvx #SoltecPremium .kvx-scenechip,
+  html.kvx #SoltecPremium .kvx-tools,
+  html.kvx #SoltecPremium .kvx-hint { transition: opacity .2s ease; }
+  html.kvx #SoltecPremium .kvx-3d-velke .kvx-scenechip,
+  html.kvx #SoltecPremium .kvx-3d-velke .kvx-tools,
+  html.kvx #SoltecPremium .kvx-3d-velke .kvx-hint,
+  html.kvx #SoltecPremium .kvx-3d-velke .kvx-viac { opacity: 0 !important; pointer-events: none; }
+}
+@media (max-width: 759px) and (prefers-reduced-motion: reduce) {
+  html.kvx #SoltecPremium .sp-cfg .sp-panel { transition: none; }
+}
