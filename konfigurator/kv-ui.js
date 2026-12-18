@@ -567,6 +567,14 @@
     var BIO = {};
     try { BIO = JSON.parse(dataEl.textContent); } catch (e) {}
     var modely = BIO.models || {};
+    /* Koverta pre 3 autá (9 × 6 m): rovnaké doplnenie posuvníka ako
+       v soltec-premium.js — mimo obdĺžnikového cenníka, iba hĺbka 6 m. */
+    Object.keys(modely).forEach(function (key) {
+      var m = modely[key], t = m && m.kvTriAuta;
+      if (!t || !Array.isArray(m.widths) || m.widths.indexOf(t.w) > -1) return;
+      m.widths.push(t.w);
+      (m.prices || []).forEach(function (row, li) { row.push(m.lengths[li] === t.l ? t.cena : null); });
+    });
     var aktModel = function () {
       var b = root.querySelector('[data-sp-model][aria-pressed="true"]');
       return modely[b ? b.dataset.spModel : (BIO.order || [])[0]] || {};
@@ -668,7 +676,9 @@
       if (page === 'koverta' && k === 'w') {
         zony = el('div', { class: 'kvx-rl__zony', 'aria-hidden': 'true' });
         var autoIk = '<svg viewBox="0 0 20 17" aria-hidden="true"><path d="M2 12.5V9.5l2-4h8l3 4h1.5a1.5 1.5 0 0 1 1.5 1.5v1.5"/><circle cx="5.5" cy="13" r="1.6"/><circle cx="13.5" cy="13" r="1.6"/></svg>';
-        zony.innerHTML = '<span class="kvx-zona" data-z="1">' + autoIk + '<span>1 auto</span></span><span class="kvx-zona" data-z="2">' + autoIk + autoIk + '<span>2 autá</span></span>';
+        zony.innerHTML = '<span class="kvx-zona" data-z="1">' + autoIk + '<span>1 auto</span></span><span class="kvx-zona" data-z="2">' + autoIk + autoIk + '<span>2 autá</span></span>'
+          + (aktModel().kvTriAuta ? '<span class="kvx-zona" data-z="3"><span>3 autá</span></span>' : '');
+        rl.classList.toggle('kvx-rl--zony3', Boolean(aktModel().kvTriAuta));
         rl.appendChild(zony);
       }
       var mieru = el('p', { class: 'kvx-mieru', hidden: '' });
@@ -687,6 +697,15 @@
       /* Pás „1 auto | 2 autá“: hranica ako v katalógu (generuj-rozmery.py,
          auta()) — 1 auto do šírky 5,4 m, 2 autá od 5,6 m. */
       var HRANICA = 5500;
+      /* 3 autá: posuvník skáče zo 7,0 m rovno na 9,0 m, hranica pásu je
+         v polovici toho skoku. */
+      var tri = aktModel().kvTriAuta;
+      var HRANICA3 = tri ? (tri.od + tri.w) / 2 : Infinity;
+      var zamPozn = null;
+      if (tri && k === 'l') {
+        zamPozn = el('p', { class: 'kvx-zamk', hidden: '' }, 'Prístrešok pre 3 autá (9 m) sa vyrába v hĺbke 6,0 m.');
+        field.appendChild(zamPozn);
+      }
       var kresli = function () {
         var lo = Number(slider.min), hi = Number(slider.max);
         ticks.innerHTML = '';
@@ -700,6 +719,12 @@
            čiara s bodmi a pod každým bodom jeho rozmer. */
         var malo = body.length > 1 && body.length <= 5;
         rl.classList.toggle('kvx-rl--body', malo);
+        if (zamPozn) {
+          var sw = root.querySelector('input[data-sp-w]');
+          var zam = Boolean(sw) && Number(sw.value) > tri.od;
+          rl.classList.toggle('kvx-rl--zamk', zam);
+          zamPozn.hidden = !zam;
+        }
         body.forEach(function (x) {
           var t = el('span', { class: 'kvx-tk' + (hlavne.indexOf(x) > -1 ? ' kvx-tk--big' : '') + (x <= v ? ' is-on' : '') + (Math.abs(x - v) < 1 ? ' is-at' : '') });
           t.style.setProperty('--p', ((x - lo) / (hi - lo)).toFixed(4));
@@ -711,9 +736,12 @@
         if (zony) {
           var ph = Math.max(0, Math.min(1, (HRANICA - lo) / (hi - lo)));
           rl.style.setProperty('--kvx-ph', ph.toFixed(4));
+          var z3 = zony.querySelector('[data-z="3"]');
+          if (z3) rl.style.setProperty('--kvx-ph3', Math.max(0, Math.min(1, (HRANICA3 - lo) / (hi - lo))).toFixed(4));
           zony.querySelector('[data-z="1"]').classList.toggle('is-on', v < HRANICA);
-          zony.querySelector('[data-z="2"]').classList.toggle('is-on', v >= HRANICA);
-          slider.setAttribute('aria-valuetext', fmt(v) + ' mm, ' + (v >= HRANICA ? 'pre 2 autá' : 'pre 1 auto'));
+          zony.querySelector('[data-z="2"]').classList.toggle('is-on', v >= HRANICA && !(z3 && v >= HRANICA3));
+          if (z3) z3.classList.toggle('is-on', v >= HRANICA3);
+          slider.setAttribute('aria-valuetext', fmt(v) + ' mm, ' + (z3 && v >= HRANICA3 ? 'pre 3 autá' : v >= HRANICA ? 'pre 2 autá' : 'pre 1 auto'));
         } else slider.setAttribute('aria-valuetext', fmt(v) + ' mm');
       };
 
