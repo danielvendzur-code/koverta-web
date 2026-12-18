@@ -1996,6 +1996,10 @@ html.kvx #SoltecPremium .sp-navrow.kvx-final [data-sp-next] { flex: 1 1 auto !im
     height: calc(100svh - var(--kvx-head)); min-height: 560px; background: var(--kvx-scene); gap: 0; overflow: hidden;
   }
   html.kvx #SoltecPremium .sp-cfg.is-full .sp-cfg__grid { height: 100dvh; min-height: 0; }
+  /* Safari na iPhone má spodnú lištu priesvitnú: pod ňou presvital text
+     formulára, ktorý nasleduje pod konfigurátorom. Za lištou je teraz
+     biely pás v pokračovaní spodného panela s cenou. */
+  html.kvx #SoltecPremium .sp-cfg:not(.is-full) { padding-bottom: calc(100lvh - 100svh) !important; background: #fff !important; }
   html.kvx #SoltecPremium .sp-cfg .sp-stage {
     position: absolute !important; top: 0; left: 0; right: 0; height: 40% !important; width: auto !important;
     max-height: none; min-height: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important;
