@@ -21,16 +21,51 @@
   assign x1p = x1 | minus: 14
   assign y0p = y0 | plus: 6
   assign y1p = y1 | minus: 14
+
+  comment
+    Stĺpy na mieste ako v konfigurátore (kvMiestaStlpov), nie vždy 4 rohy:
+    Koverta do 6,2 m má 4 stĺpy odsadené od čela podľa hĺbky, 6,4 – 7 m
+    má 3 stĺpy na každej strane a 9 m aj stredný rad 3 m od ľavého boku.
+    Rady stĺpov idú v hĺbke (zvislo), poloha v mm od čela.
+  endcomment
+  assign ps = 'xx'
+  assign hl = l | minus: 246
+  if family == 'zahrada'
+    assign ps = '0,' | append: hl
+  elsif w > 6200
+    assign stred = hl | divided_by: 2 | floor
+    assign ps = '0,' | append: stred | append: ',' | append: hl
+  else
+    case l
+      when 5200
+        assign ps = '1049,4954'
+      when 5600
+        assign ps = '1028,4328'
+      when 6000
+        assign ps = '1128,4628'
+      else
+        assign ps = '0,' | append: hl
+    endcase
+  endif
+  assign rady = ps | split: ','
+  assign stlpy_x = x0p | append: ',' | append: x1p
+  if w > 7500
+    assign xm = 3000 | times: sw | divided_by: w | plus: x0 | minus: 4
+    assign stlpy_x = x0p | append: ',' | append: xm | append: ',' | append: x1p
+  endif
+  assign stlpy_x = stlpy_x | split: ','
 -%}
 <figure class="kp-nakres">
   <svg viewBox="0 0 340 344" role="img" aria-label="Pôdorys {{ w_m }} × {{ l_m }} m">
     <defs><marker id="kpSipka" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 8 4 0 8z"/></marker></defs>
     <rect class="kp-nakres__strecha" x="{{ x0 }}" y="{{ y0 }}" width="{{ sw }}" height="{{ sl }}" rx="2"/>
     {%- for i in (1..9) -%}{%- assign yy = sl | times: i | divided_by: 10 | plus: y0 -%}<line class="kp-nakres__vlna" x1="{{ x0 }}" y1="{{ yy }}" x2="{{ x1 }}" y2="{{ yy }}"/>{%- endfor -%}
-    <rect class="kp-nakres__stlp" x="{{ x0p }}" y="{{ y0p }}" width="8" height="8"/>
-    <rect class="kp-nakres__stlp" x="{{ x1p }}" y="{{ y0p }}" width="8" height="8"/>
-    <rect class="kp-nakres__stlp" x="{{ x0p }}" y="{{ y1p }}" width="8" height="8"/>
-    <rect class="kp-nakres__stlp" x="{{ x1p }}" y="{{ y1p }}" width="8" height="8"/>
+    {%- for r in rady -%}
+      {%- assign py = r | plus: 0 | times: sl | divided_by: l | plus: y0 -%}
+      {%- if py < y0p -%}{%- assign py = y0p -%}{%- endif -%}
+      {%- if py > y1p -%}{%- assign py = y1p -%}{%- endif -%}
+      {%- for sx in stlpy_x -%}<rect class="kp-nakres__stlp" x="{{ sx }}" y="{{ py }}" width="8" height="8"/>{%- endfor -%}
+    {%- endfor -%}
     <line class="kp-nakres__kota" x1="{{ x0 }}" y1="{{ ykota }}" x2="{{ x1 }}" y2="{{ ykota }}" marker-start="url(#kpSipka)" marker-end="url(#kpSipka)"/>
     <text class="kp-nakres__text" x="{{ xs }}" y="{{ ykota | plus: 18 }}" text-anchor="middle">{{ w_m }} m</text>
     <line class="kp-nakres__kota" x1="{{ xkota }}" y1="{{ y0 }}" x2="{{ xkota }}" y2="{{ y1 }}" marker-start="url(#kpSipka)" marker-end="url(#kpSipka)"/>

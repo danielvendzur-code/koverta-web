@@ -23,7 +23,30 @@
   assign width_mm = product.metafields.koverta.width_mm.value | default: 0 | plus: 0
   assign length_mm = product.metafields.koverta.length_mm.value | default: 0 | plus: 0
   assign dimension = product.metafields.koverta.dimension_label.value | default: product.title
-  assign configurator_url = product.metafields.koverta.configurator_url.value | default: '/pages/konfigurator' | remove: 'https://koverta.sk' | remove: 'https://www.koverta.sk' | replace: '/pages/nove-konfigurator', '/pages/konfigurator'
+  assign configurator_url = product.metafields.koverta.configurator_url.value | default: '' | remove: 'https://koverta.sk' | remove: 'https://www.koverta.sk' | replace: '/pages/nove-konfigurator', '/pages/konfigurator'
+
+  comment
+    Produkt bez metapolí (starý produkt alebo ručne založený, napr. pre 3 autá
+    9 x 6m): rozmer sa vezme z názvu „… - 9 x 6m“. Bez toho stránka ukazovala
+    0 × 0 m, 0 m² a „1 auto“. Keď rozmer nie je ani v názve, údaje o rozmere
+    sa nezobrazia vôbec, nikdy nie nuly.
+  endcomment
+  if product.metafields.koverta.family == blank and product.handle contains 'zahrad'
+    assign family = 'zahrada'
+  endif
+  if width_mm == 0 or length_mm == 0
+    assign kp_cast = product.title | split: ' - ' | last | downcase | replace: '×', 'x' | remove: 'm' | split: 'x'
+    if kp_cast.size == 2
+      assign kp_w = kp_cast[0] | strip | replace: ',', '.'
+      assign kp_l = kp_cast[1] | strip | replace: ',', '.'
+      assign width_mm = kp_w | times: 1000 | round
+      assign length_mm = kp_l | times: 1000 | round
+      if width_mm < 1000 or length_mm < 1000 or width_mm > 20000 or length_mm > 20000
+        assign width_mm = 0
+        assign length_mm = 0
+      endif
+    endif
+  endif
 
   assign desatiny = width_mm | times: length_mm | plus: 50000 | divided_by: 100000 | floor
   assign plocha_cela = desatiny | divided_by: 10 | floor
@@ -44,6 +67,17 @@
   if l_zv > 0
     assign l_m = l_m | append: ',' | append: l_zv
   endif
+  assign ma_rozmer = false
+  if width_mm > 0 and length_mm > 0
+    assign ma_rozmer = true
+  endif
+  if product.metafields.koverta.dimension_label == blank
+    if ma_rozmer
+      assign dimension = w_m | append: ' × ' | append: l_m | append: ' m'
+    else
+      assign dimension = product.title
+    endif
+  endif
 
   if family == 'zahrada'
     assign catalog_url = '/collections/zahradne-pristresky'
@@ -60,7 +94,15 @@
     assign catalog_label = 'Prístrešky pre autá'
     assign parent_label = 'Pre autá'
     assign inquiry_type = 'Prístrešok pre auto Koverta'
-    if width_mm >= 5000
+    if width_mm >= 7500
+      assign use_label = '3 autá'
+      assign eyebrow = 'Oceľový prístrešok pre 3 autá'
+      assign fotky = 'koverta-pristresok-bocne-lamely-a-zvod|1600|1200|1|Prístrešok Koverta s bočnou lamelovou výplňou a zvodom;koverta-pristresok-pre-auto-cierne-auto|1800|1350|1|Prístrešok Koverta s lamelovými stenami pri rodinnom dome;koverta-pristresok-garaz|1800|1350|0|Prístrešok Koverta pred garážou s autom pod strechou;koverta-pristresok-led-osvetlenie-vecer|1600|1200|1|Prístrešok Koverta s LED osvetlením večer;koverta-pristresok-kotvenie-do-dlazby|1600|1200|1|Stĺpy prístrešku Koverta kotvené do dlažby'
+    elsif ma_rozmer == false
+      assign use_label = 'viac áut'
+      assign eyebrow = 'Oceľový prístrešok pre viac áut'
+      assign fotky = 'koverta-pristresok-bocne-lamely-a-zvod|1600|1200|1|Prístrešok Koverta s bočnou lamelovou výplňou a zvodom;koverta-pristresok-pre-auto-cierne-auto|1800|1350|1|Prístrešok Koverta s lamelovými stenami pri rodinnom dome;koverta-pristresok-garaz|1800|1350|0|Prístrešok Koverta pred garážou s autom pod strechou;koverta-pristresok-led-osvetlenie-vecer|1600|1200|1|Prístrešok Koverta s LED osvetlením večer;koverta-pristresok-kotvenie-do-dlazby|1600|1200|1|Stĺpy prístrešku Koverta kotvené do dlažby'
+    elsif width_mm >= 5000
       assign use_label = '2 autá'
       assign eyebrow = 'Oceľový prístrešok pre 2 autá'
       assign fotky = 'koverta-pristresok-bocne-lamely-a-zvod|1600|1200|1|Prístrešok Koverta pre dve autá s bočnou lamelovou výplňou a zvodom;koverta-pristresok-pre-auto-cierne-auto|1800|1350|1|Prístrešok Koverta s lamelovými stenami pri rodinnom dome;koverta-pristresok-auto-trnava-hero|1600|1200|0|Dvojmiestny prístrešok Koverta s lamelovou stenou, Trnava;koverta-pristresok-garaz|1800|1350|0|Prístrešok Koverta pred garážou s autom pod strechou;koverta-pristresok-led-osvetlenie-vecer|1600|1200|1|Prístrešok Koverta s LED osvetlením večer;koverta-pristresok-kotvenie-do-dlazby|1600|1200|1|Stĺpy prístrešku Koverta kotvené do dlažby'
@@ -76,10 +118,27 @@
   assign foto_zaklad = 'https://danielvendzur-code.github.io/koverta-web/assets/'
   assign form_id = 'kp-form-' | append: section.id
   assign color_name = variant.title
+  comment
+    Jediný variant bez farieb sa v Shopify volá „Default Title“ — to sa
+    zákazníkovi nikdy neukáže. Cena 0 € znamená „cena v ponuke“: taký
+    produkt sa nedá dať do košíka.
+  endcomment
+  assign ma_farby = true
+  if product.has_only_default_variant or product.variants.size < 2
+    assign ma_farby = false
+  endif
+  if color_name == 'Default Title'
+    assign color_name = ''
+  endif
+  assign ma_cenu = false
+  if variant.price > 0
+    assign ma_cenu = true
+  endif
 -%}
 {%- capture cena -%}{% render 'koverta-cena', centy: variant.price %}{%- endcapture -%}
 {%- assign cena = cena | strip -%}
-{%- capture dopyt_text -%}Mám záujem o {{ product.title }} ({{ color_name }}), katalógová cena {{ cena }}. {%- endcapture -%}
+{%- unless ma_cenu -%}{%- assign cena = 'Cena v ponuke' -%}{%- endunless -%}
+{%- capture dopyt_text -%}Mám záujem o {{ product.title }}{% if color_name != blank %} ({{ color_name }}){% endif %}{% if ma_cenu %}, katalógová cena {{ cena }}{% endif %}. {%- endcapture -%}
 
 <main class="k kp" id="obsah" data-k-root data-kp-product>
 
@@ -175,12 +234,14 @@
 
         <div class="kp-cena">
           <strong data-kp-price>{{ cena }}</strong>
-          <span>s DPH, vrátane dopravy a montáže</span>
+          <span>{% if ma_cenu %}s DPH, vrátane dopravy a montáže{% else %}nezáväzne, podľa rozmeru a počtu áut{% endif %}</span>
         </div>
 
+        {%- if ma_cenu -%}
         {% form 'product', product, id: form_id, class: 'kp-farba' %}
           <input type="hidden" name="quantity" value="1">
           <input type="hidden" name="id" value="{{ variant.id }}" data-kp-variant>
+          {%- if ma_farby -%}
           <p class="kp-farba__hlava">Farba: <strong data-kp-color-name>{{ color_name }}</strong></p>
           <div class="kp-farba__rad" role="radiogroup" aria-label="Farba konštrukcie">
             {%- for v in product.variants -%}
@@ -226,12 +287,18 @@
                 data-kp-swatch data-variant-id="{{ v.id }}" data-price="{{ v_cena | escape }}" style="--kp-vzor:{{ swatch }};background-color:{{ swatch }}"{% unless v.available %} disabled{% endunless %}></button>
             {%- endfor -%}
           </div>
+          {%- else -%}
+          <p class="kp-farba__hlava">Farba: <strong>odtieň RAL podľa výberu, dohodneme v ponuke</strong></p>
+          {%- endif -%}
           <button class="k-btn k-btn--primary kp-kosik" type="submit" data-kp-add{% unless variant.available %} disabled{% endunless %}>Pridať do košíka</button>
         {% endform %}
+        {%- endif -%}
 
         <div class="kp-akcie">
-          <a class="k-btn k-btn--line kp-ponuka" href="#ponuka" data-kp-cta data-k-dopyt="{{ dopyt_text | escape }}" data-k-dopyt-zaujem="{{ inquiry_type }}" data-k-dopyt-kontext="{{ product.title | escape }} · {{ color_name | escape }} · {{ cena }}"{% if kp_hlavny %} data-k-dopyt-obrazok="{{ kp_hlavny.preview_image | image_url: width: 200 }}"{% endif %}>Nezáväzná cenová ponuka</a>
+          <a class="k-btn {% if ma_cenu %}k-btn--line{% else %}k-btn--primary{% endif %} kp-ponuka" href="#ponuka" data-kp-cta data-k-dopyt="{{ dopyt_text | escape }}" data-k-dopyt-zaujem="{{ inquiry_type }}" data-k-dopyt-kontext="{{ product.title | escape }}{% if color_name != blank %} · {{ color_name | escape }}{% endif %} · {{ cena }}"{% if kp_hlavny %} data-k-dopyt-obrazok="{{ kp_hlavny.preview_image | image_url: width: 200 }}"{% endif %}>Nezáväzná cenová ponuka</a>
+        {%- if configurator_url != blank -%}
         <a class="k-btn k-btn--line kp-3d" href="{{ configurator_url }}">Konfigurovať <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        {%- endif -%}
         </div>
 
         <ul class="kp-fakty">
@@ -267,7 +334,7 @@
   <section class="k-band kh-vcene kp-vcene" aria-labelledby="kpVcene">
     <div class="k-wrap">
       <header class="k-head"><div class="k-head__title">
-        <p class="k-eyebrow">Čo je v cene {{ cena }}</p>
+        <p class="k-eyebrow">Čo je v cene{% if ma_cenu %} {{ cena }}{% endif %}</p>
         <h2 id="kpVcene" class="k-h2">Hotový prístrešok postavený u vás, nie stavebnica</h2>
       </div></header>
       <ul class="kh-vcene__rad">
@@ -297,18 +364,22 @@
 
   <section class="k-band kp-tech" aria-labelledby="kpTech">
     <div class="k-wrap kp-tech__grid">
-      {% render 'koverta-nakres', w: width_mm, l: length_mm, w_m: w_m, l_m: l_m, area: area %}
+      {%- if ma_rozmer -%}{% render 'koverta-nakres', w: width_mm, l: length_mm, w_m: w_m, l_m: l_m, area: area, family: family %}{%- endif -%}
       <div class="kp-tech__text">
         <h2 id="kpTech" class="kp-h2">Rozmery a technické údaje</h2>
         <dl class="kp-tabulka">
+          {%- if ma_rozmer -%}
           <div><dt>Šírka × hĺbka</dt><dd>{{ w_m }} × {{ l_m }} m</dd></div>
           <div><dt>Zastrešená plocha</dt><dd>{{ area }} m²</dd></div>
+          {%- else -%}
+          <div><dt>Rozmer</dt><dd>na mieru podľa počtu áut a miesta</dd></div>
+          {%- endif -%}
           <div><dt>{% if family == 'zahrada' %}Využitie{% else %}Počet áut{% endif %}</dt><dd>{{ use_label }}</dd></div>
           <div><dt>Svetlá výška</dt><dd>2,4 m, vyššia s dlhšími stĺpmi na želanie</dd></div>
           <div><dt>Konštrukcia</dt><dd>oceľ, žiarovo pozinkovaná a lakovaná</dd></div>
           <div><dt>Strecha</dt><dd>pultová, trapézový plech, hliníkové lemovanie</dd></div>
           <div><dt>Odvodnenie</dt><dd>žľab a zvod v cene</dd></div>
-          <div><dt>Farby</dt><dd>{{ product.variants.size }} odtieňov RAL bez príplatku</dd></div>
+          <div><dt>Farby</dt><dd>{% if ma_farby %}{{ product.variants.size }} odtieňov RAL bez príplatku{% else %}odtieň RAL podľa výberu{% endif %}</dd></div>
         </dl>
       </div>
     </div>
@@ -431,16 +502,16 @@
         <div class="kh-faq__intro">
           <div class="kh-faq__intro-in">
             <p class="k-eyebrow">Časté otázky</p>
-            <h2 id="kpFaq" class="k-h2">Pred objednávkou {{ dimension }}</h2>
+            <h2 id="kpFaq" class="k-h2">Pred objednávkou{% if ma_rozmer %} {{ dimension }}{% endif %}</h2>
             <p class="k-copy">Nenašli ste odpoveď? Zavolajte nám, poradíme aj bez záväzku.</p>
             <a class="k-btn k-btn--line" href="tel:+421948482266">+421 948 482 266</a>
           </div>
         </div>
         <div class="kh-faq__list" data-k-faq>
           <details class="kh-faq__item"><summary><span>Čo je a čo nie je v cene?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>V cene je prístrešok, dohodnuté príslušenstvo, doprava, montáž a servis po celom Slovensku, bez príplatku za kilometre. V cene nie je betónový podklad ani elektroinštalácia, oboje naceňujeme samostatne.</p></div></details>
-          {%- unless family == 'zahrada' -%}
-          <details class="kh-faq__item"><summary><span>Zmestia sa pod {{ dimension }} {% if use_label == '1 auto' %}moje auto{% else %}dve autá{% endif %}?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Šírka {{ w_m }} m je v našom katalógu určená pre {{ use_label }}, hĺbka {{ l_m }} m pre bežné osobné autá. Pri SUV, dodávke alebo úzkom vjazde si rozmer overte v 3D konfigurátore, prípadne nám pošlite fotky miesta a rozmer navrhneme.</p></div></details>
-          {%- endunless -%}
+          {%- if family != 'zahrada' and ma_rozmer -%}
+          <details class="kh-faq__item"><summary><span>Zmestia sa pod {{ dimension }} {% case use_label %}{% when '1 auto' %}moje auto{% when '3 autá' %}tri autá{% else %}dve autá{% endcase %}?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Šírka {{ w_m }} m je v našom katalógu určená pre {{ use_label }}, hĺbka {{ l_m }} m pre bežné osobné autá. Pri SUV, dodávke alebo úzkom vjazde si rozmer overte v 3D konfigurátore, prípadne nám pošlite fotky miesta a rozmer navrhneme.</p></div></details>
+          {%- endif -%}
           <details class="kh-faq__item"><summary><span>Aký podklad musím pripraviť?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Kotvíme do monolitických betónových pätiek, betónovej platne alebo betónových pásov. Požiadavky na každý typ vrátane minimálnej hrúbky betónu dostanete v Technických podmienkach spolu s ponukou. Ak podklad ešte nemáte, pätky vieme vykopať a vybetónovať za vás.</p></div></details>
           <details class="kh-faq__item"><summary><span>Ako rýchlo budem mať prístrešok hotový?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Podľa obchodných podmienok garantujeme montáž do 60 dní od objednávky, zvyčajne sme však pripravení okolo 4. týždňa. Samotná montáž trvá zvyčajne jeden pracovný deň.</p></div></details>
           <details class="kh-faq__item"><summary><span>Potrebujem stavebné povolenie?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Zvyčajne do 50 m² zastavanej plochy postačí ohlásenie drobnej stavby. Odporúčame si však podmienky a požiadavky overiť na príslušnom stavebnom úrade. K ponuke dostávate projekt s presnými rozmermi a osadením konštrukcie, teda presne tie podklady, ktoré úrad zvyčajne žiada.</p></div></details>
@@ -467,16 +538,20 @@
   <div class="kp-lista" data-kp-sticky data-koverta-chat-dock="!is-on" hidden>
     <a class="kp-lista__tel" href="tel:+421948482266" aria-label="Zavolať +421 948 482 266"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5 9.4 8 7.8 9.8c1.2 2.4 3.1 4.3 5.5 5.5l1.8-1.6 4.4 2.8-.8 3.1c-.2.7-.8 1.2-1.5 1.2C9.5 20.8 3.2 14.5 3.2 6.8c0-.7.5-1.3 1.2-1.5l2.2-.8Z" stroke-linejoin="round"/></svg></a>
     <div class="kp-lista__info"><small>{{ product.title }}</small><strong data-kp-sticky-price>{{ cena }}</strong></div>
+    {%- if ma_cenu -%}
     <button class="k-btn k-btn--primary" type="submit" form="{{ form_id }}"{% unless variant.available %} disabled{% endunless %}>Do košíka</button>
+    {%- else -%}
+    <a class="k-btn k-btn--primary" href="#ponuka" data-k-dopyt="{{ dopyt_text | escape }}" data-k-dopyt-zaujem="{{ inquiry_type }}">Získať cenovú ponuku</a>
+    {%- endif -%}
     <button class="kp-lista__tel kp-lista__chat" type="button" data-koverta-chat aria-label="Chat s poradcom Koverta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.4c0 4.3-3.6 7.7-8 7.7-1.3 0-2.5-.3-3.6-.8l-3.9 1.2 1.1-3.6A7.4 7.4 0 0 1 4 11.4C4 7.2 7.6 3.8 12 3.8s8 3.4 8 7.6Z" stroke-linejoin="round"/><circle cx="8.6" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="12" cy="11.5" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.4" cy="11.5" r="1.05" fill="currentColor" stroke="none"/></svg></button>
   </div>
 
   {%- capture ld_obrazky -%}{%- if kp_hlavny -%}{{ kp_hlavny.preview_image | image_url: width: 1600 | prepend: 'https:' | json }},{%- endif -%}{%- for riadok in zoznam_fotiek -%}{%- assign f = riadok | split: '|' -%}{% unless forloop.first %},{% endunless %}{{ foto_zaklad | append: f[0] | append: '.jpg' | json }}{%- endfor -%}{%- endcapture -%}
   <script type="application/ld+json">
   {"@context":"https://schema.org","@graph":[
-    {"@type":"Product","name":{{ product.title | json }},"description":{{ product.description | strip_html | strip_newlines | truncate: 480 | json }},"image":[{{ ld_obrazky }}],"sku":{{ product.handle | json }},"brand":{"@type":"Brand","name":"Koverta"},"category":{{ catalog_label | json }},
-     "additionalProperty":[{"@type":"PropertyValue","name":"Šírka","value":{{ width_mm | json }},"unitCode":"MMT"},{"@type":"PropertyValue","name":"Hĺbka","value":{{ length_mm | json }},"unitCode":"MMT"}],
-     "offers":{"@type":"Offer","url":{{ canonical_url | json }},"priceCurrency":{{ cart.currency.iso_code | default: 'EUR' | json }},"price":{{ variant.price | divided_by: 100 | floor | json }},"priceValidUntil":"{{ 'now' | date: '%Y' | plus: 1 }}-12-31","itemCondition":"https://schema.org/NewCondition","availability":"https://schema.org/InStock","seller":{"@type":"Organization","name":"Koverta"}}},
+    {"@type":"Product","name":{{ product.title | json }},"description":{{ product.description | strip_html | strip_newlines | truncate: 480 | json }},"image":[{{ ld_obrazky }}],"sku":{{ product.handle | json }},"brand":{"@type":"Brand","name":"Koverta"},"category":{{ catalog_label | json }}
+     {%- if ma_rozmer -%},"additionalProperty":[{"@type":"PropertyValue","name":"Šírka","value":{{ width_mm | json }},"unitCode":"MMT"},{"@type":"PropertyValue","name":"Hĺbka","value":{{ length_mm | json }},"unitCode":"MMT"}]{%- endif -%}
+     {%- if ma_cenu -%},"offers":{"@type":"Offer","url":{{ canonical_url | json }},"priceCurrency":{{ cart.currency.iso_code | default: 'EUR' | json }},"price":{{ variant.price | divided_by: 100 | floor | json }},"priceValidUntil":"{{ 'now' | date: '%Y' | plus: 1 }}-12-31","itemCondition":"https://schema.org/NewCondition","availability":"https://schema.org/InStock","seller":{"@type":"Organization","name":"Koverta"}}{%- endif -%}},
     {"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Koverta","item":{{ shop.url | append: '/' | json }}},{"@type":"ListItem","position":2,"name":{{ catalog_label | json }},"item":{{ shop.url | append: catalog_url | json }}},{"@type":"ListItem","position":3,"name":{{ dimension | json }},"item":{{ canonical_url | json }}}]}
   ]}
   </script>
