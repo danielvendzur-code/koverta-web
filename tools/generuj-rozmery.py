@@ -443,7 +443,7 @@ def katalog_sekcia():
         <p class="k-eyebrow k-rise">Katalógové rozmery</p>
         <h2 id="rozTitle" class="k-h2 k-rise" data-k-headline data-k-delay="1">Vyberte si rozmer prístrešku</h2>
       </div>
-      <div class="k-rise" data-k-delay="2"><p class="k-copy">{pocet[1] + pocet[2]} katalógových rozmerov pre 1 a 2 autá, väčšie zostavy na mieru. Ceny sú s DPH, dopravou aj montážou. Prejdením myšou na obrázok uvidíte prístrešok s lamelovými stenami.</p></div>
+      <div class="k-rise" data-k-delay="2"><p class="k-copy">{pocet[1] + pocet[2]} katalógových rozmerov pre 1 a 2 autá, väčšie zostavy na mieru. Ceny sú s DPH, dopravou aj montážou. Na počítači po prejdení myšou na obrázok uvidíte prístrešok s lamelovými stenami.</p></div>
     </header>
     <div class="kh-kat__ovl">
       <label class="kh-kat__pole"><span>Počet áut</span>
@@ -548,7 +548,7 @@ def katalog_zahrada_sekcia():
         <p class="k-eyebrow k-rise">Katalógové rozmery</p>
         <h2 id="rozTitle" class="k-h2 k-rise" data-k-headline data-k-delay="1">Vyberte si rozmer prístrešku</h2>
       </div>
-      <div class="k-rise" data-k-delay="2"><p class="k-copy">{len(W) * len(L)} katalógových rozmerov od {metre(W[0])} × {metre(L[0])} do {metre(W[-1])} × {metre(L[-1])} m, väčšie zostavy na mieru. Ceny sú s DPH, dopravou aj montážou. Prejdením myšou na obrázok uvidíte prístrešok s lamelovými stenami.</p></div>
+      <div class="k-rise" data-k-delay="2"><p class="k-copy">{len(W) * len(L)} katalógových rozmerov od {metre(W[0])} × {metre(L[0])} do {metre(W[-1])} × {metre(L[-1])} m, väčšie zostavy na mieru. Ceny sú s DPH, dopravou aj montážou. Na počítači po prejdení myšou na obrázok uvidíte prístrešok s lamelovými stenami.</p></div>
     </header>
     <div class="kh-kat__ovl">
       <label class="kh-kat__pole kh-kat__pole--hlbka"><span>Hĺbka</span>
