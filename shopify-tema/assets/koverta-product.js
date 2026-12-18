@@ -104,7 +104,7 @@
      odíde z obrazovky, a zmizne pri formulári, aby ho neprekrýval. */
   function lista(root) {
     const pruh = root.querySelector('[data-kp-sticky]');
-    const hlavne = root.querySelector('.kp-kosik');
+    const hlavne = root.querySelector('.kp-kosik') || root.querySelector('.kp-ponuka');
     const ponuka = root.querySelector('#ponuka');
     if (!pruh || !hlavne || !('IntersectionObserver' in window)) return;
     pruh.hidden = false;

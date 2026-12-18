@@ -752,6 +752,7 @@ ${seoVetvy(v)}
 ${canonVetvy()}
   endcase
 -%}
+${staryProduktVetvy()}
 <link rel="canonical" href="{{ kv_canon }}">
 <meta property="og:site_name" content="{{ shop.name }}">
 <meta property="og:locale" content="sk_SK">
@@ -1044,6 +1045,34 @@ ${v.spolocnyChvost.join('\n')}
 /* Titulok a popis stránky pre obsah na starých adresách. Zo statického webu,
  * nie z políčok obchodu: kolekcia `pristresky-pre-auta` má v obchode starý
  * popis, no zobrazuje nový obsah. */
+/* Staré produkty rozmerov (pristresok-pre-2-auta-5-6-x-6-0m …) sú v obchode
+   ešte aktívne a vedie na ne Google aj staré reklamy, no nemajú metapolia ani
+   farby (varianty sa volajú 022b00de) a majú staré ceny. Kým ich majiteľ
+   nepresunie do konceptu a Shopify nezačne presmerovávať 301
+   (tools/shopify-redirects.js), prehliadač hneď v hlavičke — ešte pred GTM,
+   aby sa návšteva nerátala dvakrát — prejde na nový produkt s tým istým
+   rozmerom. Parametre adresy (gclid, utm) idú so sebou. Canonical ukazuje
+   na nový produkt. Presmeruje sa len na nový produkt, ktorý naozaj žije. */
+function staryProduktVetvy() {
+  const vetvy = [...STARE_PRODUKTY.entries()].map(([nove, stare]) => `    when '${stare}'
+      assign kv_novy = '${nove}'`).join('\n');
+  return `{%- if request.page_type == 'product' and product -%}
+{%- liquid
+  assign kv_novy = ''
+  case product.handle
+${vetvy}
+  endcase
+  if kv_novy != blank and all_products[kv_novy].id == blank
+    assign kv_novy = ''
+  endif
+-%}
+{%- if kv_novy != blank -%}
+{%- assign kv_canon = shop.url | append: '/products/' | append: kv_novy -%}
+<script>location.replace('/products/{{ kv_novy }}' + location.search + location.hash);</script>
+{%- endif -%}
+{%- endif -%}`;
+}
+
 /* Vetvy pre canonical: stará alebo nove-* adresa → hlavná adresa z menu.
    Presmerovanie na úvod (/) sa vynecháva — nove-uvod je 404. */
 function canonVetvy() {
