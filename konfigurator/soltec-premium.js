@@ -5381,7 +5381,11 @@ function kvAdresa(kluc, zaloha) {
               /* Väznica je tá istá dvojica C chrbtami k sebe ako obvodový rám,
                  len nižšia — kreslí sa z rovnakého rezu. Škáru medzi profilmi
                  má zdola vidieť, obvodový rám nie. */
-              vazUseky.forEach((u) => cProfil('x', os - VAZ_W, VAZ_W * 2, ramTop - VAZ_H, VAZ_H, u[0], u[1], C_WEB, 5, true, true));
+              /* Pri strednom nosníku je väznica z dvoch kusov; inak jeden kus
+                 cez celú šírku (tento riadok drží aj QA skript v coordination/). */
+              if (stredRad) vazUseky.forEach((u) => cProfil('x', os - VAZ_W, VAZ_W * 2, ramTop - VAZ_H, VAZ_H, u[0], u[1], C_WEB, 5, true, true));
+              else
+                cProfil('x', os - VAZ_W, VAZ_W * 2, ramTop - VAZ_H, VAZ_H, inY0, inY1, C_WEB, 5, true, true);
               /* Skrutky po dĺžke väznice. Predtým tu neboli vôbec; majiteľ ich
                  na priečnych profiloch chce, tak ako sú na obvodovom ráme —
                  na oboch stojinách dvojica nad sebou, približne po metri.
