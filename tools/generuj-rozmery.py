@@ -387,18 +387,19 @@ def karta_viac():
 
 
 def karta_spojene():
-    """Spojené prístrešky pre viac áut — iný výrobok ako jeden prístrešok
-    pre 3 autá. Cenu zatiaľ nemáme z cenníka, preto ide do ponuky."""
-    return ('<li class="kh-karta kh-karta--viac" data-a="3" id="roz-spojene">'
-            '<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o spojené prístrešky pre viac áut: " '
-            'data-k-dopyt-kontext="Spojené prístrešky pre viac áut" '
-            'aria-label="Spojené prístrešky pre viac áut, cena v nezáväznej ponuke">'
+    """Prístrešok pre viac áut (pokyn majiteľa 18. 12. 2026: volá sa „pre viac
+    áut“, nie „spojené“) — iný výrobok ako jeden prístrešok pre 3 autá.
+    Cenu zatiaľ nemáme z cenníka, preto ide do ponuky."""
+    return ('<li class="kh-karta kh-karta--viac" data-a="3" id="roz-viac-aut">'
+            '<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o prístrešok pre viac áut: " '
+            'data-k-dopyt-kontext="Prístrešok pre viac áut" '
+            'aria-label="Prístrešok pre viac áut, cena v nezáväznej ponuke">'
             '<span class="kh-karta__foto"><img class="kh-karta__a" src="../assets/mapa/horne-saliby.jpg" '
             'srcset="../assets/mapa/horne-saliby-w640.webp 640w, ../assets/mapa/horne-saliby-w1000.webp 1000w, ../assets/mapa/horne-saliby.jpg 1280w" '
             'sizes="(max-width: 619px) 92vw, (max-width: 1099px) 46vw, 640px" width="1280" height="854" '
-            'alt="Spojené prístrešky Koverta pre viac áut, Horné Saliby" loading="lazy" decoding="async"></span>'
-            '<span class="kh-karta__text"><strong class="kh-karta__nazov">Spojené prístrešky</strong>'
-            '<span class="kh-karta__meta">pre viac áut · rozmer na mieru</span>'
+            'alt="Prístrešok Koverta pre viac áut, Horné Saliby" loading="lazy" decoding="async"></span>'
+            '<span class="kh-karta__text"><strong class="kh-karta__nazov">Pre viac áut</strong>'
+            '<span class="kh-karta__meta">rozmer na mieru podľa počtu áut</span>'
             '<span class="kh-karta__cena"><small>cena</small> v ponuke</span>'
             f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>14 farieb</em></span>'
             '<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka</span></span></a></li>')
@@ -424,7 +425,7 @@ def katalog_sekcia():
     hlbky = '<option value="0" selected>Všetky</option>' + ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
     filtre = '\n  '.join(
         # Zvolená hĺbka platí pre všetky karty: 9 × 6 m je len v hĺbke 6 m
-        # a spojené prístrešky pevnú hĺbku nemajú. Pri „3 a viac áut“ je výber
+        # a prístrešok pre viac áut pevnú hĺbku nemá. Pri „3 a viac áut“ je výber
         # hĺbky skrytý, tak sa vtedy neuplatní.
         f'.kh-kat:has(#kat-l option[value="{l}"]:checked):not(:has(#kat-a option[value="3"]:checked)) .kh-karta:not([data-l="{l}"]) {{ display: none; }}'
         for l in L)
