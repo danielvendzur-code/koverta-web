@@ -49,6 +49,58 @@ function kvMeraj(udalost, data) {
   w.dataLayer.push(zaznam);
 }
 
+/* Odosielanie dopytu z formulára na webe: krátka kresba prístrešku
+   (stĺpy, strecha, auto), po potvrdení servera fajka „Odoslané“ a hneď
+   ďakovná stránka. Poďakovanie je len jedno — na ďakovnej stránke.
+   Meranie sa nemení: udalosť ide rovnako, okno len pozdrží presmerovanie
+   o pár stotín sekundy. Pri chybe okno zmizne a ukáže sa chybový panel. */
+function kvOdosielanie() {
+  var tiche = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var KRESBA = tiche ? 0 : 1150;
+  var POTVRDENE = tiche ? 700 : 1050;
+  var o = document.createElement('div');
+  o.className = 'kh-odos';
+  o.setAttribute('role', 'status');
+  o.setAttribute('aria-live', 'polite');
+  o.innerHTML = '<div class="kh-odos__karta">'
+    + '<svg class="kh-odos__kresba" viewBox="0 0 160 112" aria-hidden="true">'
+    + '<line class="kh-odos__zem" x1="8" y1="100" x2="152" y2="100"/>'
+    + '<line class="kh-odos__stlp" style="--d:0s" x1="30" y1="100" x2="30" y2="40"/>'
+    + '<line class="kh-odos__stlp" style="--d:.09s" x1="130" y1="100" x2="130" y2="30"/>'
+    + '<g class="kh-odos__strecha"><path d="M18 42 L142 28 L142 34 L18 48 Z"/>'
+    + '<line x1="44" y1="39" x2="44" y2="45"/><line x1="72" y1="36" x2="72" y2="42"/><line x1="100" y1="33" x2="100" y2="39"/><line x1="124" y1="30" x2="124" y2="36"/></g>'
+    + '<g class="kh-odos__auto"><path d="M44 92 V82 L56 79 L66 69 H96 L106 79 L118 81 V92 Z"/><path class="kh-odos__okno" d="M70 72 H93 L100 79 H63 Z"/>'
+    + '<circle cx="62" cy="92" r="7"/><circle cx="102" cy="92" r="7"/></g>'
+    + '<g class="kh-odos__znak"><circle cx="134" cy="22" r="17"/><path d="M126 22 L132 28 L143 16"/></g>'
+    + '</svg>'
+    + '<p class="kh-odos__text">Odosielame váš dopyt</p>'
+    + '<p class="kh-odos__pod">Chvíľku, posielame ho obchodu.</p>'
+    + '<span class="kh-odos__pruh" aria-hidden="true"><i></i></span>'
+    + '</div>';
+  document.body.appendChild(o);
+  void o.offsetWidth;
+  o.classList.add('je-otvorene');
+  var zaciatok = Date.now();
+  var zrus = function () {
+    o.classList.remove('je-otvorene');
+    window.setTimeout(function () { if (o.parentNode) o.parentNode.removeChild(o); }, 250);
+  };
+  window.addEventListener('pageshow', function (e) { if (e.persisted) zrus(); }, { once: true });
+  return {
+    hotovo: function () {
+      return new Promise(function (res) {
+        window.setTimeout(function () {
+          o.classList.add('je-hotovo');
+          o.querySelector('.kh-odos__text').textContent = 'Odoslané';
+          o.querySelector('.kh-odos__pod').textContent = 'Ozveme sa do jedného pracovného dňa.';
+          window.setTimeout(res, POTVRDENE);
+        }, Math.max(0, KRESBA - (Date.now() - zaciatok)));
+      });
+    },
+    zrus: zrus
+  };
+}
+
 /* Klik na telefónne číslo. Jeden delegovaný poslucháč na dokumente, takže
    pokrýva aj odkazy pridané neskôr; značka na dokumente zabráni druhej
    registrácii pri opätovnom načítaní sekcie v Shopify. Číslo sa neposiela. */
@@ -2797,6 +2849,11 @@ if (typeof window !== 'undefined' && !window.kvChat
         e.preventDefault();
         bezi = true;
         if (chyba) chyba.hidden = true;
+        /* Okno v konfigurátore (kv-ui.js) má vlastnú animáciu a nastaví
+           __kvPredDakujem skôr, než formulár odošle. Inak ide okno webu. */
+        const anim = typeof window.__kvPredDakujem === 'function' ? null : kvOdosielanie();
+        if (anim) window.__kvPredDakujem = () => anim.hotovo();
+        const zrusAnim = () => { if (anim) { anim.zrus(); window.__kvPredDakujem = undefined; } };
         const b = tlacidlo();
         if (b) { b.disabled = true; b.classList.add('je-odosielane'); }
 
@@ -2880,6 +2937,7 @@ if (typeof window !== 'undefined' && !window.kvChat
           kvMeraj('dopyt_odoslany', { dopyt_typ: telo.typ || 'neuvedené',
             ...(ciastocnyDopyt ? {} : { eventCallback: nadakujem, eventTimeout: 1500 }) });
           if (ciastocnyDopyt) {
+            zrusAnim();
             uvolni();
             textySpat();
             ukaz(true);
@@ -2892,6 +2950,7 @@ if (typeof window !== 'undefined' && !window.kvChat
           window.setTimeout(nadakujem, 1600);
         } catch (err) {
           window.clearTimeout(cakac);
+          zrusAnim();
           /* Aj neúspech sa zmeria (bez osobných údajov), aby sa výpadok
              servera dal v GA4 spočítať — predtým bol vidieť len úspech. */
           try { kvMeraj('dopyt_zlyhal', { dopyt_typ: String(new FormData(f).get('contact[Čo rieši]') || 'neuvedené'), dopyt_chyba: String((err && err.message) || 'neznáma').slice(0, 60) }); } catch (_) {}
@@ -3838,8 +3897,12 @@ if (typeof window !== 'undefined' && !window.kvChat
     };
     let pritomnyFormular = false;
     let skryty = true;
+    /* Majiteľ: spodný pás nesmie pri scrollovaní miznúť a vracať sa —
+       na telefóne je stále na mieste (úvod aj formulár s ním rátajú cez
+       --kv-dok). Skrýva sa len pri otvorenej klávesnici a menu. */
+    const STALE = true;
     const vyhodnot = () => {
-      if (!jeMobil()) { skryty = false; nastavHeroDok(false); return; }
+      if (!jeMobil() || STALE) { skryty = false; nastavHeroDok(false); return; }
       const y = window.scrollY;
       if (skryty && y > hranica) skryty = false;
       else if (!skryty && y < hranica * 0.6) skryty = true;

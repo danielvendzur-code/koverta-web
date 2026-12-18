@@ -1155,7 +1155,7 @@ function zapisOgObrazok(v) {
   const text = "{%- assign kv_og = '" + zakladPages('assets/koverta-og.jpg') + "/assets/koverta-og.jpg' -%}\n" + vetvy.join('\n') + '\n'
     + "{%- if request.page_type == 'product' and product.metafields.koverta.family -%}\n"
     + "  {%- if product.metafields.koverta.family.value == 'zahrada' -%}{%- assign kv_og = '" + f + "koverta-zahradny-pristresok-antracit-lamelova-stena.jpg' -%}\n"
-    + "  {%- elsif product.metafields.koverta.width_mm.value >= 5000 -%}{%- assign kv_og = '" + f + "koverta-pristresok-bocne-lamely-a-zvod.jpg' -%}\n"
+    + "  {%- elsif product.metafields.koverta.width_mm.value >= 5600 -%}{%- assign kv_og = '" + f + "koverta-pristresok-bocne-lamely-a-zvod.jpg' -%}\n"
     + "  {%- else -%}{%- assign kv_og = '" + f + "koverta-pristresok-pre-jedno-auto-lamelova-vypln.jpg' -%}{%- endif -%}\n"
     + "{%- endif -%}\n"
     + '<meta property="og:image" content="{{ kv_og }}">\n<meta name="twitter:image" content="{{ kv_og }}">\n';
@@ -1205,7 +1205,7 @@ function zapisIndexHladania(v) {
     const d = JSON.parse(sandbox.window.KV_PAGES[kluc].match(/data-sp-bio-data>([\s\S]*?)<\/script>/)[1]).models[model];
     d.lengths.forEach((l, li) => d.widths.forEach((w, wi) => {
       const cena = d.prices[li][wi].toLocaleString('sk-SK').replace(/\s/g, ' ') + ' €';
-      const auta = druh === 'zahrada' ? 'terasa záhrada pergola' : (w >= 5000 ? '2 autá dve auta dvojmiestny' : '1 auto jedno auto');
+      const auta = druh === 'zahrada' ? 'terasa záhrada pergola' : (w >= 5600 ? '2 autá dve auta dvojmiestny' : '1 auto jedno auto');
       const t = zaklad + ' ' + m(w) + ' × ' + m(l) + ' m';
       polozky.push({
         t, p: cena + ' s DPH, dopravou a montážou', k: 'Rozmer',
