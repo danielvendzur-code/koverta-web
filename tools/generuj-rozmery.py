@@ -371,7 +371,7 @@ def karta_viac():
     realizácia Klokočov). Nie je v konfigurátore, preto karta otvára dopyt
     s predvyplneným rozmerom."""
     nazov = '9 × 6 m'
-    return (f'<li class="kh-karta kh-karta--viac" data-a="3" id="roz-3-auta">'
+    return (f'<li class="kh-karta kh-karta--viac" data-a="3" data-l="6000" id="roz-3-auta">'
             f'<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o prístrešok {nazov} pre 3 autá: " '
             f'data-k-dopyt-kontext="Prístrešok pre 3 autá · {nazov} · od {medzery(VIAC_AUT_OD)} €" '
             f'aria-label="{nazov} pre 3 autá, od {medzery(VIAC_AUT_OD)} €, nezáväzná cenová ponuka">'
@@ -412,15 +412,21 @@ def katalog_sekcia():
     pocet = {n: len(ws) * len(L) for n, ws in skup.items()}
     kotvy = {1: ' id="roz-1-auto"', 2: ' id="roz-2-auta"'}
     karty = ''
+    # Poradie podľa šírky a pri nej všetky hĺbky — pri zobrazení všetkých
+    # rozmerov sa tak zoznam „neopakuje“ od 2,5 m pre každú hĺbku.
     for n, ws in skup.items():
-        for li, l in enumerate(L):
-            for w in ws:
+        for w in ws:
+            for li, l in enumerate(L):
                 karty += karta(w, l, P[li][W.index(w)], n, kotvy.pop(n, ''))
     karty += karta_viac()
     karty += karta_spojene()
-    hlbky = ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
+    # Bez výberu majú byť vidno všetky rozmery (pokyn majiteľa, 18. 12. 2026).
+    hlbky = '<option value="0" selected>Všetky</option>' + ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
     filtre = '\n  '.join(
-        f'.kh-kat:has(#kat-l option[value="{l}"]:checked) .kh-karta:not([data-a="3"]):not([data-l="{l}"]) {{ display: none; }}'
+        # Zvolená hĺbka platí pre všetky karty: 9 × 6 m je len v hĺbke 6 m
+        # a spojené prístrešky pevnú hĺbku nemajú. Pri „3 a viac áut“ je výber
+        # hĺbky skrytý, tak sa vtedy neuplatní.
+        f'.kh-kat:has(#kat-l option[value="{l}"]:checked):not(:has(#kat-a option[value="3"]:checked)) .kh-karta:not([data-l="{l}"]) {{ display: none; }}'
         for l in L)
     return f'''{KATALOG_OD}
 <section class="k-band k-bone kh-kat" id="rozmery" aria-labelledby="rozTitle">
@@ -525,8 +531,9 @@ def katalog_zahrada_sekcia():
     mo = katalog()['zahrada']
     W, L, P = mo['widths'], mo['lengths'], mo['prices']
     od = min(min(r) for r in P)
-    karty = ''.join(karta(w, l, P[li][W.index(w)], 1, zahrada=True) for li, l in enumerate(L) for w in W)
-    hlbky = ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
+    karty = ''.join(karta(w, l, P[li][W.index(w)], 1, zahrada=True) for w in W for li, l in enumerate(L))
+    # Bez výberu majú byť vidno všetky rozmery (pokyn majiteľa, 18. 12. 2026).
+    hlbky = '<option value="0" selected>Všetky</option>' + ''.join(f'<option value="{l}">{metre(l)} m</option>' for l in L)
     filtre = '\n  '.join(
         f'.kh-kat:has(#kat-l option[value="{l}"]:checked) .kh-karta:not([data-l="{l}"]) {{ display: none; }}'
         for l in L)
