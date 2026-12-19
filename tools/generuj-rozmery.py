@@ -368,8 +368,9 @@ def karta(w, l, cena, n, kotva='', zahrada=False):
 
 def karta_viac():
     """Jeden prístrešok 9 × 6 m pre 3 autá (9 stĺpov, kalkulácia „9x6x6“,
-    realizácia Klokočov). Nie je v konfigurátore, preto karta otvára dopyt
-    s predvyplneným rozmerom."""
+    realizácia Klokočov). Statický web k nemu nemá stránku rozmeru, preto
+    karta otvára dopyt; v obchode ju tools/shopify-tema.js presmeruje na
+    produkt. V konfigurátore je (šírka 9 m), preto má aj tlačidlo 3D."""
     nazov = '9 × 6 m'
     return (f'<li class="kh-karta kh-karta--viac" data-a="3" data-l="6000" id="roz-3-auta">'
             f'<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o prístrešok {nazov} pre 3 autá: " '
@@ -383,7 +384,9 @@ def karta_viac():
             f'<span class="kh-karta__meta">54 m² · 3 autá · 9 stĺpov</span>'
             f'<span class="kh-karta__cena"><small>od</small> {medzery(VIAC_AUT_OD)} €</span>'
             f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>14 farieb</em></span>'
-            f'<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka</span></span></a></li>')
+            f'<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka</span></span></a>'
+            f'<a class="kh-karta__3d" href="../konfigurator/?page=koverta&amp;w=9000&amp;l=6000" '
+            f'aria-label="Otvoriť {nazov} pre 3 autá v 3D konfigurátore" title="Otvoriť v 3D konfigurátore">3D</a></li>')
 
 
 def karta_spojene():

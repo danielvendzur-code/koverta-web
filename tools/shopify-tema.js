@@ -350,7 +350,18 @@ function naStranku(url, mapa, zaklad) {
 
 const ATRIBUTY = /\b(src|href|srcset|imagesrcset|poster|content|data-k-video|data-k-video-webm|data-k-video-mobil|data-k-menu-src|data-k-lupa|data-k-rozmer-foto|action)="([^"]*)"/g;
 
+/* Karta „9 × 6 m pre 3 autá“ v katalógu. Na statickom webe k nej produkt
+ * nie je, preto otvára dopyt; v obchode produkt je a karta má viesť na jeho
+ * detail ako všetky ostatné rozmery (hlásenie majiteľa 19. 12. 2026). */
+const KARTA_3_AUTA = /<a class="kh-karta__odkaz" href="#ponuka" data-k-dopyt="Mám záujem o prístrešok 9 × 6 m pre 3 autá: "[^>]*aria-label="([^"]*), nezáväzná cenová ponuka">([\s\S]*?)<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka<\/span>/;
+function kartaTriAuta(html) {
+  return html.replace(KARTA_3_AUTA, (cele, popis, vnutro) =>
+    '<a class="kh-karta__odkaz" href="/products/pristresok-pre-3-auta-9-x-6m" aria-label="' + popis + '">'
+    + vnutro + '<span class="kh-karta__detail" aria-hidden="true">Detail</span>');
+}
+
 function prepis(html, mapa, zaklad) {
+  html = kartaTriAuta(html);
   return html.replace(ATRIBUTY, (cele, meno, hodnota) => {
     /* Súbor zo Súborov obchodu ide cez doménu obchodu (koverta.sk/cdn/shop/
        files/…), nie cez cdn.shopify.com — adresa PDF je v prehliadači vidno. */
@@ -1213,6 +1224,15 @@ function zapisIndexHladania(v) {
         h: bezDiakritiky(t + ' ' + m(w) + 'x' + m(l) + ' ' + m(w) + ' x ' + m(l) + ' ' + w + 'x' + l + ' ' + auta + ' pristresok carport cena')
       });
     }));
+  }
+  /* Rozmery mimo mriežky Koverta/Záhrada sú samostatné produkty v obchode.
+   * Bez nich „9 x 6“ alebo „pre 3 autá“ ponúklo najbližší podobný rozmer. */
+  const zive = JSON.parse(fs.readFileSync(path.join(KOREN, 'tools', 'produkty-zive.json'), 'utf8'));
+  for (const [h, t, p, kluce] of [
+    ['pristresok-pre-3-auta-9-x-6m', 'Prístrešok pre 3 autá 9 × 6 m', 'Tri autá vedľa seba, s dopravou a montážou', '9x6 9 x 6 9000x6000 3 auta tri auta trojmiestny pristresok carport cena']
+  ]) {
+    if (zive.stare && zive.stare[h] === false) continue;
+    polozky.push({ t, p, k: 'Rozmer', u: '/products/' + h, h: bezDiakritiky(t + ' ' + kluce) });
   }
   fs.writeFileSync(path.join(CIEL, 'assets', 'hladanie.json'), ogNaCdn(JSON.stringify({ v: index.v, polozky })));
 }

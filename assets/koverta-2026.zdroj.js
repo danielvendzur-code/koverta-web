@@ -1529,8 +1529,19 @@ if (typeof window !== 'undefined' && !window.kvChat
       return sk;
     };
 
+    /* Rozmer v texte („9 x 6“, „9x6 m“, „5,2 × 6“, „5000x6000“) v mm.
+       Slová „9“ a „6“ samy osebe sadli aj na iné rozmery a ceny, preto
+       pri hľadaní rozmeru rozhoduje celý rozmer. */
+    const naMm = function (v) { v = parseFloat(v); return v < 30 ? Math.round(v * 1000) : (v < 1000 ? Math.round(v * 10) : Math.round(v)); };
+    const rozmerZ = function (text) {
+      const m = String(text || '').toLowerCase().replace(/[×✕✖]/g, 'x').replace(/(\d),(\d)/g, '$1.$2')
+        .match(/(\d+(?:\.\d+)?)\s*(?:m|cm|mm)?\s*x\s*(\d+(?:\.\d+)?)/);
+      return m ? [naMm(m[1]), naMm(m[2])] : null;
+    };
+
     const render = (q) => {
       const nq = norm(q);
+      const hladanyRozmer = rozmerZ(q);
       /* Čísla nechávame aj jednoznakové („9 × 6 m“), písmená až od dvoch. */
       /* Predložky a spojky nič nehľadajú, len rozostrujú — „pergola na
          terasu" má hľadať pergolu a terasu. */
@@ -1562,7 +1573,19 @@ if (typeof window !== 'undefined' && !window.kvChat
       });
 
       const vsetky = zdroj()
-        .map(function (it) { return { it: it, score: skore(it, skupiny, nq) }; })
+        .map(function (it) {
+          let sc = skore(it, skupiny, nq);
+          if (hladanyRozmer) {
+            if (it.rz === undefined) it.rz = rozmerZ(it.title);
+            if (it.rz) {
+              const a = hladanyRozmer, b = it.rz;
+              if (a[0] === b[0] && a[1] === b[1]) sc = Math.max(sc, 1) + 40;
+              else if (a[0] === b[1] && a[1] === b[0]) sc = Math.max(sc, 1) + 30;
+              else sc *= 0.25;
+            }
+          }
+          return { it: it, score: sc };
+        })
         .filter(function (r) { return r.score > 0; })
         .sort(function (a, b) { return b.score - a.score; });
 
@@ -3181,9 +3204,33 @@ if (typeof window !== 'undefined' && !window.kvChat
     };
 
     modal.querySelectorAll('[data-k-modal-close]').forEach((b) => b.addEventListener('click', zavri));
+    /* Formulár priamo na stránke (sekcia #ponuka). Keď ho človek už vidí,
+       okno s tým istým formulárom nad ním je zbytočné — stačí doň skočiť. */
+    const vstavany = () => {
+      const s = document.getElementById('ponuka');
+      if (!s || modal.contains(s)) return null;
+      const f = s.querySelector('form[data-k-dopyt]');
+      return f && f.offsetParent !== null ? f : null;
+    };
+    const naVstavany = (f, plynulo) => {
+      const sekcia = document.getElementById('ponuka');
+      const r = sekcia.getBoundingClientRect();
+      if (r.top < 0 || r.top > window.innerHeight * 0.6) {
+        sekcia.scrollIntoView({ behavior: plynulo && !REDUCED.matches ? 'smooth' : 'auto', block: 'start' });
+      }
+      const prve = f.querySelector('input:not([type="hidden"]):not([type="file"])');
+      if (prve && !window.matchMedia('(hover: none)').matches) window.setTimeout(() => prve.focus({ preventScroll: true }), plynulo ? 400 : 0);
+    };
+    const vidnoVstavany = (f) => {
+      const r = f.getBoundingClientRect();
+      return r.top < window.innerHeight * 0.85 && r.bottom > window.innerHeight * 0.25;
+    };
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href*="#ponuka"], button[data-k-dopyt-open], [data-k-modal-open]');
       if (!a || modal.contains(a)) return;
+      const f = vstavany();
+      if (f && f.contains(a)) return;
+      if (f && vidnoVstavany(f)) { e.preventDefault(); naVstavany(f, true); return; }
       e.preventDefault(); otvor(a);
     });
     document.addEventListener('keydown', (e) => {
@@ -3196,7 +3243,12 @@ if (typeof window !== 'undefined' && !window.kvChat
       if (e.shiftKey && document.activeElement === prvy) { e.preventDefault(); posledny.focus(); }
       else if (!e.shiftKey && document.activeElement === posledny) { e.preventDefault(); prvy.focus(); }
     });
-    if (location.hash === '#ponuka') otvor(null);
+    if (location.hash === '#ponuka') {
+      /* Odkaz z pätičky (…/kontakt#ponuka): prehliadač už zroloval na
+         formulár na stránke, okno s rovnakým formulárom by ho prekrylo. */
+      const f = vstavany();
+      if (f) naVstavany(f, false); else otvor(null);
+    }
 
     /* Okno s dopytom sa samo otvorí najviac raz za návštevu: po 50 s na
        stránke alebo na počítači vtedy, keď myš odchádza z okna. Nie
@@ -3881,7 +3933,6 @@ if (typeof window !== 'undefined' && !window.kvChat
     const nastavHeroDok = (skryt) => {
       if (dok.classList.contains('je-hero-skryty') === skryt) return;
       dok.classList.toggle('je-hero-skryty', skryt);
-      doc.documentElement.classList.toggle('ma-hero-dok-skryty', skryt);
     };
     const jeMobil = () => window.matchMedia('(max-width: 759px)').matches;
     /* Na telefóne sa pás ukáže až po odscrollovaní: hore na úvode by len
@@ -3891,22 +3942,31 @@ if (typeof window !== 'undefined' && !window.kvChat
        žiadne meranie rozloženia, takže sa nič netrasie. Dve hranice (skryť
        pod 60 %, ukázať nad 100 %) zabránia poskakovaniu okolo jednej. */
     let hranica = 0;
+    /* Hranica: výzvy úvodu práve odišli pod hlavičku (pás by ich inak
+       zdvojoval). Bez úvodu stačí polovica okna. */
     const prepocitaj = () => {
-      const r = hero ? hero.getBoundingClientRect() : null;
-      hranica = r && r.height > 0 ? Math.max(120, r.bottom + window.scrollY - window.innerHeight * 0.55) : window.innerHeight * 0.5;
+      const vyzvy = hero ? hero.querySelector('.kh-hero__actions') : null;
+      const r = vyzvy ? vyzvy.getBoundingClientRect() : null;
+      const hlava = doc.querySelector('.kh-hlavicka, header');
+      const hv = hlava ? hlava.getBoundingClientRect().height : 64;
+      hranica = r && r.height > 0 ? Math.max(120, r.bottom + window.scrollY - hv) : window.innerHeight * 0.5;
     };
-    let pritomnyFormular = false;
     let skryty = true;
-    /* Majiteľ: spodný pás nesmie pri scrollovaní miznúť a vracať sa —
-       na telefóne je stále na mieste (úvod aj formulár s ním rátajú cez
-       --kv-dok). Skrýva sa len pri otvorenej klávesnici a menu. */
-    const STALE = true;
+    /* Majiteľ (19. 12. 2026): navrchu stránky (na úvode) pás nie je — hore
+       sú rovnaké výzvy priamo v úvode. Ukáže sa, až keď človek odscrolluje
+       pod výzvy úvodu, a potom ostáva aj pri scrollovaní späť hore. Zmizne
+       až úplne navrchu. Na kontakte a ďakovnej stránke nie je vôbec
+       (telefón aj formulár sú tam priamo na stránke), v konfigurátore
+       ho stránka vôbec nemá. Skrytie len posúva vlastnú vrstvu pásu, takže
+       pod ním nič neposkočí. */
+    const bezPasu = /kontakt|dakujeme/.test(window.location.pathname);
     const vyhodnot = () => {
-      if (!jeMobil() || STALE) { skryty = false; nastavHeroDok(false); return; }
+      if (!jeMobil()) { skryty = false; nastavHeroDok(false); return; }
+      if (bezPasu) { skryty = true; nastavHeroDok(true); return; }
       const y = window.scrollY;
       if (skryty && y > hranica) skryty = false;
-      else if (!skryty && y < hranica * 0.6) skryty = true;
-      nastavHeroDok(skryty || pritomnyFormular);
+      else if (!skryty && y < 24) skryty = true;
+      nastavHeroDok(skryty);
     };
     let cakaS = false;
     const naScroll = () => { if (!cakaS) { cakaS = true; requestAnimationFrame(() => { cakaS = false; vyhodnot(); }); } };
@@ -3915,13 +3975,6 @@ if (typeof window !== 'undefined' && !window.kvChat
     window.addEventListener('scroll', naScroll, { passive: true });
     window.addEventListener('resize', () => { prepocitaj(); naScroll(); }, { passive: true });
     window.addEventListener('load', () => { prepocitaj(); naScroll(); }, { once: true });
-    const formular = doc.getElementById('ponuka');
-    if (formular && 'IntersectionObserver' in window) {
-      new IntersectionObserver((z) => {
-        pritomnyFormular = z[0].isIntersecting && z[0].intersectionRect.height > window.innerHeight * 0.35;
-        vyhodnot();
-      }, { threshold: [0, 0.15, 0.3, 0.5, 0.7, 1] }).observe(formular);
-    }
     dok.classList.add('je-pripraveny');
 
     /* Pás je `position: fixed` k spodku okna. Klávesnica na telefóne okno
@@ -4571,7 +4624,10 @@ if (typeof window !== 'undefined' && !window.kvChat
   document.addEventListener('DOMContentLoaded', () => {
     const q = new URLSearchParams(window.location.search);
     const w = Number(q.get('w')), l = Number(q.get('l'));
-    if (w > 0 && l > 0) vloz(`Mám záujem o rozmer ${w} × ${l} mm.`);
+    /* Konfigurátor si dopyt píše sám a rozmer v ňom je — veta navrch by
+       ho zopakovala. */
+    const vKonfiguratore = /konfigurator/.test(window.location.pathname);
+    if (w > 0 && l > 0 && !vKonfiguratore) vloz(`Mám záujem o rozmer ${w} × ${l} mm.`);
     if (window.location.hash === '#ponuka') {
       const odkaz = document.querySelector('a[data-k-dopyt][href$="#ponuka"]');
       if (odkaz && !(w > 0)) vloz(odkaz.dataset.kDopyt);
