@@ -7084,14 +7084,25 @@ function kvAdresa(kluc, zaloha) {
             plan.textContent = `${mm(widthMM())} × ${mm(lengthMM())}`;
           }
           const host = q('[data-sp-side-opts]');
+          /* Pri Koverte pre 3 autá sa strana nevyberá (steny sú na
+             požiadanie), tak krok nemá vyzývať „Vyberte stranu“. */
+          const nadpis = host.closest('[data-sp-stepno]');
+          const nadpisB = nadpis && nadpis.querySelector('.sp-step__label b');
+          const nadpisText = nadpisB && [...nadpisB.childNodes].reverse().find((n) => n.nodeType === 3 && n.textContent.trim());
+          if (nadpisText) {
+            if (!nadpisB.dataset.povodny) nadpisB.dataset.povodny = nadpisText.textContent;
+            nadpisText.textContent = kvTriAuta() ? ' Steny' : nadpisB.dataset.povodny;
+          }
           if (!kvStenaSmie(state.activeSide)) state.activeSide = prvaVolnaStrana();
           const side = state.activeSide;
           host.textContent = '';
           if (kvTriAuta()) {
             cfgRoot.querySelectorAll('[data-sp-side]').forEach((btn) => { btn.hidden = true; });
             const p = document.createElement('p');
-            p.className = 'sp-side-opts__group';
-            p.textContent = 'Steny k prístrešku pre 3 autá riešime individuálne — napíšte nám ich do poznámky a nacenime ich v ponuke.';
+            /* Vlastná trieda: nadpisy skupín (`__group`) skin Koverty skrýva,
+               a s nimi aj túto vetu — krok Boky ostal pri 9 m prázdny. */
+            p.className = 'sp-side-opts__info';
+            p.textContent = 'Steny k prístrešku pre 3 autá robíme len na požiadanie. Napíšte nám ich do poznámky v dopyte a nacenime ich v ponuke.';
             host.appendChild(p);
             const noteEl = q('[data-sp-side-note]');
             if (noteEl) noteEl.textContent = '';

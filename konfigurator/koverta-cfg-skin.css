@@ -2474,3 +2474,7 @@ html.kvx #SoltecPremium .kvx-zona[data-z="3"] span { margin-left: 0; white-space
 @media (max-width: 759px) and (prefers-reduced-motion: reduce) {
   html.kvx #SoltecPremium .sp-cfg .sp-panel { transition: none; }
 }
+
+/* Krok Boky pri Koverte pre 3 autá: namiesto volieb len veta, že steny sú
+   na požiadanie. Musí zabrať celý riadok mriežky volieb. */
+#SoltecPremium .sp-side-opts__info { grid-column: 1 / -1; margin: 4px 0 0; font-size: 15px; line-height: 1.55; }
