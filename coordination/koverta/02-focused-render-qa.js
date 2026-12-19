@@ -255,7 +255,20 @@ async function runMobileFullscreen(browser, findings, browserErrors) {
 
       const open = page.locator('[data-sp-cfg-open]:visible, .kvx-tools__full:visible');
       if (!await open.count()) {
-        findings.push({ type: 'mobile-fullscreen-control-missing', ral, width, length });
+        /* Na telefóne tlačidlo celej obrazovky zámerne nie je (b4a13b11):
+           konfigurátor tam vypĺňa celé okno a celá obrazovka schovávala
+           tlačidlá pod lištu prehliadača. Overí sa teda priamo plátno. */
+        const inline = await page.evaluate(() => {
+          const canvas = document.querySelector('[data-sp-canvas]');
+          const r = canvas && canvas.getBoundingClientRect();
+          return {
+            overflowX: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+            canvas: r ? { width: r.width, height: r.height } : null
+          };
+        });
+        if (!inline.canvas || inline.canvas.width < 250 || inline.canvas.height < 250 || inline.overflowX > 2) {
+          findings.push({ type: 'mobile-inline-stage-invalid', ral, width, length, inline });
+        }
         continue;
       }
       await open.first().click();
