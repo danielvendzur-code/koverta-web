@@ -72,6 +72,19 @@
     const nazov = form.querySelector('[data-kp-color-name]');
     const ceny = root.querySelectorAll('[data-kp-price], [data-kp-sticky-price]');
     const cta = root.querySelectorAll('[data-kp-cta]');
+    /* „Konfigurovať“ otvára 3D v tej farbe, ktorá je vybraná tu —
+       predtým sa model vždy otvoril v antracitovej. */
+    const do3d = (b) => {
+      const m = /RAL\s*(\d{4})/i.exec((b && b.getAttribute('title')) || '');
+      root.querySelectorAll('a.kp-3d').forEach((a) => {
+        try {
+          const u = new URL(a.getAttribute('href'), window.location.href);
+          if (m) u.searchParams.set('ral', m[1]); else u.searchParams.delete('ral');
+          a.setAttribute('href', u.pathname + u.search + u.hash);
+        } catch (e) { /* odkaz ostane, ako bol */ }
+      });
+    };
+    do3d(form.querySelector('[data-kp-swatch].is-active'));
 
     form.querySelectorAll('[data-kp-swatch]').forEach((b) => {
       b.addEventListener('click', () => {
@@ -83,6 +96,7 @@
           x.setAttribute('aria-checked', x === b ? 'true' : 'false');
         });
         if (input) input.value = b.dataset.variantId;
+        do3d(b);
         if (nazov) nazov.textContent = nova;
         if (b.dataset.price) {
           ceny.forEach((c) => { c.textContent = b.dataset.price; });
