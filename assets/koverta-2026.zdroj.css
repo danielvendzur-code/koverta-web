@@ -15328,3 +15328,10 @@ html, html * { -webkit-tap-highlight-color: transparent; }
   body:not(.k-home) .k .kh-hero__trust .kh-hero__chip:last-child { padding-right: 0 !important; }
   body:not(.k-home) .k .kh-hero__trust .kh-hero__chip strong { display: block; margin: 0 0 4px !important; font-size: 14px !important; }
 }
+
+/* Horná lišta: Soltec nie je naša výroba. Na stránkach Soltecu (úvod nesie
+   data-kv-znacka="soltec") sa namiesto výroby ukáže montáž. Prehliadač bez
+   :has() ukáže montáž všade — radšej menej, než nepravdu pri Soltecu. */
+.kv-usp-vyroba { display: none; }
+html:not(:has([data-kv-znacka="soltec"])) .kv-usp-vyroba { display: inline; }
+html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }

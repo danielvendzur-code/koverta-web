@@ -142,7 +142,7 @@
        zadaná farba teda nie je odrazivosť, ale hotový obraz. Keby sa použila
        tak, ako je, antracit na stĺpe vyjde o dve tretiny svetlejší. Odmerané
        na tom istom zábere oboma vykresľovačmi. */
-    lak:      { kov: 0.02, drsnost: 0.58, odraz: 0.80 },
+    lak:      { kov: 0.02, drsnost: 0.53, odraz: 0.80 },
     /* Ten istý lak na dlhej zvislej ploche (lemovanie): matnejší, aby
        nezrkadlil opar oblohy ako závoj. */
     lakMat:   { kov: 0.00, drsnost: 0.86, odraz: 0.80 },
@@ -158,6 +158,7 @@
        biely plech s priehľadnosťou, vyzerala zasklená strecha ako doska
        z bieleho plastu. */
     sklo:     { kov: 0.00, drsnost: 0.04, odraz: 1.00, sklo: 1 },
+    elox:     { kov: 0.23, drsnost: 0.48, odraz: 0.80 },
     panel:    { kov: 0.04, drsnost: 0.55, odraz: 0.68 },
     drevo:    { kov: 0.00, drsnost: 0.72, odraz: 0.62 },
     /* Tkanina ZIP rolety: nepriehľadná, s jemným leskom PVC povlaku
@@ -527,13 +528,14 @@ layout(location = 5) in vec2 aUV;       /* len kulisy s textúrou (listy) */
 
 uniform mat4 uPohladProjekcia;
 uniform mat4 uSlnkoMatica;
+uniform vec3 uSlnko;
 uniform float uPosunPoNormale;
 uniform float uKrokPoradia;
 
 out vec3 vPoz;
 out vec3 vNorm;
 out vec3 vFarba;
-out vec4 vParam;
+flat out vec4 vParam;
 out vec4 vTien;
 out vec2 vUV;
 
@@ -549,7 +551,10 @@ void main() {
      alebo veľký (tieň odlepený od predmetu). Posun o niekoľko svetových
      texelov tieňovej mapy von z plochy tento kompromis nemá: je v tých
      istých jednotkách, v akých vzniká chyba. */
-  vTien = uSlnkoMatica * vec4(poz + aNorm * uPosunPoNormale, 1.0);
+  /* Pri kolmom dopade netreba odlepiť tieň päty od zeme.
+     Plný odstup potrebujú až plochy pri skoro rovnobežnom svetle. */
+  float sklon = 1.0 - abs(dot(aNorm, uSlnko));
+  vTien = uSlnkoMatica * vec4(poz + aNorm * uPosunPoNormale * mix(0.32, 1.0, sklon), 1.0);
   gl_Position = uPohladProjekcia * vec4(poz, 1.0);
   /* Detail, ktorý si geometria pýta navrch, dostane nepatrný náskok. Je to
      to isté, čo robil doterajší maliar poradím kreslenia — len vyjadrené
@@ -563,7 +568,7 @@ void main() {
 in vec3 vPoz;
 in vec3 vNorm;
 in vec3 vFarba;
-in vec4 vParam;
+flat in vec4 vParam;
 in vec4 vTien;
 in vec2 vUV;
 
@@ -614,6 +619,7 @@ float zakrytieStrechou(vec3 p, vec3 n) {
 uniform highp sampler2DShadow uTienPorov;
 uniform vec2 uTienKrok;
 uniform int uTienVzoriek;
+uniform bool uPohyb;
 uniform float uSnimok;     /* poradie vzorky doostrenia, mení šum tieňa */
 uniform float uOrezavat;
 uniform vec3 uStred;
@@ -678,38 +684,29 @@ float vTieni(vec3 n) {
      drobnosť proti zaokrúhľovaniu v 24-bitovej hĺbke. */
   float posun = 0.00008;
 
-  /* Pootočenie kotúča podľa pixelu. Prekladaný gradientový šum namiesto
-     náhodného: susedné pixely dostanú rovnomerne rozložené uhly, takže
-     z malého počtu vzoriek nevzniká zrno, ktoré sa pri pohybe mihá. */
-  /* V pohybe (menej ako 12 vzoriek) sa kotúč neotáča vôbec. Šum je
-     pripnutý k obrazovke, kým tieň sa pod ním posúva — pri otáčaní preto
-     okraj „pieskoval". Bez otáčania je okraj stály; filtrované čítania
-     ho aj z ôsmich vzoriek vyhladia. */
-  /* Posun o uSnimok: každá vzorka doostrenia dostane iné pootočenie.
-     Bez neho mal pixel v každom z dvanástich snímok to isté a šum sa
-     namiesto spriemerovania vpálil do obrazu — na čele lemovania bola
-     jemná šachovnica. */
-  float uhol = uTienVzoriek >= 12
-    ? fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uSnimok, vec2(0.06711056, 0.00583715)))) * 6.2831853
-    : 0.0;
+  /* Na rovnej ploche majú susedné pixely ten istý kotúč. Pootočíme ho
+     až pri ďalšej vzorke v pokoji, aby sa na plechu neobjavila šachovnica. */
+  float uhol = uPohyb ? 0.0 : uSnimok * 2.39996323;
   float c = cos(uhol), si = sin(uhol);
   mat2 rot = mat2(c, -si, si, c);
 
   /* Hľadanie tieniaceho telesa. Päť vzoriek v malom okolí stačí: potrebujeme
      len priemernú hĺbku toho, čo je pred nami, nie jeho tvar.
 
-     V pohybe sa nehľadá vôbec — premenlivá mäkkosť okraja je to prvé, čo sa
-     pri otáčaní stratí, a stojí päť čítaní z textúry na každý pixel. */
+     Pri pomalom otáčaní na slabom stroji sa ušetrí päť čítaní;
+     mäkkosť vtedy určí stály polomer. */
   if (uTienVzoriek <= 2) return texture(uTienPorov, vec3(s.xy, s.z - posun));
   float blokHlbka = 0.0; float blokPocet = 0.0;
-  for (int i = 0; i < 5; i++) {
+  bool lacny = uPohyb && uTienVzoriek <= 8;
+  if (!lacny) for (int i = 0; i < 5; i++) {
     vec2 o = rot * KOTUC[i * 3] * uTienKrok * 3.2;
     float d = texture(uTienMapa, s.xy + o).r;
     if (d < s.z - posun) { blokHlbka += d; blokPocet += 1.0; }
   }
-  /* Bez tieniaceho telesa je plocha na slnku — ďalej sa počítať netreba. */
-  if (blokPocet < 0.5) return 1.0;
-  blokHlbka /= blokPocet;
+  /* Medzi piatimi bodmi môže zostať tenká lamela. Stredové
+     porovnanie s bilineárnym filtrom ju zachytí aj pri malom posune. */
+  if (!lacny && blokPocet < 0.5) return texture(uTienPorov, vec3(s.xy, s.z - posun));
+  blokHlbka = lacny ? s.z - 0.004 : blokHlbka / blokPocet;
 
   /* Polomer rastie so vzdialenosťou medzi plochou a tým, čo ju tieni.
      Konštanta zodpovedá uhlovej veľkosti slnka (pol stupňa) prepočítanej na
@@ -757,7 +754,6 @@ void main() {
      takže geometria môže ostať na karte bez prestavby. */
   /* Príznaky sú bity, nie čísla: 1 podklad, 2 jednostranná plocha, 4 sklo. */
   int priznakyBit = int(vParam.w + 0.5);
-  float priznaky = vParam.w;
   bool jeSklo = (priznakyBit & 4) != 0;
   bool jeListie = uProstredie > 0.5 && (priznakyBit & 16) != 0;
   /* Karta s listami: štvorec s textúrou vetvičky, priehľadné miesta sa
@@ -773,9 +769,9 @@ void main() {
      tak pri otáčaní neprebliknú a kamera nikdy neskončí v listoch. */
   /* Kamera pod zemou (pohľad na spodok strechy): okolie aj tiene
      kríkov na tráve (1024) sa nekreslia spolu so zemou. */
-  /* Dom (2048) ostáva: prístrešok je k nemu pripevnený a bez neho visel
+  /* Dom (65536) ostáva: prístrešok je k nemu pripevnený a bez neho visel
      pri pohľade zdola vo vzduchu (pokyn majiteľa 19. 12. 2026). */
-  if ((priznakyBit & (64 | 1024)) != 0 && (priznakyBit & 2048) == 0 && uPodkladSkryt > 0.5) discard;
+  if ((priznakyBit & (64 | 1024)) != 0 && (priznakyBit & 65536) == 0 && uPodkladSkryt > 0.5) discard;
   if ((priznakyBit & 64) != 0) {
     /* Poistka: kulisa tesne pri oku sa rozplynie, aby kamera nikdy
        neskončila v listoch alebo v stene. Rozmiestnenie scény to má
@@ -1009,28 +1005,19 @@ void main() {
     float sirkaY = length(vec2(dFdx(uv.y), dFdy(uv.y)));
     float naPixel = max(sirkaX, sirkaY);
     float ostrost = 1.0 - smoothstep(0.016, 0.075, min(sirkaX, sirkaY) * 0.5 + naPixel * 0.5);
-    /* Škára je široká šesť centimetrov, teda pätnástina dosky. Držať sa má
-       dovtedy, kým nie je užšia než pixel — to je pri 0,065 dlaždice na
-       pixel. Kým sa útlm končil pri 0,030, mizla škára už v polovici dvora,
-       hoci mala na obrazovke ešte dva pixely. Aliasing, ktorý by z nej na
-       konci urobil bodkovanú čiaru, rieši doostrovanie: dvanásť posunutých
-       snímok ju zloží do plynulého tónu. */
-    float ostrostX = 1.0 - smoothstep(0.016, 0.052, sirkaX);      /* škáry naprieč x */
-    float ostrostY = 1.0 - smoothstep(0.016, 0.052, sirkaY);      /* škáry naprieč y */
-    float ostrostSkary = max(ostrostX, ostrostY);
-    float ostrostZrna = 1.0 - smoothstep(0.006, 0.030, naPixel);  /* zrno 1,8 cm */
-
+    float ostrostZrna = 1.0 - smoothstep(0.006, 0.030, naPixel);
     vec2 bunka = floor(uv);
-    vec2 vnutri = fract(uv);
-
-    /* Škára: úzka a nie úplne rovnomerná. */
-    vec2 kOkraju = abs(vnutri - 0.5);
-    float sirkaSkary = 0.468 + 0.010 * fract(sin(dot(bunka, vec2(7.3, 19.7))) * 9137.1);
-    /* Každá rodina škár sa utlmí podľa svojej osi. Tá, ktorá vedie do
-       hĺbky, ostane ostrá aj tam, kde priečna už dávno splynula. */
-    float skaraX = (1.0 - smoothstep(sirkaSkary, sirkaSkary + 0.024, kOkraju.x)) * ostrostX;
-    float skaraY = (1.0 - smoothstep(sirkaSkary, sirkaSkary + 0.024, kOkraju.y)) * ostrostY;
-    float skara = max(skaraX, skaraY);
+    /* Škára leží na hranici dosiek. Aj keď má len zlomok pixela,
+       započítame presne tú časť jeho šírky, ktorú prekrýva.
+       Z diaľky ostane rovnaký priemer bez mihotania. */
+    vec2 stopa = max(vec2(sirkaX, sirkaY), vec2(0.0001));
+    vec2 vzd = 0.5 - abs(fract(uv) - 0.5);
+    vec2 pokrytieS = clamp((0.006 + 0.5 * stopa - vzd) / stopa, 0.0, 1.0)
+                   - clamp((-0.006 + 0.5 * stopa - vzd) / stopa, 0.0, 1.0);
+    vec2 detailS = 1.0 - smoothstep(vec2(0.12), vec2(0.5), stopa);
+    pokrytieS = mix(vec2(0.012), pokrytieS, detailS);
+    float skara = 1.0 - (1.0 - pokrytieS.x) * (1.0 - pokrytieS.y);
+    float ostrostSkary = max(detailS.x, detailS.y);
 
     /* Tón dosky. Rozdiely sú malé — päť percent stačí, aby plocha prestala
        byť jedna doska a stala sa z nej dlažba. */
@@ -1053,14 +1040,10 @@ void main() {
                   + tonDosky * 0.062 * ostrost + (1.0 - ostrost) * 0.031
                   + zrno * 0.030 * ostrostZrna + (1.0 - ostrostZrna) * 0.015
                   + vlna * 0.036;
-    /* Škára musí byť vidieť. Pri 0,86 sa z nej po filmovej krivke stal
-       rozdiel dvoch jasových stupňov a dlažba vyzerala ako jedna doska. */
-    /* Čo sa utlmí, nahradí svoja stredná hodnota. Škára zaberá z dlaždice
-       asi osminu; keby v diaľke jednoducho zmizla, plocha by tam zosvetlela
-       a na prechode by vyšiel pás. */
-    float strednaSkara = 1.0 - 0.128 * 0.16;
-    float utlm = max(ostrostX, ostrostY);
-    podkladFarba *= mix(strednaSkara, mix(1.0, 0.84, skara), utlm);
+    /* Zachovať jas pôvodnej podlahy aj po zúžení škár. */
+    /* Sila škáry ako pred vyhladením (0,84). Pri 0,86/0,52 stmavla celá
+       dlažba o sedminu a škáry vyšli ako tmavá mriežka cez štúdio. */
+    podkladFarba *= mix(1.0, 0.84, skara);
     /* Škára je matnejšia než doska, doska má miestami hladšie miesta. */
     drsnost = clamp(drsnost * (0.93 + zrno * 0.14 * ostrostZrna + (1.0 - ostrostZrna) * 0.07)
                   + skara * 0.05, 0.035, 1.0);
@@ -1167,6 +1150,39 @@ void main() {
                   * mix(0.90, 1.0, smoothstep(60.0, 520.0, vPoz.z));
   }
 #endif
+  /* Všetky mierky sú v milimetroch. Pri oddialení sa drobná
+     kresba stratí skôr, než sa z nej stane pohyblivá mriežka. */
+  vec3 stopaP = fwidth(vPoz);
+  float mm = length(stopaP);
+  if ((priznakyBit & 2048) != 0) {
+    float pozdlz = abs(nGeo.x) > abs(nGeo.y) ? vPoz.y : vPoz.x;
+    float napriec = vPoz.z + 4.0 * sin(pozdlz * 0.004 + vPoz.z * 0.013);
+    float vlakno = sin(napriec * 0.30 + sin(napriec * 0.08));
+    float ton = sin(napriec * 0.071 + sin(pozdlz * 0.002));
+    podkladFarba *= 1.0 + 0.085 * ton * (1.0 - smoothstep(12.0, 38.0, stopaP.z))
+                        + 0.055 * vlakno * (1.0 - smoothstep(3.0, 9.0, stopaP.z));
+  }
+  if ((priznakyBit & 4096) != 0) {
+    /* V smere valcovania je odlesk plechu užší. */
+    drsnost += 0.065 * (abs(v.x) - abs(v.y));
+  }
+  if ((priznakyBit & 8192) != 0) {
+    float tkanie = sin(vPoz.z * 2.1) * sin((vPoz.x + vPoz.y) * 2.1);
+    podkladFarba *= 1.0 + 0.09 * tkanie * (1.0 - smoothstep(0.5, 1.5, mm));
+  }
+  if ((priznakyBit & 16384) != 0 && mm < 5.0) {
+    drsnost += (hashO(floor(vPoz / 4.0)) - 0.5) * 0.055 * (1.0 - smoothstep(1.0, 5.0, mm));
+  }
+  /* Úzky odlesk na pozdĺžnej hrane. Normála sa ohne len pre
+     odraz oblohy, takže svetlo nepresvitá cez profil. Šírka filtra
+     sleduje pixel a pri vzdialenom profile úmerne zoslabne aj odlesk. */
+  if ((priznakyBit & 32768) != 0) {
+    float os = abs(vUV.y);
+    vec3 smer = os < 1.5 ? vec3(1,0,0) : os < 2.5 ? vec3(0,1,0) : vec3(0,0,1);
+    float stopa = max(0.001, fwidth(vUV.x));
+    float okraj = 1.0 - smoothstep(0.0, max(0.025, stopa), 1.0 - abs(vUV.x));
+    n = normalize(n + smer * sign(vUV.x * vUV.y) * okraj * min(0.45, 0.017 / stopa * (1.0 - smoothstep(0.08, 0.35, stopa))));
+  }
   float a = drsnost * drsnost;
 
   vec3 albedo = podkladFarba;
@@ -1229,7 +1245,7 @@ void main() {
   /* Pod strechou vidí bod len časť oblohy — rozptýlené svetlo aj odraz
      oblohy sú tam slabšie. Podklad aj výrobok, steny aj dlažba. */
   if (uProstredie > 0.5) {
-    float vidO = 1.0 - zakrytieStrechou(vPoz, n) * 0.88;
+    float vidO = 1.0 - zakrytieStrechou(vPoz, n) * 0.65;
     difIbl *= vidO;
     specIbl *= mix(1.0, vidO, 0.7);
   }
@@ -1379,6 +1395,8 @@ uniform mat4 uProjekciaInv;
 uniform vec2 uRozmer;
 uniform float uPolomer;
 uniform float uDosahAO;
+uniform int uKrokAO;
+uniform float uFazaAO;
 out vec4 oFarba;
 
 vec3 pozZHlbky(vec2 uv, float d) {
@@ -1420,14 +1438,14 @@ void main() {
 
   vec3 n = normalize(nv.xyz * 2.0 - 1.0);
 
-  float uhol = sum(vUV * uRozmer) * 6.2831853;
+  float uhol = sum(vUV * uRozmer) * 6.2831853 + uFazaAO;
   vec3 nahod = vec3(cos(uhol), sin(uhol), 0.0);
   vec3 t = normalize(nahod - n * dot(nahod, n));
   vec3 b = cross(n, t);
   mat3 tbn = mat3(t, b, n);
 
   float zatienenie = 0.0;
-  for (int i = 0; i < 16; i++) {
+  for (int i = 0; i < 16; i += uKrokAO) {
     vec3 vzorka = p + tbn * JADRO[i] * uPolomer;
     vec4 o = uProjekcia * vec4(vzorka, 1.0);
     o.xyz /= o.w;
@@ -1445,7 +1463,7 @@ void main() {
     float predsudok = max(uPolomer * 0.035, abs(p.z) * 0.0016);
     zatienenie += (pv.z >= vzorka.z + predsudok ? 1.0 : 0.0) * rozsah;
   }
-  oFarba = vec4(vec3(1.0 - (zatienenie / 16.0) * utlm), 1.0);
+  oFarba = vec4(vec3(1.0 - (zatienenie * float(uKrokAO) / 16.0) * utlm), 1.0);
 }
 `;
 
@@ -1504,10 +1522,10 @@ float hranaVyrobku() {
   /* Spojitosť: rozdiel oproti susedom nesmie byť väčší, než aký dá
      naklonená plocha (lineárny priebeh), inak je to skok na inú časť. */
   float skokX = abs(dl + dr - 2.0 * d0), skokY = abs(dd + du - 2.0 * d0);
-  if (max(skokX, skokY) > 0.0015) return 0.0;
+  float spoj = 1.0 - smoothstep(0.0004, 0.0015, max(skokX, skokY));
   vec3 L = uPohlad3 * (nl.xyz * 2.0 - 1.0), R = uPohlad3 * (nr.xyz * 2.0 - 1.0);
   vec3 D = uPohlad3 * (nd.xyz * 2.0 - 1.0), U = uPohlad3 * (nu.xyz * 2.0 - 1.0);
-  return clamp((R.x - L.x) + (U.y - D.y), -1.5, 1.5);
+  return spoj * clamp((R.x - L.x) + (U.y - D.y), -1.5, 1.5);
 }
 
 /* ACES filmic. Je to tá istá krivka, akú má film aj každý poriadny renderer:
@@ -1617,61 +1635,32 @@ void main() {
 }
 `;
 
-  /* Prepis zbierky na plátno. Zbierka je priemer niekoľkých snímok toho
-     istého pohľadu, každého posunutého o kúsok pixela — hotový obraz z nej
-     ide na obrazovku nezmenený. */
-  /* Posledný prechod na plátno. V pokoji len kopíruje — hrany tam vyhladí
-     doostrovanie z dvanástich posunutých snímok. V pohybe je snímok jediný
-     a štvornásobné MSAA na tenkých tmavých profiloch proti svetlej oblohe
-     nestačí: stĺpy a rám pri otáčaní schodovito „pixelovali". Tam beží
-     FXAA — hľadá len hrany s výrazným rozdielom jasu a rozmaže ich pozdĺž
-     hrany, takže plochy a kresba trapézu ostanú ostré. Odkedy pohyb
-     vyhladzuje časové vyhladzovanie (FS_TAA), beží FXAA len na prvom snímku
-     pohybu, keď ešte niet histórie, alebo keď je TAA vypnuté. */
+  /* Na tenkých profiloch sa aj po MSAA striedajú svetlé a tmavé body.
+     Posledný filter pracuje až pri zobrazení, aby sa zmäkčenie pri
+     každom ďalšom čítaní histórie nenabaľovalo. */
   const FS_KOPIA = HLAVICKA + `
 in vec2 vUV;
 uniform sampler2D uZdroj;
 uniform vec2 uTexel;
-uniform float uFxaa;
-uniform float uOstrenie;
+uniform float uFilter;
 out vec4 oFarba;
 const vec3 JAS = vec3(0.299, 0.587, 0.114);
-vec3 t(vec2 uv) { return texture(uZdroj, uv).rgb; }
-/* Doostrenie podľa kontrastu (RCAS z AMD FidelityFX FSR, MIT).
-   Časové vyhladzovanie v pohybe skladá obraz z prevzorkovanej histórie
-   a tá ho o kúsok zmäkčí — hrany profilov a škáry dlažby pri otáčaní
-   strácali kresbu. RCAS ostrí len toľko, koľko okolie pixela unesie bez
-   prestrelenia: kde by vznikol svetlý alebo tmavý lem, ostrí menej.
-   Plochy a šum sa nezosilnia, lebo váha závisí od miestneho rozsahu. */
-vec3 ostri(vec3 e, float sila) {
-  vec3 b = t(vUV + vec2(0.0, -uTexel.y)), d = t(vUV + vec2(-uTexel.x, 0.0));
-  vec3 f = t(vUV + vec2(uTexel.x, 0.0)), h = t(vUV + vec2(0.0, uTexel.y));
-  vec3 mn4 = min(min(b, d), min(f, h)), mx4 = max(max(b, d), max(f, h));
-  vec3 hitMin = min(mn4, e) / (4.0 * mx4 + 1e-4);
-  vec3 hitMax = (1.0 - max(mx4, e)) / (4.0 * mn4 - 4.0 - 1e-4);
-  vec3 lobeRGB = max(-hitMin, hitMax);
-  float lobe = max(-0.1875, min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * sila;
-  return clamp((lobe * (b + d + f + h) + e) / (4.0 * lobe + 1.0), 0.0, 1.0);
-}
+vec3 t(vec2 posun) { return texture(uZdroj, vUV + posun * uTexel).rgb; }
 void main() {
-  vec3 m = t(vUV);
-  if (uFxaa < 0.5) { oFarba = vec4(uOstrenie > 0.001 ? ostri(m, uOstrenie) : m, 1.0); return; }
-  float lNW = dot(t(vUV + vec2(-1.0, -1.0) * uTexel), JAS);
-  float lNE = dot(t(vUV + vec2( 1.0, -1.0) * uTexel), JAS);
-  float lSW = dot(t(vUV + vec2(-1.0,  1.0) * uTexel), JAS);
-  float lSE = dot(t(vUV + vec2( 1.0,  1.0) * uTexel), JAS);
-  float lM = dot(m, JAS);
-  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
-  float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
-  if (lMax - lMin < max(0.0312, lMax * 0.125)) { oFarba = vec4(m, 1.0); return; }
-  vec2 smer = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
-  float utlm = max((lNW + lNE + lSW + lSE) * 0.03125, 1.0 / 128.0);
-  float k = 1.0 / (min(abs(smer.x), abs(smer.y)) + utlm);
-  smer = clamp(smer * k, vec2(-8.0), vec2(8.0)) * uTexel;
-  vec3 a = 0.5 * (t(vUV + smer * (1.0 / 3.0 - 0.5)) + t(vUV + smer * (2.0 / 3.0 - 0.5)));
-  vec3 b = a * 0.5 + 0.25 * (t(vUV - smer * 0.5) + t(vUV + smer * 0.5));
-  float lB = dot(b, JAS);
-  oFarba = vec4((lB < lMin || lB > lMax) ? a : b, 1.0);
+  vec3 m = t(vec2(0.0));
+  /* Štyri bilineárne čítania pokryjú okolie 3 × 3. Na ploche stačí
+     krátky priemer, na hrane vzorkujeme aj pozdĺž profilu. */
+  vec3 a = t(vec2(-0.5,-0.5)), b = t(vec2(0.5,-0.5));
+  vec3 c = t(vec2(-0.5, 0.5)), d = t(vec2(0.5, 0.5));
+  vec3 hladka = (a + b + c + d) * 0.25;
+  vec2 smer = vec2(dot(a + b - c - d, JAS), dot(b + d - a - c, JAS));
+  float sila = length(smer);
+  if (sila > 0.018) {
+    vec2 krok = smer * (1.05 / sila);
+    vec3 pozdlz = (t(krok) + t(-krok)) * 0.5;
+    hladka = mix(hladka, pozdlz, 0.82 * smoothstep(0.018, 0.11, sila));
+  }
+  oFarba = vec4(mix(m, hladka, uFilter), 1.0);
 }
 `;
 
@@ -1760,7 +1749,7 @@ void main() {
      hĺbky, poloha je stále tento pixel. */
   vec4 k = uSpat * vec4(vUV * 2.0 - 1.0, hl * 2.0 - 1.0, 1.0);
   vec2 predUV = (k.xy / k.w) * 0.5 + 0.5;
-  if (predUV.x < 0.0 || predUV.x > 1.0 || predUV.y < 0.0 || predUV.y > 1.0) {
+  if (k.w <= 0.0 || predUV.x < 0.0 || predUV.x > 1.0 || predUV.y < 0.0 || predUV.y > 1.0) {
     oFarba = vec4(akt, 1.0); return;
   }
   vec3 hist = doYCoCg(historia(predUV));
@@ -1783,6 +1772,11 @@ void main() {
      rýchlom pohybe sa zvýši, aby obraz neťahal. */
   float posunPx = length((predUV - vUV) * uRozmer);
   float alfa = mix(0.10, 0.28, clamp(posunPx / 24.0, 0.0, 1.0));
+  /* Po skoku kamery alebo odkrytí úplne inej farby už starý
+     pixel nepatrí tej istej ploche. Na tenkej hrane s veľkým
+     rozptylom pritom necháme históriu pôsobiť ďalej. */
+  alfa = max(alfa, smoothstep(28.0, 72.0, posunPx));
+  alfa = max(alfa, smoothstep(0.04, 0.18, abs(v.x) - 2.0 * sigma.x));
   vec3 c = mix(hist, doYCoCg(akt), alfa);
   oFarba = vec4(zYCoCg(c), 1.0);
 }
@@ -1902,14 +1896,8 @@ void main() {
       zamracene: 0,
       silaAO: 0.62,
       silaZiary: 0.55,
-      /* Doostrenie RCAS (0 = vypnuté, 1 = najsilnejšie). V pohybe vracia
-         kresbu, ktorú vezme časové vyhladzovanie; v pokoji len reálna scéna
-         a jemne. Odmerané na rovnakom zábere (pozri ostrenie-test). */
-      ostrenieVPohybe: 0.55,
-      ostrenieVPokoji: 0.22,
-      /* Zvýraznenie hrán výrobku (0 = vypnuté). Štúdio zatiaľ bez neho. */
-      silaHran: 1.0,
-      silaHranStudio: 0.8,
+      silaHran: 0.52,
+      silaHranStudio: 0.42,
       /* Vinetácia sa na fotografii výrobku nerobí. Pri 0,24 ubrala v rohu
          záberu štrnásť percent jasu a zo svetlej steny štúdia bola sivá —
          práve to robilo z obrazu zašedený render namiesto fotky. Ostáva
@@ -1921,8 +1909,10 @@ void main() {
       kvalita: { tienVzoriek: 16, ssao: true, ziara: true },
       ladenie: 0,
       ladenieTon: 0,
-      expozicia: 1.0,
-      kontrast: 1.0,
+      /* Slabšia S-krivka nechá na antracite viditeľný spoj stĺpa
+         s nosníkom a na svetlom podhľade zachová rebrá. */
+      expozicia: 1.04,
+      kontrast: 0.62,
       /* Doostrovanie: koľko posunutých snímok sa najviac zbiera. Nula alebo
          jedna znamená jeden snímok, teda správanie bez doostrovania. */
       /* Šestnásť: s Gaussovým filtrom (vzorkaFiltra) je to hrana bez
@@ -2016,8 +2006,24 @@ void main() {
             const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
             n = vec3.norm(vec3.cross(u, v));
           }
-          /* Zaoblené kulisy (koruny stromov, plot) nesú normálu pre každý
-             vrchol, aby sa tieňovali hladko a nie ako mnohosten. */
+          /* Na dlhom obdĺžnikovom profile stačí poznať vzdialenosť
+             ku kraju. Dvojica voľných súradníc unesie polohu na ploche
+             bez ďalších vrcholov či viditeľnej uhlopriečky. */
+          const lak = mat === MATERIALY.lak || mat === MATERIALY.elox || mat === MATERIALY.lakMat;
+          let povrch = mat === MATERIALY.drevo ? 2048 : mat === MATERIALY.zinok ? 4096
+            : mat === MATERIALY.latka ? 8192 : lak ? 16384 : 0;
+          let dlzka = 0, sirka = 0, os = 0;
+          if (povrch === 16384 && w.length === 4 && !f.uv && !f.nv && !f.decal) {
+            const a = vec3.sub(w[1], w[0]), b = vec3.sub(w[3], w[0]);
+            dlzka = Math.hypot(...a); sirka = Math.hypot(...b);
+            if (Math.min(dlzka, sirka) > 25 && Math.max(dlzka, sirka) > 400
+              && Math.abs(vec3.dot(a, b)) < dlzka * sirka * 0.001
+              && a.every((x, i) => Math.abs(x + w[3][i] - w[2][i]) < 0.1)) {
+              const kratka = dlzka < sirka ? a : b;
+              const k = kratka.findIndex(x => Math.abs(x) > 0.999 * Math.min(dlzka, sirka));
+              if (k >= 0) { os = Math.sign(kratka[k]) * (k + 1); povrch += 32768; }
+            }
+          }
           const nv = f.nv && f.nv.length === w.length ? f.nv : null;
           for (let i = 1; i < w.length - 1; i++) {
             for (const j of [0, i, i + 1]) {
@@ -2029,14 +2035,19 @@ void main() {
               data[at + 9] = mat.kov; data[at + 10] = mat.drsnost;
               /* Príznaky: 1 = podklad, 2 = jednostranná plocha. Sčítané. */
               data[at + 11] = farba[3];
-              data[at + 12] = (f.bg ? 1 : 0) + (f.cull ? 2 : 0) + (mat.sklo ? 4 : 0) + (mat.listie ? 16 : 0)
+              data[at + 12] = povrch + (f.bg ? 1 : 0) + (f.cull ? 2 : 0) + (mat.sklo ? 4 : 0) + (mat.listie ? 16 : 0)
                 + (mat.karta && f.uv ? 32 : 0) + (f.kulisa && !f.bg && f.mat3d !== 'tien' ? 64 : 0) + (f.kulisa && f.mat3d === 'tien' ? 1024 : 0)
                 + (mat.omietka ? 8 : 0) + (f.stenaSkry && f.uv ? 128 : 0) + (mat.oknoIzba && f.uv ? 512 : 0)
-                + (f.kulisa && f.domova && f.mat3d !== 'tien' ? 2048 : 0);
+                + (f.kulisa && f.domova && f.mat3d !== 'tien' ? 65536 : 0);
               /* Kulisa (dom reálnej scény) do hraníc nepatrí: posunula by stred
                  scény, dosah dlažby aj výrez tieňovej mapy. */
               data[at + 13] = (stupne.get(f.bias || 0) || 0) + (mat.poradie || 0);
               if (f.uv) { data[at + 14] = f.uv[j][0]; data[at + 15] = f.uv[j][1]; }
+              else if (povrch & 32768) {
+                const zaciatok = dlzka < sirka ? j === 0 || j === 3 : j < 2;
+                data[at + 14] = zaciatok ? -1 : 1;
+                data[at + 15] = os;
+              }
               at += PLAVAKOV;
               if (!f.kulisa) for (let k = 0; k < 3; k++) {
                 if (p[k] < hranice[k]) hranice[k] = p[k];
@@ -2243,9 +2254,8 @@ void main() {
          pár snímok navyše: kto model otáča, porovnáva tvar, a keď sa mu pod
          rukou mení aj farba, nevie, čo vlastne vidí.
 
-         Zostáva preto jediný rozdiel, ktorý farbu nemení — počet vzoriek
-         tieňa. Ten rozhoduje o mäkkosti okraja tieňa, nie o jase plochy,
-         a pri otáčaní ho oko nestihne prečítať. Rozlíšenie sa neuberá nikdy. */
+         Pri otáčaní sa preto šetrí na počte vzoriek tieňa a zatienenia
+         v kútoch. Obe vrstvy ostávajú zapnuté. */
       stav.kvalita = {
         /* Silný stroj (stupeň 2) má v pohybe 12 vzoriek tieňa: s ôsmimi bol
            okraj tieňa lamiel počas otvárania zrnitý a pri zastavení zmäkol. */
@@ -2681,7 +2691,7 @@ void main() {
       const vybavenieTien = stav.prostredie && stav.kresliNavyse && stav.kresliNavyse.tien
         && stav.kresliNavyse.aktivne !== false ? stav.kresliNavyse : null;
       const podpisVybavenia = vybavenieTien && vybavenieTien.tienPodpis ? vybavenieTien.tienPodpis() : '';
-      if (podpisVybavenia !== (stav.podpisVybavenia || '')) { stav.podpisVybavenia = podpisVybavenia; stav.tienPlatny = false; }
+      if (podpisVybavenia !== (stav.podpisVybavenia || '')) { stav.podpisVybavenia = podpisVybavenia; stav.tienPlatny = false; stav.taaPlatna = false; }
       if (!stav.tienPlatny) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
       gl.viewport(0, 0, t.rozmer, t.rozmer);
@@ -2781,6 +2791,7 @@ void main() {
       gl.uniform1f(P.u.uKrokPoradia, 6.0e-6);
 
       gl.uniform1i(P.u.uTienVzoriek, stav.kvalita.tienVzoriek);
+      gl.uniform1i(P.u.uPohyb, pohyb ? 1 : 0);
       gl.uniform1f(P.u.uSnimok, n);
       const oz = stav.ozarenieSmery();
       gl.uniform3fv(P.u.uOzarHore, oz.hore);
@@ -2990,6 +3001,10 @@ void main() {
         gl.uniformMatrix4fv(p.u.uProjekcia, false, kam.projekcia);
         gl.uniformMatrix4fv(p.u.uProjekciaInv, false, invertuj(kam.projekcia));
         gl.uniform2f(p.u.uRozmer, c.aw, c.ah);
+        /* V pohybe pri pomalom kreslení stačí každá druhá vzorka.
+           V pokoji sa smer jadra medzi snímkami mení, aby sa šum vypriemeroval. */
+        gl.uniform1i(p.u.uKrokAO, pohyb && stav.kvalita.stupen < 2 ? 2 : 1);
+        gl.uniform1f(p.u.uFazaAO, n * 2.399963);
         gl.uniform1f(p.u.uPolomer, rozmerScény * 0.016);
         /* Dosah sa počíta od kamery a je to vzdialenosť ku stavbe plus jej
            veľkosť. Za ňou už zatienenie nemá čo hľadať: sú tam len rovné
@@ -3079,8 +3094,6 @@ void main() {
 
       /* --- 8 · časové vyhladzovanie -------------------------------------- */
       let vystup = c.zbierT;
-      let fxaa = pohyb;
-      let ostrenie = 0;
       if (taa) {
         const platna = stav.taaPlatna && stav.taaPredVP;
         const citaj = stav.taaAktualna, pis = 1 - citaj;
@@ -3094,8 +3107,11 @@ void main() {
           gl.uniform1i(p.u.uHistoria, 1);
           gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, c.hlbkaT);
           gl.uniform1i(p.u.uHlbka, 2);
+          /* História leží na pravidelnej mriežke. Ak sa z posunu vzorky
+             spraví aj pohyb kamery, tenké lamely sa chvejú dokonca
+             pri otáčaní o menej než pixel. Obe matice preto bez posunu. */
           gl.uniformMatrix4fv(p.u.uSpat, false,
-            platna ? mat4.mul(stav.taaPredVP, invertuj(kam.pohladProjekcia)) : mat4.identity());
+            platna ? mat4.mul(stav.taaPredVP, invertuj(stav.kamera.pohladProjekcia)) : mat4.identity());
           gl.uniform2f(p.u.uTexel, 1 / sirka, 1 / vyska);
           gl.uniform2f(p.u.uRozmer, sirka, vyska);
           gl.uniform1f(p.u.uHistoriaPlatna, platna ? 1 : 0);
@@ -3104,13 +3120,7 @@ void main() {
         stav.taaPredVP = stav.kamera.pohladProjekcia;
         stav.taaPlatna = true;
         vystup = c.histT[pis];
-        /* FXAA len na prvom snímku, keď ešte niet histórie. */
-        fxaa = pohyb && !platna;
-        if (pohyb && platna) ostrenie = stav.ostrenieVPohybe;
       }
-      /* V pokoji ostrí len reálna scéna, a jemne: obraz z dvanástich
-         snímok je ostrý sám, štúdio sa nemení vôbec. */
-      if (!pohyb && stav.prostredie) ostrenie = stav.ostrenieVPokoji;
 
       /* --- 9 · na plátno ------------------------------------------------ */
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -3121,8 +3131,8 @@ void main() {
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vystup);
         gl.uniform1i(stav.programy.kopia.u.uZdroj, 0);
         gl.uniform2f(stav.programy.kopia.u.uTexel, 1 / sirka, 1 / vyska);
-        gl.uniform1f(stav.programy.kopia.u.uFxaa, fxaa ? 1 : 0);
-        gl.uniform1f(stav.programy.kopia.u.uOstrenie, fxaa ? 0 : ostrenie);
+        /* Kým sa nazbierajú vzorky, hrana potrebuje silnejší filter. */
+        gl.uniform1f(stav.programy.kopia.u.uFilter, pohyb ? 0.72 : 0.78 - 0.40 * Math.min(n / 6, 1));
       });
 
       gl.bindVertexArray(null);

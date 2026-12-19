@@ -2233,7 +2233,8 @@ function kvAdresa(kluc, zaloha) {
           if (jas > 0.42) return M.panel;
           /* Drevo má výrazne teplý odtieň — červená nad modrou o polovicu. */
           if (c[0] > c[2] * 1.45 && jas > 0.04 && jas < 0.40) return M.drevo;
-          return M.lak;
+          /* Na hliníku Soltecu je odraz okolia výraznejší než na oceli. */
+          return model().kvGeom ? M.lak : M.elox;
         };
 
         /* Či je skutočné 3D k dispozícii, musí byť jasné ešte pred stavbou
@@ -2392,27 +2393,12 @@ function kvAdresa(kluc, zaloha) {
              a oko rozdiel v rozlíšení počas pohybu nezachytí. Po pustení sa
              scéna prekreslí naplno. Rovnaký princíp mal aj doterajší maliar;
              tu je len navrch adaptívny krok, ktorý sa sám prispôsobí stroju. */
-          /* Strop hustoty 2. Hrany vyhladzuje štvornásobné MSAA, takže nad
-             dvojnásobkom už oko rozdiel nevidí — telefón s hustotou 3 by však
-             kreslil 2,25-krát viac pixelov než pri 2 a na slabšom kuse by sa
-             otáčanie trhalo. Slabý stroj (≤ 4 GB a ≤ 4 jadrá) kreslí v 1,5:
-             s MSAA ostanú hrany čisté, práce je o polovicu menej. */
-          /* Strop 1,5 pre slabý stroj je len odhad z pamäte a počtu jadier.
-             Lacný telefón má pritom často displej s hustotou 3 — plátno
-             v 1,5 potom prehliadač zväčšuje dvojnásobne a každá hrana je
-             rozmazaný schod. Keď taký stroj pri otáčaní ukáže, že v plnej
-             kvalite drží frekvenciu displeja, strop sa zdvihne na 2. Ak by
-             potom nestíhal, vráti sa na 1,5 natrvalo. Zmena sa prejaví až
-             v pokoji, aby sa plátno nemenilo pod rukou. */
           const vPohybe = motionDetail;
-          /* Displej s hustotou 3 (iPhone, lepšie Androidy) dostane na silnom
-             stroji plnú hustotu: na malom plátne telefónu je rozdiel medzi
-             2 a 3 vidieť na každej tenkej hrane profilu. Keď by stroj pri
-             otáčaní nestíhal, strop sa natrvalo vráti na 2 (nižšie). */
+          /* Pamäť a počet jadier nehovoria, ako rýchlo kreslí grafika.
+             Začíname v plnej kvalite. Rozlíšenie sa mení medzi ťahmi,
+             aby sa počas otáčania nezahodila história vyhladzovania. */
           if (painter3D.hustotaStrop === undefined) {
-            const slaby = Number(navigator.deviceMemory || 8) <= 4
-              && Number(navigator.hardwareConcurrency || 8) <= 4;
-            painter3D.hustotaStrop = slaby ? 1.5 : ((window.devicePixelRatio || 1) >= 2.5 ? 3 : 2);
+            painter3D.hustotaStrop = (window.devicePixelRatio || 1) >= 2.5 ? 3 : 2;
           }
           if (!vPohybe && painter3D.hustotaNavrh) {
             painter3D.hustotaStrop = painter3D.hustotaNavrh;
@@ -2433,13 +2419,6 @@ function kvAdresa(kluc, zaloha) {
              v grafickej pamäti stovky megabajtov a prehliadač by ho zhodil. */
           if (dpr > 2) dpr = Math.max(2, Math.min(dpr, Math.sqrt(1.3e6 / Math.max(1, cssW * cssH))));
           if (!vPohybe) { painter3D.casy.length = 0; painter3D.poslednyCas = 0; }
-          /* Vždy v plných pixeloch displeja — aj počas ťahania.
-
-             Doterajší vykresľovač si v pohybe uberal rozlíšenie až na 0,4
-             a práve to divák vidí ako kockovanie: hrana profilu prestane byť
-             hranou. Keď sa musí ubrať, uberá sa na výpočte (vzorky tieňa,
-             zatienenie v kútoch, žiara, kresba dlažby) — to pri otáčaní
-             nikto nerozozná. */
           const w = Math.max(2, Math.round(cssW * dpr));
           const h = Math.max(2, Math.round(cssH * dpr));
           if (surface.width !== w || surface.height !== h) { surface.width = w; surface.height = h; }
@@ -2584,6 +2563,15 @@ function kvAdresa(kluc, zaloha) {
                  snímku prehliadača, stránka medzi nimi reaguje a prvý
                  pohyb doostrovanie zruší. Stroj bez grafickej karty
                  (stovky ms na snímok) dostane štyri. */
+              /* Na hustom displeji by prvé ťahanie muselo čakať na
+                 osem pomalých snímok. Náklady už poznáme z doostrenia.
+                 Dve pomalé vzorky stačia na úvodný odhad, ďalej
+                 rozhoduje len skutočná rýchlosť pri otáčaní. */
+              if (dpr > 1.5 && !painter3D.odmeranyPohyb && !document.hidden) {
+                const cas = teraz - (predoslyRamec || zaciatok);
+                painter3D.pomale = cas > 50 ? (painter3D.pomale || 0) + 1 : 0;
+                if (painter3D.pomale >= 2) painter3D.hustotaStrop = 1.5;
+              }
               if (predoslyRamec) {
                 const odstup = teraz - predoslyRamec;
                 if (odstup > 250) strop = Math.min(strop, 4);
@@ -2610,35 +2598,21 @@ function kvAdresa(kluc, zaloha) {
             const odstup = painter3D.poslednyCas ? teraz - painter3D.poslednyCas : 0;
             painter3D.poslednyCas = teraz;
             const c = painter3D.casy;
-            if (odstup > 0 && odstup < 2000) c.push(odstup);
+            if (odstup > 0 && !document.hidden) c.push(odstup);
             if (c.length > 8) c.shift();
             if (c.length === 8) {
+              painter3D.odmeranyPohyb = true;
               const m = c.slice().sort((a, b) => a - b)[4];
-              /* Nadol hneď, nahor opatrne. Keď stroj nestíha, divák to vidí
-                 okamžite; keď stíha, jeden rýchly snímok ešte nič nedokazuje.
-                 Ubratý stupeň znamená menej vzoriek tieňa a menej kresby na
-                 dlažbe — nie menšie plátno. */
-              const chcem = m > 30 ? painter3D.stupen - 1
-                          : m < 13 ? painter3D.stupen + 1
-                          : painter3D.stupen;
-              const novy = Math.max(0, Math.min(2, chcem));
-              /* Hustota plátna pre slabý stroj — pozri strop vyššie. Snímok
-                 pod 18 ms v plnej kvalite znamená, že stroj stíha frekvenciu
-                 displeja aj s rezervou na viac pixelov. */
-              const displej = window.devicePixelRatio || 1;
-              if (!painter3D.hustotaZamknuta && painter3D.hustotaStrop > 2 && m > 22) {
-                /* Plná hustota 3 sa nestíha: späť na 2, natrvalo. */
-                painter3D.hustotaNavrh = 2;
-                painter3D.hustotaZamknuta = true;
-              } else if (!painter3D.hustotaZamknuta && painter3D.hustotaStrop < 2 && displej > painter3D.hustotaStrop
-                && painter3D.stupen === 2 && m < 18) {
-                painter3D.hustotaNavrh = 2;
-                painter3D.hustotaZvysena = true;
-              } else if (painter3D.hustotaZvysena && !painter3D.hustotaZamknuta && novy === 0 && m > 30) {
-                painter3D.hustotaNavrh = 1.5;
-                painter3D.hustotaZamknuta = true;
+              /* Dve nezávislé rýchle série zabránia kolísaniu.
+                 Pri poklese pod 45 snímok za sekundu uberieme hneď. */
+              c.length = 0;
+              painter3D.rychle = m < 17 ? (painter3D.rychle || 0) + 1 : 0;
+              if (m > 22 || painter3D.rychle >= 2) {
+                const krok = m > 50 ? -2 : m > 22 ? -1 : 1;
+                painter3D.stupen = Math.max(0, Math.min(2, painter3D.stupen + krok));
+                painter3D.hustotaNavrh = [1.5, 2, 3][painter3D.stupen];
+                painter3D.rychle = 0;
               }
-              if (novy !== painter3D.stupen) { painter3D.stupen = novy; c.length = 0; }
             }
           }
           return hotovo;
@@ -7695,6 +7669,9 @@ function kvAdresa(kluc, zaloha) {
         };
 
         const renderAll = () => {
+          /* Horná lišta webu hovorí o vlastnej výrobe. Pri Soltecu to neplatí,
+             tak ju podľa zvoleného modelu prepne CSS (data-kv-znacka). */
+          if (model().kvGeom) delete cfgRoot.dataset.kvZnacka; else cfgRoot.dataset.kvZnacka = 'soltec';
           clampIdx();
           const m = model();
           cfgRoot.querySelectorAll('[data-sp-model]').forEach((b) => {
