@@ -3933,7 +3933,6 @@ if (typeof window !== 'undefined' && !window.kvChat
     const nastavHeroDok = (skryt) => {
       if (dok.classList.contains('je-hero-skryty') === skryt) return;
       dok.classList.toggle('je-hero-skryty', skryt);
-      doc.documentElement.classList.toggle('ma-hero-dok-skryty', skryt);
     };
     const jeMobil = () => window.matchMedia('(max-width: 759px)').matches;
     /* Na telefóne sa pás ukáže až po odscrollovaní: hore na úvode by len
@@ -3943,22 +3942,31 @@ if (typeof window !== 'undefined' && !window.kvChat
        žiadne meranie rozloženia, takže sa nič netrasie. Dve hranice (skryť
        pod 60 %, ukázať nad 100 %) zabránia poskakovaniu okolo jednej. */
     let hranica = 0;
+    /* Hranica: výzvy úvodu práve odišli pod hlavičku (pás by ich inak
+       zdvojoval). Bez úvodu stačí polovica okna. */
     const prepocitaj = () => {
-      const r = hero ? hero.getBoundingClientRect() : null;
-      hranica = r && r.height > 0 ? Math.max(120, r.bottom + window.scrollY - window.innerHeight * 0.55) : window.innerHeight * 0.5;
+      const vyzvy = hero ? hero.querySelector('.kh-hero__actions') : null;
+      const r = vyzvy ? vyzvy.getBoundingClientRect() : null;
+      const hlava = doc.querySelector('.kh-hlavicka, header');
+      const hv = hlava ? hlava.getBoundingClientRect().height : 64;
+      hranica = r && r.height > 0 ? Math.max(120, r.bottom + window.scrollY - hv) : window.innerHeight * 0.5;
     };
-    let pritomnyFormular = false;
     let skryty = true;
-    /* Majiteľ: spodný pás nesmie pri scrollovaní miznúť a vracať sa —
-       na telefóne je stále na mieste (úvod aj formulár s ním rátajú cez
-       --kv-dok). Skrýva sa len pri otvorenej klávesnici a menu. */
-    const STALE = true;
+    /* Majiteľ (19. 12. 2026): navrchu stránky (na úvode) pás nie je — hore
+       sú rovnaké výzvy priamo v úvode. Ukáže sa, až keď človek odscrolluje
+       pod výzvy úvodu, a potom ostáva aj pri scrollovaní späť hore. Zmizne
+       až úplne navrchu. Na kontakte a ďakovnej stránke nie je vôbec
+       (telefón aj formulár sú tam priamo na stránke), v konfigurátore
+       ho stránka vôbec nemá. Skrytie len posúva vlastnú vrstvu pásu, takže
+       pod ním nič neposkočí. */
+    const bezPasu = /kontakt|dakujeme/.test(window.location.pathname);
     const vyhodnot = () => {
-      if (!jeMobil() || STALE) { skryty = false; nastavHeroDok(false); return; }
+      if (!jeMobil()) { skryty = false; nastavHeroDok(false); return; }
+      if (bezPasu) { skryty = true; nastavHeroDok(true); return; }
       const y = window.scrollY;
       if (skryty && y > hranica) skryty = false;
-      else if (!skryty && y < hranica * 0.6) skryty = true;
-      nastavHeroDok(skryty || pritomnyFormular);
+      else if (!skryty && y < 24) skryty = true;
+      nastavHeroDok(skryty);
     };
     let cakaS = false;
     const naScroll = () => { if (!cakaS) { cakaS = true; requestAnimationFrame(() => { cakaS = false; vyhodnot(); }); } };
@@ -3967,13 +3975,6 @@ if (typeof window !== 'undefined' && !window.kvChat
     window.addEventListener('scroll', naScroll, { passive: true });
     window.addEventListener('resize', () => { prepocitaj(); naScroll(); }, { passive: true });
     window.addEventListener('load', () => { prepocitaj(); naScroll(); }, { once: true });
-    const formular = doc.getElementById('ponuka');
-    if (formular && 'IntersectionObserver' in window) {
-      new IntersectionObserver((z) => {
-        pritomnyFormular = z[0].isIntersecting && z[0].intersectionRect.height > window.innerHeight * 0.35;
-        vyhodnot();
-      }, { threshold: [0, 0.15, 0.3, 0.5, 0.7, 1] }).observe(formular);
-    }
     dok.classList.add('je-pripraveny');
 
     /* Pás je `position: fixed` k spodku okna. Klávesnica na telefóne okno
