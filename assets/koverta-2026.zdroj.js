@@ -4623,7 +4623,10 @@ if (typeof window !== 'undefined' && !window.kvChat
   document.addEventListener('DOMContentLoaded', () => {
     const q = new URLSearchParams(window.location.search);
     const w = Number(q.get('w')), l = Number(q.get('l'));
-    if (w > 0 && l > 0) vloz(`Mám záujem o rozmer ${w} × ${l} mm.`);
+    /* Konfigurátor si dopyt píše sám a rozmer v ňom je — veta navrch by
+       ho zopakovala. */
+    const vKonfiguratore = /konfigurator/.test(window.location.pathname);
+    if (w > 0 && l > 0 && !vKonfiguratore) vloz(`Mám záujem o rozmer ${w} × ${l} mm.`);
     if (window.location.hash === '#ponuka') {
       const odkaz = document.querySelector('a[data-k-dopyt][href$="#ponuka"]');
       if (odkaz && !(w > 0)) vloz(odkaz.dataset.kDopyt);
