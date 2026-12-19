@@ -2419,6 +2419,15 @@ function kvAdresa(kluc, zaloha) {
             painter3D.hustotaNavrh = 0;
           }
           let dpr = Math.max(1, Math.min(painter3D.hustotaStrop, window.devicePixelRatio || 1));
+          /* V pokoji vždy plné rozlíšenie displeja. Strop pre slabší stroj
+             (1,5) platí len počas otáčania — zastavený obraz sa inak kreslil
+             v 1,5 a prehliadač ho na Retine rozťahoval na 2: rám aj lamely
+             strechy boli rozmazané. Zastavený snímok sa kreslí raz, takže
+             plné rozlíšenie ho nespomalí. */
+          if (!vPohybe) {
+            const displej = window.devicePixelRatio || 1;
+            dpr = Math.max(dpr, Math.max(1, Math.min(displej, displej >= 2.5 ? 3 : 2)));
+          }
           /* Hustota nad 2 len do rozumnej plochy plátna: na celej obrazovke
              telefónu by plátno v hustote 3 so štvornásobným MSAA zabralo
              v grafickej pamäti stovky megabajtov a prehliadač by ho zhodil. */
