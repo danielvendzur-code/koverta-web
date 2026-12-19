@@ -15292,3 +15292,39 @@ html, html * { -webkit-tap-highlight-color: transparent; }
   .kh-dock:not(.je-pripraveny) { transform: translate3d(0, calc(100% + 12px), 0) !important; opacity: 0 !important; pointer-events: none; transition: none !important; }
   .kh-dock.je-pripraveny { transition: transform 260ms cubic-bezier(.2, .8, .2, 1), opacity 180ms ease; }
 }
+
+/* Úvod podstránok na telefóne (19. 12. 2026): vyplní prvú obrazovku.
+   Spodný pás je navrchu skrytý, takže sa s ním neráta. Text, výzvy a pás
+   údajov sú vždy dole s rovnakými rozostupmi na každej podstránke; fotka
+   zaberie všetko nad nimi — dlhší text ju len trocha zmenší. */
+@media (max-width: 759px) {
+  body:not(.k-home) .k .kh-hero.kh-hero { min-height: calc(100svh - var(--kv-hlava, 65px)) !important; display: flex !important; flex-direction: column !important; }
+  body:not(.k-home) .k .kh-hero .kh-hero__bg { flex: 1 1 0 !important; min-height: 210px !important; height: auto !important; aspect-ratio: auto !important; }
+  body:not(.k-home) .k .kh-hero .kh-hero__bg picture { display: block; height: 100%; }
+  body:not(.k-home) .k .kh-hero .kh-hero__bg img,
+  body:not(.k-home) .k .kh-hero .kh-hero__bg img[src*="koverta-zahradny-pristresok-slovensky-grob"] {
+    width: 100% !important; height: 100% !important; aspect-ratio: auto !important; object-fit: cover;
+  }
+  body:not(.k-home) .k .kh-hero__inner { flex: none !important; padding-bottom: 24px !important; }
+  body:not(.k-home) .k .kh-hero__box { justify-content: flex-start !important; min-height: 0 !important; }
+  body:not(.k-home) .k .kh-hero__box > .k-display,
+  body:not(.k-home) .k .kh-hero__box > .kh-hero__lead,
+  body:not(.k-home) .k .kh-hero__box > .kh-hero__actions { min-height: 0 !important; height: auto !important; }
+  body:not(.k-home) .k .kh-hero__box > .k-display { margin: 0 0 12px !important; }
+  body:not(.k-home) .k .kh-hero__box > .kh-hero__lead { margin: 0 0 20px !important; }
+  body:not(.k-home) .k .kh-hero__box > .kh-hero__actions { margin: 0 !important; }
+  body:not(.k-home) .k .kh-hero__box > .kh-hero__trust { display: grid !important; margin: 20px 0 0 !important; }
+}
+/* Pás údajov na telefóne: tri údaje vedľa seba, každá hodnota aj popis
+   na jednom riadku. Stĺpce majú šírku podľa textu (nie tretinu), takže sa
+   krátke údaje nenaťahujú a dlhé sa nelámu. */
+@media (max-width: 619px) {
+  body:not(.k-home) .k .kh-hero__box > .kh-hero__trust { display: flex !important; justify-content: space-between; gap: 0; margin-top: 20px !important; }
+  body:not(.k-home) .k .kh-hero__trust .kh-hero__chip {
+    display: block !important; flex: 1 1 auto; min-width: 0; min-height: 0 !important; text-align: left !important;
+    margin: 0 !important; padding: 2px 12px !important; white-space: nowrap; font-size: 11px !important;
+  }
+  body:not(.k-home) .k .kh-hero__trust .kh-hero__chip:first-child { padding-left: 0 !important; }
+  body:not(.k-home) .k .kh-hero__trust .kh-hero__chip:last-child { padding-right: 0 !important; }
+  body:not(.k-home) .k .kh-hero__trust .kh-hero__chip strong { display: block; margin: 0 0 4px !important; font-size: 14px !important; }
+}
