@@ -145,7 +145,8 @@ function assert(condition, message) {
     for (const [k, v] of [['meno', 'Koverta audit test'], ['email', 'qa@example.invalid'], ['telefon', '+421900000000']]) {
       assert(telo[k] === v, 'Enquiry lost a field: ' + k);
     }
-    await page.waitForURL(/dakujeme\/\?contact_posted=true/, { timeout: 5000 });
+    /* Animácia odosielania dohrá pred ďakovnou stránkou (poistka 9 s). */
+    await page.waitForURL(/dakujeme\/\?contact_posted=true/, { timeout: 12000 });
     console.log('FORM_PASS validation, name+phone required, all fields, thank-you page, nothing sent to a server');
 
     await desktop.close();
