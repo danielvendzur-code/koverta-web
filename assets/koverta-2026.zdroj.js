@@ -1529,8 +1529,19 @@ if (typeof window !== 'undefined' && !window.kvChat
       return sk;
     };
 
+    /* Rozmer v texte („9 x 6“, „9x6 m“, „5,2 × 6“, „5000x6000“) v mm.
+       Slová „9“ a „6“ samy osebe sadli aj na iné rozmery a ceny, preto
+       pri hľadaní rozmeru rozhoduje celý rozmer. */
+    const naMm = function (v) { v = parseFloat(v); return v < 30 ? Math.round(v * 1000) : (v < 1000 ? Math.round(v * 10) : Math.round(v)); };
+    const rozmerZ = function (text) {
+      const m = String(text || '').toLowerCase().replace(/[×✕✖]/g, 'x').replace(/(\d),(\d)/g, '$1.$2')
+        .match(/(\d+(?:\.\d+)?)\s*(?:m|cm|mm)?\s*x\s*(\d+(?:\.\d+)?)/);
+      return m ? [naMm(m[1]), naMm(m[2])] : null;
+    };
+
     const render = (q) => {
       const nq = norm(q);
+      const hladanyRozmer = rozmerZ(q);
       /* Čísla nechávame aj jednoznakové („9 × 6 m“), písmená až od dvoch. */
       /* Predložky a spojky nič nehľadajú, len rozostrujú — „pergola na
          terasu" má hľadať pergolu a terasu. */
@@ -1562,7 +1573,19 @@ if (typeof window !== 'undefined' && !window.kvChat
       });
 
       const vsetky = zdroj()
-        .map(function (it) { return { it: it, score: skore(it, skupiny, nq) }; })
+        .map(function (it) {
+          let sc = skore(it, skupiny, nq);
+          if (hladanyRozmer) {
+            if (it.rz === undefined) it.rz = rozmerZ(it.title);
+            if (it.rz) {
+              const a = hladanyRozmer, b = it.rz;
+              if (a[0] === b[0] && a[1] === b[1]) sc = Math.max(sc, 1) + 40;
+              else if (a[0] === b[1] && a[1] === b[0]) sc = Math.max(sc, 1) + 30;
+              else sc *= 0.25;
+            }
+          }
+          return { it: it, score: sc };
+        })
         .filter(function (r) { return r.score > 0; })
         .sort(function (a, b) { return b.score - a.score; });
 
@@ -3181,9 +3204,33 @@ if (typeof window !== 'undefined' && !window.kvChat
     };
 
     modal.querySelectorAll('[data-k-modal-close]').forEach((b) => b.addEventListener('click', zavri));
+    /* Formulár priamo na stránke (sekcia #ponuka). Keď ho človek už vidí,
+       okno s tým istým formulárom nad ním je zbytočné — stačí doň skočiť. */
+    const vstavany = () => {
+      const s = document.getElementById('ponuka');
+      if (!s || modal.contains(s)) return null;
+      const f = s.querySelector('form[data-k-dopyt]');
+      return f && f.offsetParent !== null ? f : null;
+    };
+    const naVstavany = (f, plynulo) => {
+      const sekcia = document.getElementById('ponuka');
+      const r = sekcia.getBoundingClientRect();
+      if (r.top < 0 || r.top > window.innerHeight * 0.6) {
+        sekcia.scrollIntoView({ behavior: plynulo && !REDUCED.matches ? 'smooth' : 'auto', block: 'start' });
+      }
+      const prve = f.querySelector('input:not([type="hidden"]):not([type="file"])');
+      if (prve && !window.matchMedia('(hover: none)').matches) window.setTimeout(() => prve.focus({ preventScroll: true }), plynulo ? 400 : 0);
+    };
+    const vidnoVstavany = (f) => {
+      const r = f.getBoundingClientRect();
+      return r.top < window.innerHeight * 0.85 && r.bottom > window.innerHeight * 0.25;
+    };
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href*="#ponuka"], button[data-k-dopyt-open], [data-k-modal-open]');
       if (!a || modal.contains(a)) return;
+      const f = vstavany();
+      if (f && f.contains(a)) return;
+      if (f && vidnoVstavany(f)) { e.preventDefault(); naVstavany(f, true); return; }
       e.preventDefault(); otvor(a);
     });
     document.addEventListener('keydown', (e) => {
@@ -3196,7 +3243,12 @@ if (typeof window !== 'undefined' && !window.kvChat
       if (e.shiftKey && document.activeElement === prvy) { e.preventDefault(); posledny.focus(); }
       else if (!e.shiftKey && document.activeElement === posledny) { e.preventDefault(); prvy.focus(); }
     });
-    if (location.hash === '#ponuka') otvor(null);
+    if (location.hash === '#ponuka') {
+      /* Odkaz z pätičky (…/kontakt#ponuka): prehliadač už zroloval na
+         formulár na stránke, okno s rovnakým formulárom by ho prekrylo. */
+      const f = vstavany();
+      if (f) naVstavany(f, false); else otvor(null);
+    }
 
     /* Okno s dopytom sa samo otvorí najviac raz za návštevu: po 50 s na
        stránke alebo na počítači vtedy, keď myš odchádza z okna. Nie

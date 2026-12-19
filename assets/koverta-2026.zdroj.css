@@ -13865,6 +13865,10 @@ body:not(.k-home) .k .kh-hero__chip {
    výzva a rovnaký formulár sa otvorí v prístupnom modale bez duplikovania polí.
    ========================================================================== */
 
+/* Zamknutý posun (okno s dopytom, menu, hľadanie) skrýval na počítači
+   s klasickým posuvníkom posuvník a celá stránka pod oknom uskočila
+   o jeho šírku. Miesto pre posuvník preto ostáva vždy rezervované. */
+html { scrollbar-gutter: stable; }
 body.ma-kh-modal { overflow: hidden; }
 .kh-form__pasca {
   position: fixed !important; left: -10000px !important; top: auto !important;

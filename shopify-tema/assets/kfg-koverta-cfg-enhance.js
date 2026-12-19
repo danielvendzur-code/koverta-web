@@ -702,8 +702,9 @@
     var vybrana = document.querySelector(ROOT + ' [data-sp-frame-color][aria-pressed="true"]');
     if (!vybrana) return;
     var index = vybrana.getAttribute('data-sp-frame-color');
-    if (q.get('farba') === index) return;
+    if (q.get('farba') === index && !q.has('ral')) return;
     q.set('farba', index);
+    q.delete('ral');
     try { history.replaceState(history.state, '', location.pathname + '?' + q.toString()); } catch (e) {}
   }
 
@@ -711,10 +712,23 @@
     var q;
     try { q = new URLSearchParams(location.search); } catch (e) { return; }
     var index = q.get('farba');
-    if (!/^\d{1,2}$/.test(index || '')) return;
+    /* Produktová stránka posiela farbu ako kód RAL (`ral=9010`) — poradie
+       farieb v palete sa môže zmeniť, kód nie. Má prednosť pred indexom. */
+    var ral = q.get('ral');
+    if (!/^\d{4}$/.test(ral || '')) ral = '';
+    if (!ral && !/^\d{1,2}$/.test(index || '')) return;
     var pokusov = 0;
     (function skus() {
-      var b = document.querySelector(ROOT + ' [data-sp-frame-color="' + index + '"]');
+      var b = null;
+      if (ral) {
+        var vsetky = document.querySelectorAll(ROOT + ' [data-sp-frame-color]');
+        for (var i = 0; i < vsetky.length; i++) {
+          if (/RAL\s*(\d{4})\s*$/.test(vsetky[i].getAttribute('title') || '') && RegExp.$1 === ral) { b = vsetky[i]; break; }
+        }
+        if (!b && vsetky.length) return;
+      } else {
+        b = document.querySelector(ROOT + ' [data-sp-frame-color="' + index + '"]');
+      }
       if (!b) { if (++pokusov < 80) window.setTimeout(skus, 125); return; }
       if (b.getAttribute('aria-pressed') !== 'true') b.click();
     })();

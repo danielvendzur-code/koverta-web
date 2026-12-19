@@ -1435,6 +1435,15 @@ function kvAdresa(kluc, zaloha) {
            hĺbke; na bočnej strane bez steny stredný stĺp chýba a zadná či
            predná stena nad 4 m pridá stĺp do stredu čela. Kreslenie, počet
            stĺpov, LED aj test čítajú tento jeden zoznam. */
+        /* Os stredného radu pri Koverte pre 3 autá. Na realizácii delí šírku
+           na 3 m a 6 m — 3 m od ľavého boku pri pohľade od vjazdu (pokyn
+           majiteľa). Bez údaja v dátach ostáva v strede. */
+        const kvStredRadY = (W) => {
+          const t = model().kvTriAuta;
+          const od = t && Number(t.stredOd);
+          if (!od || od <= 0 || od >= W) return W / 2;
+          return t.stredZ === 'py0' ? od : W - od;
+        };
         const kvMiestaStlpov = () => {
           const xs = postXs(), n = xs.length, W = widthMM();
           const vsun = kvMeasured() ? kvMeasured().postInset : Number(model().postInset) || 0;
@@ -1449,7 +1458,7 @@ function kvAdresa(kluc, zaloha) {
                pozdĺžnym nosníkom, ako na realizácii Klokočov (3 × 3 stĺpy). */
             const b = kvBand();
             if (b && b.stredRad) {
-              out.push({ px, py: Math.round(W / 2 - rz.w / 2), xi, rz: Object.assign({}, rz, { roh: false }), celo: false, strana: 2 });
+              out.push({ px, py: Math.round(kvStredRadY(W) - rz.w / 2), xi, rz: Object.assign({}, rz, { roh: false }), celo: false, strana: 2 });
             }
           });
           kvStlpyVCele().forEach((s) => {
@@ -2210,6 +2219,10 @@ function kvAdresa(kluc, zaloha) {
           if (face.bg) return M.dlazba;
           if (face.material === 'zinc') return M.zinok;
           if (face.material === 'latka') return M.latka || M.lak;
+          /* Lemovanie je dlhá zvislá plocha natretá tou istou farbou ako
+             rám. S leskom laku zrkadlila svetlý opar pri horizonte a spredu
+             pôsobila ako zadymený pás inej farby (hlásenie majiteľa). */
+          if (face.material === 'fascia' && M.lakMat) return M.lakMat;
           const text = String(face.sourceFill || '');
           const c = window.KvRender3D.rozlozFarbu(text);
           if (c[3] < 0.96) return M.sklo;
@@ -5295,7 +5308,7 @@ function kvAdresa(kluc, zaloha) {
                z dvojice C profilov ako obvodový rám, nesú ho stĺpy stredného
                radu a väznice sa doň zapájajú z oboch strán (Klokočov). */
             const stredRad = Boolean(kvBand() && kvBand().stredRad);
-            const midY0 = Math.round(W / 2) - RAM_PAR, midY1 = Math.round(W / 2) + RAM_PAR;
+            const midY0 = Math.round(kvStredRadY(W)) - RAM_PAR, midY1 = Math.round(kvStredRadY(W)) + RAM_PAR;
             const vazUseky = stredRad ? [[inY0, midY0], [midY1, inY1]] : [[inY0, inY1]];
 
             /* --- spojovací kov. V exporte je 24 kusov spojok: v rohoch, kde
@@ -5840,7 +5853,10 @@ function kvAdresa(kluc, zaloha) {
               const pataHore = Math.max(...vertices.filter((q, i) => ref.vertices[i][2] < PATA_Z).map(q => q[2])) - 2;
               const zZlab = 2543.5 + H - 2398 + 6;
               const dx = outletX - pipeX;
-              const ohyb = 110;
+              /* Kolená sú tvarovky: krátky oblúk s polomerom tesne nad
+                 polomerom rúry. Dlhý 110 mm oblúk robil zo šikminy krivú
+                 „S“ rúru (hlásenie majiteľa z 19. 12. 2026). */
+              const ohyb = Math.round(radius * 1.6);
               const bodyDraha = [[pipeX, pataHore]];
               /* Dráha presne podľa pôvodnej siete „four“: rúra ide po stĺpe
                  hore takmer pod rám, potom mierne stúpajúcou šikminou tesne
@@ -5870,6 +5886,17 @@ function kvAdresa(kluc, zaloha) {
                 }
               }
               draha.push(bodyDraha[bodyDraha.length - 1]);
+              /* Objímky tvaroviek: na oboch koncoch každého kolena krátky
+                 prstenec o pár mm širší než rúra — tak koleno vyzerá ako
+                 nasunutá tvarovka, nie ako ohnutá hadica. */
+              const objimky = [];
+              for (let i = 1; i < bodyDraha.length - 1; i++) {
+                const [a, b, c] = [bodyDraha[i - 1], bodyDraha[i], bodyDraha[i + 1]];
+                const d1 = Math.hypot(b[0] - a[0], b[1] - a[1]), d2 = Math.hypot(c[0] - b[0], c[1] - b[1]);
+                const r = Math.min(ohyb, d1 * 0.45, d2 * 0.45);
+                objimky.push([[b[0] + (a[0] - b[0]) * r / d1, b[1] + (a[1] - b[1]) * r / d1], [(a[0] - b[0]) / d1, (a[1] - b[1]) / d1]]);
+                objimky.push([[b[0] + (c[0] - b[0]) * r / d2, b[1] + (c[1] - b[1]) * r / d2], [(c[0] - b[0]) / d2, (c[1] - b[1]) / d2]]);
+              }
               const SEG = 20, krzy = [];
               draha.forEach((q, i) => {
                 const pr = draha[Math.max(0, i - 1)], nx = draha[Math.min(draha.length - 1, i + 1)];
@@ -5887,6 +5914,26 @@ function kvAdresa(kluc, zaloha) {
                 quad([A.p, B.p, C.p, D.p], frame, { normal: faceNormal([A.p, B.p, C.p, D.p]), vertexNormals: [A.n, B.n, C.n, D.n], cull: false, edge: false });
                 rurTroj += 2;
               }
+              objimky.forEach(([q, smer]) => {
+                const n = [smer[1], 0, -smer[0]];
+                const kruh = (posun, rr) => [...Array(SEG)].map((_, k) => {
+                  const a = k * Math.PI * 2 / SEG, c = Math.cos(a), sn = Math.sin(a);
+                  const nor = [n[0] * c, sn, n[2] * c];
+                  return { p: [q[0] + smer[0] * posun + nor[0] * rr, pipeY + nor[1] * rr, q[1] + smer[1] * posun + nor[2] * rr], n: nor };
+                });
+                const A0 = kruh(-4, radius + 3), A1 = kruh(26, radius + 3);
+                const I0 = kruh(-4, radius), I1 = kruh(26, radius);
+                for (let k = 0; k < SEG; k++) {
+                  const k1 = (k + 1) % SEG;
+                  const P = [A0[k].p, A0[k1].p, A1[k1].p, A1[k].p];
+                  quad(P, frame, { normal: faceNormal(P), vertexNormals: [A0[k].n, A0[k1].n, A1[k1].n, A1[k].n], cull: false, edge: false });
+                  /* Čelá objímky — inak by bolo pod uhlom vidieť škáru. */
+                  [[I0, A0, -1], [I1, A1, 1]].forEach(([I, A, zn]) => {
+                    const Q = [I[k].p, I[k1].p, A[k1].p, A[k].p];
+                    quad(Q, frame, { normal: [smer[0] * zn, 0, smer[1] * zn], cull: false, edge: false });
+                  });
+                }
+              });
               kvAccessoryGeometry.gutter = {enabled:true,source:ref.source,
                 x0:L-146.5,x1:L-21.5,y0:9.4+pipeY-55,y1:W-10,
                 zBottom:2543.5+H-2398,zTop:2611+H-2398,outletX:L-84,

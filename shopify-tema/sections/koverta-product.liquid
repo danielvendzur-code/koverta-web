@@ -24,6 +24,13 @@
   assign length_mm = product.metafields.koverta.length_mm.value | default: 0 | plus: 0
   assign dimension = product.metafields.koverta.dimension_label.value | default: product.title
   assign configurator_url = product.metafields.koverta.configurator_url.value | default: '' | remove: 'https://koverta.sk' | remove: 'https://www.koverta.sk' | replace: '/pages/nove-konfigurator', '/pages/konfigurator'
+  comment
+    Prístrešok pre 3 autá je v konfigurátore ako šírka 9 m (hĺbka 6 m);
+    produkt nemá vlastné pole s adresou konfigurátora.
+  endcomment
+  if configurator_url == blank and product.handle == 'pristresok-pre-3-auta-9-x-6m'
+    assign configurator_url = '/pages/konfigurator?page=koverta&w=9000&l=6000'
+  endif
 
   comment
     Produkt bez metapolí (starý produkt alebo ručne založený, napr. pre 3 autá

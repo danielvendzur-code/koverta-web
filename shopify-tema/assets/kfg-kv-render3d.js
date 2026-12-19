@@ -143,6 +143,9 @@
        tak, ako je, antracit na stĺpe vyjde o dve tretiny svetlejší. Odmerané
        na tom istom zábere oboma vykresľovačmi. */
     lak:      { kov: 0.02, drsnost: 0.58, odraz: 0.80 },
+    /* Ten istý lak na dlhej zvislej ploche (lemovanie): matnejší, aby
+       nezrkadlil opar oblohy ako závoj. */
+    lakMat:   { kov: 0.00, drsnost: 0.86, odraz: 0.80 },
     /* Pozinkovaný plech podhľadu je zdola jediné, čo z konštrukcie vidno,
        a je celý v tieni. Odrazivosť je vyššia než u hliníka zámerne: zinok
        je svetlý a matný, hliník tmavší a zrkadlivý — kým mali obe rovnakú,
