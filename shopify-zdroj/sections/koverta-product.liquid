@@ -459,7 +459,7 @@
             <p class="kh-dakujem__fotky" data-k-fotky hidden>Fotky, ktoré ste vybrali, pošlite prosím e-mailom. Formulár ich k nám neprenesie.
               <a href="mailto:obchod@koverta.sk?subject=Fotky%20k%20dopytu">Poslať fotky na obchod@koverta.sk</a></p>
             <p class="kh-dakujem__spoj">Súri to? <a href="tel:+421948482266">+421 948 482 266</a> · <a href="mailto:obchod@koverta.sk">obchod@koverta.sk</a></p>
-            <p class="kh-dakujem__zaloha"><a data-k-mailto href="mailto:obchod@koverta.sk">Poslať ten istý dopyt aj e-mailom</a> <span>Ak by k nám formulár nedoručil, e-mail dôjde vždy.</span></p>
+            <p class="kh-dakujem__zaloha"><a data-k-mailto href="mailto:obchod@koverta.sk">Poslať ten istý dopyt aj e-mailom</a> <span>Ak by formulár neprešiel, napíšte nám priamo na e-mail.</span></p>
             <button class="k-link" type="button" data-k-znova>Poslať ďalší dopyt <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <div class="kh-dakujem kh-dakujem--chyba" data-k-chyba hidden>
@@ -506,7 +506,7 @@
           </div>
         </div>
         <div class="kh-faq__list" data-k-faq>
-          <details class="kh-faq__item"><summary><span>Čo je a čo nie je v cene?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>V cene je prístrešok, dohodnuté príslušenstvo, doprava, montáž a servis po celom Slovensku, bez príplatku za kilometre. V cene nie je betónový podklad ani elektroinštalácia, oboje naceňujeme samostatne.</p></div></details>
+          <details class="kh-faq__item"><summary><span>Čo je a čo nie je v cene?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>V cene je prístrešok, dohodnuté príslušenstvo, doprava a montáž po celom Slovensku, bez príplatku za kilometre. V cene nie je betónový podklad ani elektroinštalácia, oboje naceňujeme samostatne.</p></div></details>
           {%- if family != 'zahrada' and ma_rozmer -%}
           <details class="kh-faq__item"><summary><span>Zmestia sa pod {{ dimension }} {% case use_label %}{% when '1 auto' %}moje auto{% when '3 autá' %}tri autá{% else %}dve autá{% endcase %}?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Šírka {{ w_m }} m je v našom katalógu určená pre {{ use_label }}, hĺbka {{ l_m }} m pre bežné osobné autá. Pri SUV, dodávke alebo úzkom vjazde si rozmer overte v 3D konfigurátore, prípadne nám pošlite fotky miesta a rozmer navrhneme.</p></div></details>
           {%- endif -%}

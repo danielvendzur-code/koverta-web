@@ -152,7 +152,7 @@ function menuFotky() {
  * snippety a pôvodné meno ponecháme ako krátky zaraďovač. */
 const MAX_SNIPPET_BAJTOV = 180 * 1024;
 
-const PRESKOC = new Set(['node_modules', '.git', 'coordination', 'qa-artifacts',
+const PRESKOC = new Set(['node_modules', '.git', '.claude', 'coordination', 'qa-artifacts',
   'archiv-expivi', 'shopify-tema', 'shopify-zdroj', 'tools', 'test', 'interny-odhad-patiek']);
 const SHOPIFY_ZDROJ = path.join(KOREN, 'shopify-zdroj');
 

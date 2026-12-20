@@ -22,7 +22,7 @@ const crypto = require('node:crypto');
 
 const KOREN = path.resolve(__dirname, '..');
 const OPRAV = process.argv.includes('--oprav');
-const PRESKOC = new Set(['node_modules', '.git', 'coordination']);
+const PRESKOC = new Set(['node_modules', '.git', '.claude', 'coordination']);
 
 function html(adresar, zoznam = []) {
   for (const polozka of fs.readdirSync(adresar, { withFileTypes: true })) {
