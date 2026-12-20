@@ -13,7 +13,7 @@ const ok = (p, m) => { if (!p) chyby.push(m); };
   const p = await c.newPage();
   p.on('pageerror', (e) => chyby.push('pageerror: ' + e.message));
 
-  for (const [stranka, coCakame] of [['koverta', 'Prístrešok pre auto'], ['bio', 'Pergola'], ['zahrada', 'Záhradný prístrešok'], ['carport', 'Prístrešok pre auto'], ['canopy', 'Pergola']]) {
+  for (const [stranka, coCakame] of [['koverta', 'Prístrešok pre auto'], ['bio', 'Pergola'], ['zahrada', 'Záhradný prístrešok'], ['carport', 'Prístrešok pre auto'], ['canopy', 'Pevné prestrešenie']]) {
     await p.goto(`${B}/konfigurator/?page=${stranka}`, { waitUntil: 'load', timeout: 60000 });
     await p.waitForFunction(() => window.SP_TEST && window.SP_TEST.snapshot, null, { timeout: 30000 });
     await p.waitForTimeout(1200);

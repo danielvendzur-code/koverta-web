@@ -365,14 +365,16 @@
       body.push('Rozmer: ' + configuredSize + (configuredHeight ? ', výška ' + configuredHeight : '') + '.');
     }
     body.push('Umiestnenie: ' + placement.label + (placement.quoteOnly ? ' (na nacenenie)' : '') + '.');
-    if (frameColor) body.push('Farba konštrukcie: ' + frameColor + ' (cenový dopad na nacenenie).');
+    if (frameColor) body.push('Farba konštrukcie: ' + frameColor + '.');
     if (rows.length) {
       body.push('Zostava:');
       rows.forEach(function (row) {
         body.push('- ' + row.label + (row.value ? ': ' + row.value : ''));
       });
     }
-    body.push('Orientačná cena z konfigurátora: ' + total + ', vrátane DPH, dopravy aj montáže.');
+    body.push(/\d/.test(total)
+      ? 'Orientačná cena z konfigurátora: ' + total + ', vrátane DPH, dopravy aj montáže.'
+      : 'Cena zostavy: na individuálne nacenenie.');
     body.push('Položky označené „na nacenenie“ potvrdíme v ponuke.');
     body.push('');
     body.push('Meno:');
@@ -462,7 +464,7 @@
       var el = root.querySelector(selector);
       if (!el) return;
       var value = cleanText(el.textContent);
-      if (!value || value === '–') return;
+      if (!value || !/\d/.test(value)) return;
       var baseValue = value.replace(/^od\s+/i, '');
       /* Rozmer na mieru nemá číslo („Cena na vyžiadanie“) — bez „od“. */
       var nextValue = mustBeOpen && /\d/.test(baseValue) ? 'od ' + baseValue : baseValue;

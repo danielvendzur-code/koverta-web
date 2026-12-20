@@ -729,7 +729,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
           <label class="kh-field kh-field--subor">
             <span>Fotky miesta <small>nepovinné</small></span>
             <input type="file" name="contact[Prílohy][]" accept="image/*,application/pdf" multiple data-k-subory>
-            <small class="kh-field__hint">Stačí pár záberov miesta, kde má prístrešok stáť. Pomôžu nám pri návrhu aj pri cene.</small>
+            <small class="kh-field__hint">Priložiť môžete najviac 4 zábery miesta, kde má prístrešok stáť. Pomôžu nám pri návrhu aj pri cene.</small>
           </label>
 
           <label class="kh-form__suhlas"><input type="checkbox" name="contact[Súhlas]" value="Súhlasím s obchodnými podmienkami a so spracovaním osobných údajov" required><span>Súhlasím s <a href="../obchodne-podmienky/">obchodnými podmienkami</a> a so <a href="../ochrana-sukromia/">spracovaním osobných údajov</a> na účely vybavenia dopytu. Dopyt je nezáväzný.</span></label>
@@ -871,7 +871,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 
   /* Prvá otázka formulára sa predvyplní podľa toho, čo si človek skladal. */
   var CO = { koverta: 'Prístrešok pre auto', zahrada: 'Záhradný prístrešok',
-             bio: 'Pergola', canopy: 'Pergola', carport: 'Prístrešok pre auto' };
+             bio: 'Pergola', canopy: 'Pevné prestrešenie', carport: 'Prístrešok pre auto' };
   var co = CO[page];
   if (dopyt && co) {
     var vstup = dopyt.querySelector('[data-k-select-input]');
@@ -912,15 +912,15 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <script src="./scene-surface.js?v=5b130edc03"></script>
 <script src="./kv-render3d.js?v=220061f9c0"></script>
 <script src="./scene-life.js?v=439e41977e"></script>
-<script charset="utf-8" src="./soltec-premium.js?v=5c9e6a38e1"></script>
+<script charset="utf-8" src="./soltec-premium.js?v=4fdcd46356"></script>
 
 <!-- Doplnky ku konfigurátoru: zadanie rozmeru číslom, fullscreen bez scrollovania.
      Nadstavba nad runtime, nič v ňom neprepisuje. -->
-<script src="./koverta-cfg-enhance.js?v=9d979003f9"></script>
+<script src="./koverta-cfg-enhance.js?v=0794ad0a87"></script>
 
 <!-- Vzhľad konfigurátora 2026 (návrh Claude Design): hlavička panela, kroky,
      cenová lišta, nástroje nad 3D a okno scény. Logiku nemení. -->
-<script src="./kv-ui.js?v=1dd2eea8eb"></script>
+<script src="./kv-ui.js?v=c3a8ddced1"></script>
 
 <!-- Rozmer z adresy. Tabuľky rozmerov na podstránkach viedli do e-shopu,
      ktorý končí. Teraz vedú sem a rovno s rozmerom: ?w= je šírka, ?l= je
@@ -1052,6 +1052,6 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
     <div class="kf__bottom"><span>© 2026 Koverta. Všetky práva vyhradené.</span><nav aria-label="Právne informácie"><a href="../ochrana-sukromia/">Ochrana súkromia</a><a href="../obchodne-podmienky/">Obchodné podmienky</a><a href="../reklamacie/">Reklamácie</a></nav></div>
   </div>
 </footer>
-<script src="../assets/koverta-2026.js?v=1b821b7222" defer></script>
+<script src="../assets/koverta-2026.js?v=e900e6fe86" defer></script>
 </body>
 </html>
