@@ -66,8 +66,10 @@
         im.onload = () => ok(im);
         im.onerror = () => chyba(new Error('prostredie: ' + meno));
         /* V Súboroch obchodu nie sú priečinky: tam leží ako „prostredie-meno“
-           (téma nastaví KV_SCENE_PLOCHE). */
-        im.src = new URL((global.KV_SCENE_PLOCHE ? 'prostredie-' : 'prostredie/') + meno, base).href;
+           (téma nastaví KV_SCENE_PLOCHE). Adresa Súborov Shopify to prezradí
+           aj sama, keby príznak v layoute chýbal. */
+        const ploche = global.KV_SCENE_PLOCHE || /\/cdn\/shop\/files\/$/.test(base.pathname);
+        im.src = new URL((ploche ? 'prostredie-' : 'prostredie/') + meno, base).href;
       });
     }
     return obrazky[meno];
