@@ -15350,3 +15350,47 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
 /* Nadpis v hero sa odkrýva len nábehom písmen — bez vlastného prelínania
    a posunu, inak sa pohyb zdvojil (pokyn majiteľa, 20. 12. 2026). */
 .k-js .kh-hero [data-k-hero-box] [data-k-headline].k-rise { transition: none; transform: none; }
+
+/* FAQ: otvorenie otázky nemení rozloženie. Riadok si drží šírku aj
+   odsadenie, otázka ani odpoveď sa neposunú a text sa počas otvárania
+   nezalamuje inak. Biela karta je len podklad, ktorý presahuje riadok
+   do strán — mení sa iba farba a znamienko. */
+.k [data-k-faq] .kh-faq__item,
+.k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara) {
+  position: relative; isolation: isolate;
+  margin-inline: 0; padding-inline: 0;
+  transition: var(--k-prichod), border-color 240ms var(--k-ease);
+}
+.k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara) { background: transparent; box-shadow: none; }
+.k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara)::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  top: 0; bottom: 0; left: calc(-1 * var(--k-faq-vsun)); right: calc(-1 * var(--k-faq-vsun));
+  border-radius: var(--k-r-sm); background: var(--k-white); box-shadow: var(--k-shadow-sm);
+}
+.k [data-k-faq] .kh-faq__item > summary,
+.k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara) > summary { padding-inline: 0; transition: color 240ms var(--k-ease); }
+.k [data-k-faq] .kh-faq__item > summary ~ *,
+.k [data-k-faq] .kh-faq__item[open] > summary ~ * {
+  padding-left: calc(var(--k-faq-cislo) + var(--k-faq-medzera));
+  padding-right: 42px;
+}
+@media (max-width: 599px) {
+  .k [data-k-faq] .kh-faq__item > summary ~ *,
+  .k [data-k-faq] .kh-faq__item[open] > summary ~ * { padding-right: 0; }
+}
+
+/* Rozmery: čipy sa ukážu hneď, bez postupného nábehu jeden po druhom. */
+.kh-size .kh-size__chip,
+.kh-size.is-in .kh-size__chip { transform: none; transition-delay: 0s; }
+
+/* Úvod na telefóne (aj Safari): fotka je v ploche pozadia uložená
+   absolútne, takže vždy vyplní celé voľné miesto nad textom a nezávisí
+   od percentuálnej výšky v ohybnom rozložení. */
+@media (max-width: 759px) {
+  body.k-home .k .kh-hero .kh-hero__bg { position: relative !important; overflow: hidden; }
+  body.k-home .k .kh-hero .kh-hero__bg > picture { display: block !important; position: absolute; inset: 0; height: auto; }
+  body.k-home .k .kh-hero .kh-hero__bg img {
+    position: absolute !important; inset: 0 !important;
+    width: 100% !important; height: 100% !important; min-height: 0; object-fit: cover;
+  }
+}
