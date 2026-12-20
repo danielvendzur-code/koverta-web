@@ -689,13 +689,13 @@
       rl.appendChild(ix);
       var ixBody = [], ixU = [], ixPrev = 0;
       var ixZap = function () { return snap() && ixBody.length > 5; };
-      /* Každý rozmer je jeden krok; skok do pásu 3 áut (7,0 → 9,0 m) má tri,
+      /* Každý rozmer je jeden krok; skok do pásu 3 áut (7,0 → 9,0 m) má štyri,
          aby „3 autá“ nestálo natlačené hneď za „2 autá“ (pokyn majiteľa). */
       var ixKroky = function () {
         ixU = [0];
         for (var i = 1; i < ixBody.length; i++) {
           var do3 = ixBody[i - 1] < HRANICA3 && ixBody[i] >= HRANICA3;
-          ixU.push(ixU[i - 1] + (do3 ? 3 : 1));
+          ixU.push(ixU[i - 1] + (do3 ? 4 : 1));
         }
       };
       var ixPos = function (x) {
