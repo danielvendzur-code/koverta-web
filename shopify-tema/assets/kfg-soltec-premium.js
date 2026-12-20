@@ -803,7 +803,9 @@ function kvAdresa(kluc, zaloha) {
             + '<li><b>Otáčanie</b>: ťahajte myšou alebo prstom po modeli; šípky robia to isté, kláves Home vráti pohľad na začiatok.</li>'
             + '<li><b>Priblíženie</b>: koliesko myši, dva prsty, klávesy + a −, alebo tlačidlo Priblížiť na modeli.</li>'
             + '<li><b>Vybavenie</b>: karta v ľavom dolnom rohu modelu ukáže pod prístreškom auto alebo posedenie, aby bolo vidieť, koľko miesta ostane.</li>'
-            + '<li><b>Cena</b>: mení sa pri každej voľbe. Je orientačná, bez DPH, za konštrukciu podľa cenníka výrobcu. Doprava a montáž sú v konečnej ponuke vždy zahrnuté.</li>'
+            + (BIO.page === 'koverta' || BIO.page === 'zahrada'
+              ? '<li><b>Cena</b>: mení sa pri každej voľbe. Je orientačná a zahŕňa DPH, dopravu aj montáž. Položky na nacenenie potvrdíme v ponuke.</li>'
+              : '<li><b>Cena</b>: mení sa pri každej voľbe. Je orientačná, bez DPH, za konštrukciu podľa cenníka výrobcu. Doprava a montáž sú v konečnej ponuke vždy zahrnuté.</li>')
             + '<li><b>Väčší rozmer</b>: keď „+“ narazí na hranicu, konfigurátor prepne na väčší model, ak ho výrobca má; inak rozmer nacenime na mieru.</li>'
             + '<li><b>Poslať a zdieľať</b>: pod cenou pošlete hotovú zostavu do dopytu alebo skopírujete odkaz, ktorý si zapamätá model, rozmer aj farbu.</li>'
             + '<li><a href="' + kvAdresa('modely', '../pouzite-modely/') + '" target="_blank" rel="noopener">Autori 3D modelov</a> áut a posedenia v scéne.</li>'
