@@ -4594,6 +4594,16 @@ function kvAdresa(kluc, zaloha) {
                 memb(1 - gt, 1, frameZ0, frameZ1, 0, gw, railHex, bayI === bays.length - 1 ? finishEnd : ['+z'], SHAFT);
                 memb(0, 1, frameZ0, Math.min(frameZ1, frameZ0 + gw), 0, gw, railHex, endsX, SHAFT);
                 memb(0, 1, Math.max(frameZ0, frameZ1 - gw), frameZ1, 0, gw, railHex, endsX, SHAFT);
+                /* Pri strednom stĺpe má stena tú istú zvislú lištu ako v rohu:
+                   lamely do nej vchádzajú z oboch strán (pripomienka majiteľa
+                   z 20. 12. 2026). Lišta je o šírku vodiacej lišty širšia než
+                   stĺp na každú stranu, v tej istej rovine ako rohové. */
+                (kvAnchor && kvAnchor.cuts ? kvAnchor.cuts : []).forEach((c) => {
+                  const a0 = c[0] - gw, a1 = c[1] + gw;
+                  if (a1 <= u0 || a0 >= u0 + uLen) return;
+                  memb(Math.max(0, (a0 - u0) / uLen), Math.min(1, (a1 - u0) / uLen),
+                       frameZ0, frameZ1, 0, gw, railHex, ['+z', '-z'], SHAFT);
+                });
               } else {
                 // guides down both sides of the bay and the head over the top
                 memb(0, gt, 0, zHead, 0, gw, railHex, bayI === 0 ? startEnd : ['+z'], SHAFT);
