@@ -15388,6 +15388,10 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
    od percentuálnej výšky v ohybnom rozložení. */
 @media (max-width: 759px) {
   body.k-home .k .kh-hero .kh-hero__bg { position: relative !important; overflow: hidden; }
+  /* Staré odsadenie o výšku lišty Safari (100lvh − 100svh) v Chrome
+     vychádza 0, no na iPhone pridalo pod hodnotenie prázdny pás a fotku
+     o to zmenšilo. Hero má výšku viditeľného okna, odsadenie netreba. */
+  body.k-home .k .kh-hero.kh-hero { padding-bottom: 0 !important; }
   body.k-home .k .kh-hero .kh-hero__bg > picture { display: block !important; position: absolute; inset: 0; height: auto; }
   body.k-home .k .kh-hero .kh-hero__bg img {
     position: absolute !important; inset: 0 !important;
