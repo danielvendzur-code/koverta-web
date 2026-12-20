@@ -3,7 +3,7 @@
   <div class="kv-topbar">
     <div class="k-wrap kv-topbar__in">
       <ul class="kv-topbar__usps">
-        <li><span class="kv-usp-vyroba">Vlastná výroba na Slovensku</span><span class="kv-usp-montaz">Montáž po celom Slovensku</span></li>
+        <li>{%- assign kv_soltec_zoznam = 'bioklimaticke-pergoly,pristresky-pre-auta-soltec,pergoly-soltec,tienenie,outdoor-kuchyne' | split: ',' -%}{%- assign kv_soltec = false -%}{%- if collection.handle != blank and kv_soltec_zoznam contains collection.handle -%}{%- assign kv_soltec = true -%}{%- endif -%}{%- if kv_soltec -%}<span class="kv-usp-montaz" style="display:inline">Výhradný zástupca Soltec na Slovensku</span>{%- else -%}<span class="kv-usp-vyroba" style="display:inline">Vlastná výroba na Slovensku</span>{%- endif -%}</li>
         <li>Nezáväzná ponuka do 24 h</li>
         <li>Doprava a montáž v cene</li>
       </ul>
