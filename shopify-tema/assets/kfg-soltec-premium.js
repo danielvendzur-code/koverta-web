@@ -6804,7 +6804,7 @@ function kvAdresa(kluc, zaloha) {
               wrap.innerHTML = '<div class="sp-step__label"><b>Strešný ISO panel</b><span class="sp-step__val" data-sp-roof-val></span></div>'
                 + '<p class="sp-roof-finish__legend"><span>vrch</span><span>spodná strana</span></p>'
                 + '<div class="sp-roofcolors" role="group" aria-label="Kombinácia farby vrchnej a spodnej strany strešného panela" data-sp-roof-colors></div>'
-                + '<p class="sp-side-note">Všetkých päť kombinácií je v cene. Ide o výrobný odtieň panela, preto sa môže mierne líšiť od práškovo lakovanej konštrukcie.</p>';
+                + '<p class="sp-side-note">Všetkých päť kombinácií je v cene.</p>';
               const paletteNote = frameColors.nextElementSibling;
               if (paletteNote) paletteNote.before(wrap); else frameColors.after(wrap);
               host = wrap.querySelector('[data-sp-roof-colors]');
