@@ -1834,7 +1834,7 @@ if (typeof window !== 'undefined' && !window.kvChat
         opt.addEventListener('click', () => pick(opt));
         opt.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(opt); }
-          if (e.key === 'Escape') { close(); btn.focus(); }
+          if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
           if (e.key === 'ArrowDown') { e.preventDefault(); options[(i + 1) % options.length].focus(); }
           if (e.key === 'ArrowUp') { e.preventDefault(); options[(i - 1 + options.length) % options.length].focus(); }
         });
@@ -2263,6 +2263,28 @@ if (typeof window !== 'undefined' && !window.kvChat
     panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') zavri.click(); });
   }
 
+  /* Otvorené okno drží kurzor, aj keď fokus medzičasom prešiel do pozadia. */
+  function obsluzKlavesyDialogu(e, dialog, zavri) {
+    if (e.defaultPrevented) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      zavri();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const prvky = [...dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')]
+      .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled, input[type="hidden"]') &&
+        !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+    if (!prvky.length) return;
+    const prvy = prvky[0];
+    const posledny = prvky[prvky.length - 1];
+    const aktivny = document.activeElement;
+    if (!dialog.contains(aktivny) || (e.shiftKey ? aktivny === prvy : aktivny === posledny)) {
+      e.preventDefault();
+      (e.shiftKey ? posledny : prvy).focus();
+    }
+  }
+
   /* --- 4f · Značka nie je produkt ---------------------------------------
      Odkaz „Zobraziť ponuku“ pri značke nesmie poslať návštevníka na jednu
      náhodnú podstránku. Otvorí preto krátky rozcestník riešení danej značky.
@@ -2336,7 +2358,11 @@ if (typeof window !== 'undefined' && !window.kvChat
       open(trigger.dataset.kBrandJump, trigger);
     }));
     dialog.querySelectorAll('[data-k-brand-close]').forEach((node) => node.addEventListener('click', close));
-    dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+    document.addEventListener('keydown', (event) => {
+      if (!dialog.hidden && !document.body.classList.contains('ma-kh-modal')) {
+        obsluzKlavesyDialogu(event, dialog, close);
+      }
+    });
   }
 
 
@@ -3285,24 +3311,40 @@ if (typeof window !== 'undefined' && !window.kvChat
       }
     };
 
+    const tlacidloZavriet = modal.querySelector('.kh-modal__zavriet');
     let navrat = null;
+    let otvorene = false;
+    let skrytie = 0;
+    let animacia = 0;
+    let fokusPola = 0;
     const zavri = () => {
-      if (modal.hidden) return;
+      if (!otvorene) return;
+      otvorene = false;
+      cancelAnimationFrame(animacia);
+      window.clearTimeout(fokusPola);
       modal.classList.remove('is-open');
       document.body.classList.remove('ma-kh-modal');
-      window.setTimeout(() => { modal.hidden = true; }, REDUCED.matches ? 0 : 220);
-      if (navrat && navrat.focus) navrat.focus({ preventScroll: true });
+      skrytie = window.setTimeout(() => { modal.hidden = true; }, REDUCED.matches ? 0 : 220);
+      if (navrat && navrat.isConnected) navrat.focus({ preventScroll: true });
     };
     const otvor = (spustac) => {
-      navrat = spustac || document.activeElement;
       nastavKontext(spustac);
+      if (otvorene) return;
+      otvorene = true;
+      window.clearTimeout(skrytie);
+      navrat = spustac || document.activeElement;
       modal.hidden = false;
-      requestAnimationFrame(() => modal.classList.add('is-open'));
       document.body.classList.add('ma-kh-modal');
-      const prve = formOkno.querySelector('input:not([type="hidden"]):not([type="file"])');
-      if (!window.matchMedia('(hover: none)').matches) {
-        window.setTimeout(() => { if (prve) prve.focus({ preventScroll: true }); }, REDUCED.matches ? 0 : 240);
-      }
+      animacia = requestAnimationFrame(() => {
+        modal.classList.add('is-open');
+        /* Na dotyku zaostríme tlačidlo, aby formulár neotvoril klávesnicu. */
+        tlacidloZavriet.focus({ preventScroll: true });
+        if (window.matchMedia('(hover: none)').matches) return;
+        const prve = formOkno.querySelector('input:not([type="hidden"]):not([type="file"])');
+        fokusPola = window.setTimeout(() => {
+          if (prve && document.activeElement === tlacidloZavriet) prve.focus({ preventScroll: true });
+        }, REDUCED.matches ? 0 : 240);
+      });
     };
 
     modal.querySelectorAll('[data-k-modal-close]').forEach((b) => b.addEventListener('click', zavri));
@@ -3341,14 +3383,7 @@ if (typeof window !== 'undefined' && !window.kvChat
       e.preventDefault(); otvor(a);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.hidden) zavri();
-      if (e.key !== 'Tab' || modal.hidden) return;
-      const prvky = [...modal.querySelectorAll('button:not([disabled]),input:not([disabled]):not([type="file"]),textarea:not([disabled]),select:not([disabled]),a[href]')]
-        .filter((x) => x.offsetParent !== null);
-      if (!prvky.length) return;
-      const prvy = prvky[0], posledny = prvky[prvky.length - 1];
-      if (e.shiftKey && document.activeElement === prvy) { e.preventDefault(); posledny.focus(); }
-      else if (!e.shiftKey && document.activeElement === posledny) { e.preventDefault(); prvy.focus(); }
+      if (otvorene) obsluzKlavesyDialogu(e, modal, zavri);
     });
     if (location.hash === '#ponuka') {
       /* Odkaz z pätičky (…/kontakt#ponuka): prehliadač už zroloval na
@@ -4038,8 +4073,9 @@ if (typeof window !== 'undefined' && !window.kvChat
        prepína triedu, takže pri scrollovaní nič neposkočí. */
     const hero = doc.querySelector('.kh-hero');
     const nastavHeroDok = (skryt) => {
-      if (dok.classList.contains('je-hero-skryty') === skryt) return;
       dok.classList.toggle('je-hero-skryty', skryt);
+      // Posun mimo obrazovku sám osebe nevyradí odkazy z tabulátora.
+      dok.toggleAttribute('inert', skryt);
     };
     const jeMobil = () => window.matchMedia('(max-width: 759px)').matches;
     /* Na telefóne sa pás ukáže až po odscrollovaní: hore na úvode by len
@@ -4577,12 +4613,20 @@ if (typeof window !== 'undefined' && !window.kvChat
         else if (!e.shiftKey && document.activeElement === posledny) { e.preventDefault(); prvy.focus(); }
       };
 
-      const setDrawer = (open) => {
+      const mobilneMenu = window.matchMedia('(max-width: 1023px)');
+      let predosleOverflow = '';
+      const setDrawer = (open, vratFokus = true) => {
+        if (open === drawer.classList.contains('is-open')) return;
         drawer.classList.toggle('is-open', open);
         scrim.classList.toggle('is-open', open);
         openBtn.setAttribute('aria-expanded', String(open));
         uspi(!open);
-        document.documentElement.style.overflow = open ? 'hidden' : '';
+        if (open) {
+          predosleOverflow = document.documentElement.style.overflow;
+          document.documentElement.style.overflow = 'hidden';
+        } else {
+          document.documentElement.style.overflow = predosleOverflow;
+        }
         /* Lepivý pás s ponukou prekrýval spodok otvoreného menu — posledná
            položka aj telefónne číslo boli spolovice pod ním. Kým je menu
            otvorené, pás odchádza; po zavretí sa vráti. */
@@ -4591,11 +4635,14 @@ if (typeof window !== 'undefined' && !window.kvChat
         if (open) {
           const first = drawer.querySelector('a, button');
           if (first) first.focus();
-        } else {
+        } else if (vratFokus && mobilneMenu.matches) {
           openBtn.focus();
         }
       };
 
+      const priZmeneMenu = (stav) => { if (!stav.matches) setDrawer(false, false); };
+      if (mobilneMenu.addEventListener) mobilneMenu.addEventListener('change', priZmeneMenu);
+      else if (mobilneMenu.addListener) mobilneMenu.addListener(priZmeneMenu);
       openBtn.addEventListener('click', () => setDrawer(true));
       if (closeBtn) closeBtn.addEventListener('click', () => setDrawer(false));
       scrim.addEventListener('click', () => setDrawer(false));

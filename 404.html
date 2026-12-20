@@ -347,16 +347,24 @@
       </div></header>
       <p class="k-copy kh-404__uvod">Adresa, na ktorú ste prišli, na novom webe neexistuje. Web sme prerobili, takže staré odkazy z vyhľadávača alebo zo záložiek už nemusia sedieť. Čo hľadáte, nájdete tu:</p>
       <div class="kh-404__rad">
-        <a class="kh-404__dlazdica" href="/pristresky-pre-auta/"><strong>Prístrešky pre autá</strong><span>Oceľová konštrukcia z vlastnej výroby, katalógové rozmery s cenami</span></a>
-        <a class="kh-404__dlazdica" href="/zahradne-pristresky/"><strong>Prístrešky nad terasu</strong><span>Zastrešenie terasy, sedenia alebo vstupu</span></a>
-        <a class="kh-404__dlazdica" href="/carport-soltec/"><strong>Hliníkové carporty Soltec</strong><span>Rady F a SL, voda odteká vnútri stĺpov</span></a>
-        <a class="kh-404__dlazdica" href="/bioklimaticke-pergoly/"><strong>Bioklimatické pergoly</strong><span>Otočné lamely, tieň aj dážď na jedno tlačidlo</span></a>
-        <a class="kh-404__dlazdica" href="/tienenie/"><strong>Tienenie</strong><span>ZIP rolety, posuvné panely, sklo a brisoleje</span></a>
-        <a class="kh-404__dlazdica" href="/outdoor-kuchyne/"><strong>Vonkajšie kuchyne</strong><span>Moduly Chef a Station do zastrešenej terasy</span></a>
-        <a class="kh-404__dlazdica" href="/konfigurator/"><strong>3D konfigurátor</strong><span>Poskladajte si zostavu a pozrite si orientačnú cenu</span></a>
-        <a class="kh-404__dlazdica" href="/realizacie/"><strong>Realizácie</strong><span>Fotografie z montáží vo viac ako 110 obciach</span></a>
+        <a class="kh-404__dlazdica" href="/pristresky-pre-auta/" data-k-404-ciel="auto"><strong>Prístrešky pre autá</strong><span>Oceľová konštrukcia z vlastnej výroby, katalógové rozmery s cenami</span></a>
+        <a class="kh-404__dlazdica" href="/zahradne-pristresky/" data-k-404-ciel="zahrada"><strong>Prístrešky nad terasu</strong><span>Zastrešenie terasy, sedenia alebo vstupu</span></a>
+        <a class="kh-404__dlazdica" href="/carport-soltec/" data-k-404-ciel="carport"><strong>Hliníkové carporty Soltec</strong><span>Rady F a SL, voda odteká vnútri stĺpov</span></a>
+        <a class="kh-404__dlazdica" href="/bioklimaticke-pergoly/" data-k-404-ciel="bio"><strong>Bioklimatické pergoly</strong><span>Otočné lamely, tieň aj dážď na jedno tlačidlo</span></a>
+        <a class="kh-404__dlazdica" href="/tienenie/" data-k-404-ciel="tienenie"><strong>Tienenie</strong><span>ZIP rolety, posuvné panely, sklo a brisoleje</span></a>
+        <a class="kh-404__dlazdica" href="/outdoor-kuchyne/" data-k-404-ciel="kuchyne"><strong>Vonkajšie kuchyne</strong><span>Moduly Chef a Station do zastrešenej terasy</span></a>
+        <a class="kh-404__dlazdica" href="/konfigurator/" data-k-404-ciel="konfigurator"><strong>3D konfigurátor</strong><span>Poskladajte si zostavu a pozrite si orientačnú cenu</span></a>
+        <a class="kh-404__dlazdica" href="/realizacie/" data-k-404-ciel="realizacie"><strong>Realizácie</strong><span>Fotografie z montáží vo viac ako 110 obciach</span></a>
       </div>
       <p class="k-copy kh-404__tip" data-k-404-tip hidden></p>
+      <template data-k-404-dalsie>
+        <a href="/pevne-prestresenia/" data-k-404-ciel="pevne">Pevné prestrešenia</a>
+        <a href="/kontakt/" data-k-404-ciel="kontakt">Kontakt</a>
+        <a href="/produkty/" data-k-404-ciel="produkty">Všetky produkty</a>
+        <a href="/obchodne-podmienky/" data-k-404-ciel="podmienky">Obchodné podmienky</a>
+        <a href="/ochrana-sukromia/" data-k-404-ciel="sukromie">Ochrana súkromia</a>
+        <a href="/reklamacie/" data-k-404-ciel="reklamacie">Reklamácie</a>
+      </template>
       <div class="kh-404__kontakt" aria-labelledby="ch404k">
         <h2 id="ch404k" class="k-h3">Nenašli ste, čo ste hľadali? Ozvite sa priamo nám</h2>
         <p class="k-copy">Roman Vendžúr, konateľ Koverta, a kolegovia z obchodu vám poradia s výberom aj cenou. Na správu odpovedáme do jedného pracovného dňa.</p>
@@ -413,40 +421,49 @@
     <div class="kf__bottom"><span>© 2026 Koverta. Všetky práva vyhradené.</span><nav aria-label="Právne informácie"><a href="./ochrana-sukromia/">Ochrana súkromia</a><a href="./obchodne-podmienky/">Obchodné podmienky</a><a href="./reklamacie/">Reklamácie</a></nav></div>
   </div>
 </footer>
-<script src="/assets/koverta-2026.js?v=4ac2a47a3e" defer></script>
+<script src="/assets/koverta-2026.js?v=6f2085d6a8" defer></script>
 <script>
-/* Starý web mal celkom inú štruktúru adries. Keď sa v tej starej adrese dá
-   rozoznať, čo návštevník hľadal, ponúkneme mu rovno správnu stránku —
-   ale nepresmerujeme ho, lebo odhad sa môže mýliť a nič horšie než skok
-   na nesprávnu stránku tu nie je. */
+/* Tip len navrhne cieľ. Adresu prevezme zo značky <a>, aby ju generátor
+   témy prepísal na rovnaký cieľ ako ostatné odkazy v obchode. */
 (function () {
   var mapa = [
-    [/pergol/, '/bioklimaticke-pergoly/', 'Bioklimatické pergoly'],
-    [/carport|soltec-?carport/, '/carport-soltec/', 'Hliníkové carporty Soltec'],
-    [/kuchyn|kitchen/, '/outdoor-kuchyne/', 'Vonkajšie kuchyne'],
-    [/tien|zip|rolet|brisolej|screen|shutter/, '/tienenie/', 'Tienenie'],
-    [/prestres|zastres|canopy|glassport/, '/pevne-prestresenia/', 'Pevné prestrešenia'],
-    [/teras|zahrad|garden/, '/zahradne-prestresky-placeholder/', 'Prístrešky nad terasu'],
-    [/auto|auta|car(?!port)|pristres|prístres/, '/pristresky-pre-auta/', 'Prístrešky pre autá'],
-    [/realizac|galeri|gallery|reference/, '/realizacie/', 'Realizácie'],
-    [/kontakt|contact/, '/kontakt/', 'Kontakt'],
-    [/konfigur|configur|3d/, '/konfigurator/', '3D konfigurátor'],
-    [/podmienk|terms/, '/obchodne-podmienky/', 'Obchodné podmienky'],
-    [/sukrom|súkrom|privacy|gdpr/, '/ochrana-sukromia/', 'Ochrana súkromia'],
-    [/reklamac|complaint/, '/reklamacie/', 'Reklamácie']
+    [/konfigur|configur|(?:^|[-/])3d(?:[-/]|$)/, 'konfigurator'],
+    [/podmienk|terms/, 'podmienky'],
+    [/sukrom|privacy|gdpr|cookies|osobn.ch-udaj/, 'sukromie'],
+    [/reklamac|complaint/, 'reklamacie'],
+    [/kontakt|contact/, 'kontakt'],
+    [/(?:^|[-/])produkty(?:[-/]|$)/, 'produkty'],
+    [/kuchyn|kitchen/, 'kuchyne'],
+    [/tien|zip|rolet|brisolej|screen|shutter/, 'tienenie'],
+    [/carport|pristresky-pre-auta-(?:agava|soltec)|galeria-pristresky-agava/, 'carport'],
+    [/pevne-prestres|pevnou-strechou|pergoly-soltec|canopy|glassport|multiport/, 'pevne'],
+    [/bioklimat|bio-?pergol/, 'bio'],
+    [/realizac|galeri|gallery|reference/, 'realizacie'],
+    [/pergol/, 'bio'],
+    [/teras|zahrad|garden/, 'zahrada'],
+    [/aut[ao]|(?:^|[-/])car(?:[-/]|$)|pristres/, 'auto'],
+    [/prestres|zastres/, 'pevne']
   ];
-  var cesta = decodeURIComponent(location.pathname + location.search).toLowerCase()
-    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  var cesta = location.pathname;
+  try { cesta = decodeURIComponent(cesta); } catch (e) { /* Neplatný únik v URL. */ }
+  cesta = cesta.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  var box = document.querySelector('[data-k-404-tip]');
+  var dalsie = document.querySelector('[data-k-404-dalsie]');
+  if (!box) return;
   for (var i = 0; i < mapa.length; i++) {
     if (!mapa[i][0].test(cesta)) continue;
-    var ciel = mapa[i][1];
-    if (ciel.indexOf('placeholder') > -1) ciel = '/zahradne-pristresky/';
-    var box = document.querySelector('[data-k-404-tip]');
-    if (!box) return;
-    box.innerHTML = 'Podľa adresy ste hľadali skôr toto: <a href="' + ciel + '">' + mapa[i][2] + '</a>.';
+    var selektor = 'a[data-k-404-ciel="' + mapa[i][1] + '"]';
+    var dlazdica = document.querySelector(selektor);
+    var ciel = dlazdica || (dalsie && dalsie.content.querySelector(selektor));
+    if (!ciel) return;
+    var odkaz = document.createElement('a');
+    odkaz.setAttribute('href', ciel.getAttribute('href'));
+    if (odkaz.pathname.replace(/\/+$/, '') === location.pathname.replace(/\/+$/, '')) return;
+    var nazov = ciel.querySelector('strong') || ciel;
+    odkaz.textContent = nazov.textContent.trim();
+    box.append('Podľa adresy ste hľadali skôr toto: ', odkaz, '.');
     box.hidden = false;
-    var dl = document.querySelector('.kh-404__dlazdica[href="' + ciel + '"]');
-    if (dl) dl.classList.add('je-tip');
+    if (dlazdica) dlazdica.classList.add('je-tip');
     return;
   }
 })();
