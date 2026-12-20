@@ -934,7 +934,7 @@
         var lbl = b.dataset.kvxName + ' strana: ' + t;
         if (b.getAttribute('aria-label') !== lbl) b.setAttribute('aria-label', lbl);
       });
-      var akt = btns.filter(function (b) { return b.getAttribute('aria-expanded') === 'true'; })[0];
+      var akt = btns.filter(function (b) { return !b.hidden && b.getAttribute('aria-expanded') === 'true'; })[0];
       var dlzka = note && (note.textContent.match(/meria\s+([\d\s\u00a0]+mm)/) || [])[1];
       var html = akt ? 'Výplň · <b>' + akt.dataset.kvxName + ' strana</b>' + (dlzka ? ' <span>' + dlzka.trim() + '</span>' : '') : '';
       if (head.innerHTML !== html) head.innerHTML = html;

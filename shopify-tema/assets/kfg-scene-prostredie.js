@@ -319,7 +319,10 @@
     const L = x1 - x0, W = y1 - y0;
     const plochy = [];
     const quad = (w, fill, normal, mat3d, extra) =>
-      plochy.push(Object.assign({ w, fill, sourceFill: fill, normal, cull: true, kulisa: true, domova: Boolean(S.dom), mat3d, edge: false }, extra || {}));
+      /* Chodník, cesta a čiary ležia na zemi (z ≤ 10 mm): pri pohľade spod
+         zeme miznú so zemou. Keby boli „domové", visel by pod domom šedý pás. */
+      plochy.push(Object.assign({ w, fill, sourceFill: fill, normal, cull: true, kulisa: true,
+        domova: Boolean(S.dom) && !w.every(p => p[2] <= 10), mat3d, edge: false }, extra || {}));
     /* Zeleň a predmety: nie sú súčasťou domu, takže ostávajú aj pri
        pohľade spoza domu. Zaoblené telesá sa neorezávajú (cull: false),
        inak by na obryse s hladkými normálami vznikali diery. */

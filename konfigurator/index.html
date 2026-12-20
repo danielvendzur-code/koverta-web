@@ -380,10 +380,10 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <!-- Latest shared configurator skin. Kept external so customer fixes can be
      deployed without regenerating the large embedded price catalogue. -->
 <!-- Štýl webu: konfigurátor je jeho stránka, nie samostatná appka. -->
-<link rel="stylesheet" href="../assets/koverta-2026.css?v=5e8a5bb0b0">
+<link rel="stylesheet" href="../assets/koverta-2026.css?v=831011774e">
 <link rel="stylesheet" href="./soltec-premium.css?v=90b2a19859">
 <!-- Vzhľad zhodný s webom. Iba kozmetika — logika a cenník ostávajú v súbore vyššie. -->
-<link rel="stylesheet" href="./koverta-cfg-skin.css?v=1802b0d599">
+<link rel="stylesheet" href="./koverta-cfg-skin.css?v=4e5b8b7365">
 <script>
 /* Nový vzhľad konfigurátora sa zapne hneď, aby pri načítaní neblikol starý.
    Keby sa vrstva vzhľadu (kv-ui.js) do 12 s nenačítala, vráti sa pôvodný. */
@@ -412,7 +412,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
   <div class="kv-topbar">
     <div class="k-wrap kv-topbar__in">
       <ul class="kv-topbar__usps">
-        <li>Vlastná výroba na Slovensku</li>
+        <li><span class="kv-usp-vyroba">Vlastná výroba na Slovensku</span><span class="kv-usp-montaz">Montáž po celom Slovensku</span></li>
         <li>Nezáväzná ponuka do 24 h</li>
         <li>Doprava a montáž v cene</li>
       </ul>
@@ -913,9 +913,9 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 })();
 </script>
 <script src="./scene-surface.js?v=5b130edc03"></script>
-<script src="./kv-render3d.js?v=54e79cd65d"></script>
-<script src="./scene-life.js?v=3e1eb4531e"></script>
-<script charset="utf-8" src="./soltec-premium.js?v=7a2c7817e2"></script>
+<script src="./kv-render3d.js?v=1f9f5a0dd9"></script>
+<script src="./scene-life.js?v=439e41977e"></script>
+<script charset="utf-8" src="./soltec-premium.js?v=04614b3b12"></script>
 
 <!-- Doplnky ku konfigurátoru: zadanie rozmeru číslom, fullscreen bez scrollovania.
      Nadstavba nad runtime, nič v ňom neprepisuje. -->
@@ -923,7 +923,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 
 <!-- Vzhľad konfigurátora 2026 (návrh Claude Design): hlavička panela, kroky,
      cenová lišta, nástroje nad 3D a okno scény. Logiku nemení. -->
-<script src="./kv-ui.js?v=bebf33062b"></script>
+<script src="./kv-ui.js?v=9dae9912b1"></script>
 
 <!-- Rozmer z adresy. Tabuľky rozmerov na podstránkach viedli do e-shopu,
      ktorý končí. Teraz vedú sem a rovno s rozmerom: ?w= je šírka, ?l= je
