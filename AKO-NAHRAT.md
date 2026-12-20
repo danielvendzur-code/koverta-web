@@ -30,8 +30,8 @@ ktorým má súbor v obchode ležať. Idú do **Nastavenia → Súbory**.
 
 Vetva **`shopify`** nesie tému v koreni. Shopify ju vie vziať odtiaľ:
 
-Online Store → Themes → Add theme → **Connect from GitHub** → repozitár
-`danielvendzur-code/koverta-web`, vetva `shopify`.
+Online Store → Themes → Add theme → **Connect from GitHub** → tento
+repozitár, vetva `shopify`.
 
 Téma sa pripojí ako **draft**. Nepublikuj ju hneď.
 
