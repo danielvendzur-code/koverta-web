@@ -182,6 +182,25 @@
     .otCookiesNotification #cookies-popup { padding: 24px 18px 18px !important; }
     .otCookiesNotification #cookies-popup #cookies-action { grid-template-columns: 1fr !important; }
   }
+  /* Mobil: kompaktná lišta prilepená dole, tri tlačidlá v jednom riadku.
+     Zaberá ~1/4 obrazovky namiesto polovice; text, odkazy aj voľby ostávajú. */
+  @media (max-width: 480px) {
+    .otCookiesNotification #cookies-wrapper {
+      inset: auto 0 0 0 !important; width: 100% !important;
+      border-radius: 16px 16px 0 0 !important;
+      padding: 12px 14px calc(12px + env(safe-area-inset-bottom)) !important;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18), 0 0 0 1px rgba(18, 23, 26, 0.06) !important;
+    }
+    .otCookiesNotification #cookies-wrapper #ot-cookie-banner { gap: 6px !important; }
+    .otCookiesNotification #cookies-wrapper #cst-banner-title { font-size: 15px !important; gap: 8px !important; }
+    .otCookiesNotification #cookies-wrapper #cst-banner-title::before { flex-basis: 20px !important; width: 20px !important; height: 20px !important; }
+    .otCookiesNotification #cookies-wrapper #cookies-message p { font-size: 13px !important; line-height: 1.4 !important; }
+    .otCookiesNotification #cookies-wrapper .cst-privacy-wrapper { margin-top: 0 !important; gap: 2px 12px !important; }
+    .otCookiesNotification #cookies-wrapper .cst-privacy-wrapper a { font-size: 12px !important; }
+    .otCookiesNotification #cookies-wrapper .ot-group-btn-corner { grid-template-columns: 1fr 1fr 1.2fr !important; gap: 6px !important; margin-top: 4px !important; }
+    .otCookiesNotification #cookies-wrapper button.ot-cookie { min-height: 42px !important; padding: 8px 6px !important; font-size: 14px !important; }
+    .otCookiesNotification #cookies-wrapper #cookies-submit { grid-column: auto !important; order: 3 !important; }
+  }
 </style>
 <script>
   /* Odkaz „Nastavenia cookies" v pätičke vedľa Ochrany súkromia. Otvorí
