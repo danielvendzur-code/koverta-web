@@ -49,6 +49,62 @@ function kvMeraj(udalost, data) {
   w.dataLayer.push(zaznam);
 }
 
+/* Odkiaľ návštevník prišiel – aby obchod v e-maile s dopytom videl, či ho
+   priniesla reklama Google, Facebook alebo vyhľadávanie. Určí sa pri prvej
+   stránke návštevy (vstupe na web) a drží sa v sessionStorage len do
+   zatvorenia karty. Ukladá sa iba kategória, kampaň (utm) a vstupná
+   stránka; samotné ID kliknutia (gclid…) len pri súhlase s marketingom,
+   aby sa dal neskôr dopyt spárovať s reklamou. Nič z toho nejde do
+   dataLayer. */
+var KV_ZDROJ_KLUC = 'kvZdrojNavstevy';
+function kvSuhlasMarketing() {
+  try {
+    var m = document.cookie.match(/(?:^|;\s*)cookiesNotification=([^;]*)/);
+    if (!m) return false;
+    var z = JSON.parse(decodeURIComponent(m[1]));
+    return Boolean(z && z[0] && (z[0].categoriesSelected || []).indexOf('marketing') !== -1);
+  } catch (_) { return false; }
+}
+function kvUrciZdroj(loc, referrer) {
+  var q = new URLSearchParams(loc.search || '');
+  var p = function (k) { return (q.get(k) || '').slice(0, 120); };
+  var ref = '';
+  try { ref = referrer ? new URL(referrer).hostname.replace(/^www\./, '') : ''; } catch (_) { ref = ''; }
+  var nas = /(^|\.)koverta\.sk$|myshopify\.com$|danielvendzur-code\.github\.io$/;
+  var utmS = p('utm_source').toLowerCase(), utmM = p('utm_medium').toLowerCase();
+  var zdroj;
+  if (p('gclid') || p('gbraid') || p('wbraid') || (/google/.test(utmS) && /cpc|ppc|paid/.test(utmM))) zdroj = 'Google Ads';
+  else if (p('fbclid') || /facebook|instagram|^fb$|^ig$|meta/.test(utmS)) zdroj = /instagram|^ig$/.test(utmS) ? 'Instagram' : 'Facebook / Instagram';
+  else if (utmS) zdroj = 'Kampaň: ' + utmS + (utmM ? ' / ' + utmM : '');
+  else if (p('srsltid')) zdroj = 'Google (neplatené, Nákupy alebo vyhľadávanie)';
+  else if (/(^|\.)google\./.test(ref)) zdroj = 'Google vyhľadávanie (neplatené)';
+  else if (/(^|\.)(bing\.com|seznam\.cz|duckduckgo\.com|yahoo\.com|zoznam\.sk)$/.test(ref)) zdroj = 'Vyhľadávač: ' + ref;
+  else if (/(^|\.)(facebook\.com|instagram\.com|fb\.com|messenger\.com)$/.test(ref)) zdroj = 'Facebook / Instagram (neplatené)';
+  else if (ref && !nas.test(ref)) zdroj = 'Odkaz z webu: ' + ref;
+  else if (ref) return null; /* prechod medzi našimi stránkami – nie je to vstup */
+  else zdroj = 'Priamo (napísaná adresa, záložka alebo neznámy)';
+  var vysledok = { zdroj: zdroj, kampan: p('utm_campaign'), vstup: (loc.pathname || '/').slice(0, 300), cas: new Date().toISOString() };
+  var klik = p('gclid') ? 'gclid:' + p('gclid') : p('gbraid') ? 'gbraid:' + p('gbraid') : p('wbraid') ? 'wbraid:' + p('wbraid') : p('fbclid') ? 'fbclid:' + p('fbclid') : '';
+  if (klik) vysledok.klik = klik;
+  return vysledok;
+}
+function kvZapamatajZdroj() {
+  try {
+    if (sessionStorage.getItem(KV_ZDROJ_KLUC)) return;
+    var z = kvUrciZdroj(location, document.referrer);
+    if (z) sessionStorage.setItem(KV_ZDROJ_KLUC, JSON.stringify(z));
+  } catch (_) { /* súkromný režim: dopyt odíde bez zdroja */ }
+}
+function kvZdrojNavstevy() {
+  var z = null;
+  try { z = JSON.parse(sessionStorage.getItem(KV_ZDROJ_KLUC) || 'null'); } catch (_) { z = null; }
+  if (!z) z = kvUrciZdroj(location, document.referrer);
+  if (!z) return null;
+  if (!kvSuhlasMarketing()) delete z.klik;
+  return z;
+}
+kvZapamatajZdroj();
+
 /* Odosielanie dopytu z formulára na webe: tá istá animácia ako v okne
    konfigurátora (kv-ui.js) — prístrešok sa poskladá, príde auto, fajka
    a poďakovanie; po „Hotovo“ alebo chvíľke ďakovná stránka (spolu asi
@@ -2900,6 +2956,7 @@ if (typeof window !== 'undefined' && !window.kvChat
             miesto: hod('contact[Miesto realizácie]'), sprava: hod('contact[body]'),
             suhlas: hod('contact[Súhlas]'), website: hod('website'),
             startedAt: Number(hod('startedAt')) || 0, stranka: location.href,
+            zdrojNavstevy: kvZdrojNavstevy(),
             prilohy,
             /* Prehliadač riadený programom (testy, roboty) — server taký
                dopyt neposiela e-mailom, aby nevyčerpal denný limit. */

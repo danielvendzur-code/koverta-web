@@ -83,7 +83,7 @@ async function precitajVsetky(jsony) {
   return vysledky;
 }
 
-/* Všetky dopyty: testovacie sa zmažú, vráti sa najviac 500 skutočných,
+/* Všetky dopyty: testovacie sa zmažú, vráti sa najviac 5 000 skutočných,
    najnovšie hore (cesta začína dátumom a časom prijatia). */
 export async function nacitajDopyty() {
   const bloby = await vsetkyBloby('dopyty/');
@@ -91,7 +91,7 @@ export async function nacitajDopyty() {
     .sort((a, b) => b.pathname.localeCompare(a.pathname));
   const zaznamy = await precitajVsetky(jsony);
   await zmazTestovacie(zaznamy, bloby).catch((chyba) => console.error('Testy sa nepodarilo zmazať:', chyba.message));
-  return zaznamy.filter((z) => !testovaciDopyt(z)).slice(0, 500);
+  return zaznamy.filter((z) => !testovaciDopyt(z)).slice(0, 5000);
 }
 
 /* Dopyty, ktoré server vyhodnotil ako automat (neodoslané), za 7 dní. */
@@ -106,10 +106,10 @@ async function nacitajZachytene(teraz = Date.now()) {
 }
 
 function csv(dopyty) {
-  const hlavicka = ['Prijaté','Meno','Telefón','E-mail','Miesto','Typ','Správa','Stav e-mailu','Stránka','IP odtlačok','Origin','Prehliadač'];
+  const hlavicka = ['Prijaté','Meno','Telefón','E-mail','Miesto','Typ','Správa','Stav e-mailu','Stránka','Zdroj','Kampaň','Vstupná stránka','ID kliknutia','IP odtlačok','Origin','Prehliadač'];
   /* Bunka začínajúca =, +, - alebo @ by sa v Exceli spustila ako vzorec. */
   const bunka = (v) => `"${String(v || '').replace(/^[=+\-@\t\r]/, "'$&").replace(/"/g, '""')}"`;
-  return '\ufeff' + [hlavicka, ...dopyty.map((d) => [d.prijateAt,d.meno,d.telefon,d.email,d.miesto,d.typ,d.sprava,d.stavEmailu,d.stranka,d.zdroj?.ip,d.zdroj?.origin,d.zdroj?.prehliadac])]
+  return '\ufeff' + [hlavicka, ...dopyty.map((d) => [d.prijateAt,d.meno,d.telefon,d.email,d.miesto,d.typ,d.sprava,d.stavEmailu,d.stranka,d.zdrojDopytu,d.kampan,d.vstupnaStranka,d.idKliku,d.zdroj?.ip,d.zdroj?.origin,d.zdroj?.prehliadac])]
     .map((r) => r.map(bunka).join(';')).join('\r\n');
 }
 
@@ -134,7 +134,7 @@ export default async function handler(req, res) {
   const dnesKey = new Date().toLocaleDateString('sk-SK', { timeZone: 'Europe/Bratislava' });
   const jeDnes = (d) => new Date(d.prijateAt).toLocaleDateString('sk-SK', { timeZone: 'Europe/Bratislava' }) === dnesKey;
   const dnesPocet = dopyty.filter(jeDnes).length;
-  const riadokDopytu = (d) => `<tr><td>${escapeHtml(new Date(d.prijateAt).toLocaleString('sk-SK', { timeZone: 'Europe/Bratislava' }))}</td><td><strong>${escapeHtml(d.meno)}</strong><br><small>${escapeHtml(d.typ)}</small></td><td><a href="tel:${escapeHtml(d.telefon)}">${escapeHtml(d.telefon)}</a><br><a href="mailto:${escapeHtml(d.email)}">${escapeHtml(d.email)}</a></td><td>${escapeHtml(d.miesto)}</td><td class="sprava">${escapeHtml(d.sprava)}</td><td>${escapeHtml(d.stavEmailu)}<br><small>${(d.prilohy || []).length} príloh</small>${d.zdroj ? `<br><small title="${escapeHtml(d.zdroj.prehliadac)}">IP ${escapeHtml(d.zdroj.ip)} · ${escapeHtml(d.zdroj.origin)}</small>` : ''}</td></tr>`;
+  const riadokDopytu = (d) => `<tr><td>${escapeHtml(new Date(d.prijateAt).toLocaleString('sk-SK', { timeZone: 'Europe/Bratislava' }))}</td><td><strong>${escapeHtml(d.meno)}</strong><br><small>${escapeHtml(d.typ)}</small>${d.zdrojDopytu ? `<br><small><b>Zdroj:</b> ${escapeHtml(d.zdrojDopytu)}${d.kampan ? ' · ' + escapeHtml(d.kampan) : ''}</small>` : ''}</td><td><a href="tel:${escapeHtml(d.telefon)}">${escapeHtml(d.telefon)}</a><br><a href="mailto:${escapeHtml(d.email)}">${escapeHtml(d.email)}</a></td><td>${escapeHtml(d.miesto)}</td><td class="sprava">${escapeHtml(d.sprava)}</td><td>${escapeHtml(d.stavEmailu)}<br><small>${(d.prilohy || []).length} príloh</small>${d.zdroj ? `<br><small title="${escapeHtml(d.zdroj.prehliadac)}">IP ${escapeHtml(d.zdroj.ip)} · ${escapeHtml(d.zdroj.origin)}</small>` : ''}</td></tr>`;
   const riadky = dopyty.map(riadokDopytu).join('');
   const riadkyZachytene = zachytene.map(riadokDopytu).join('');
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
