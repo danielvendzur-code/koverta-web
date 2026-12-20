@@ -269,7 +269,7 @@ async function zachytAutomat(data, zdroj) {
    teda nemenná; LOGO_URL ju vie prepísať. Rozloženie je z tabuliek, lebo tak
    ho spoľahlivo zobrazí aj Outlook. */
 const LOGO_URL = process.env.LOGO_URL
-  || 'https://cdn.jsdelivr.net/gh/danielvendzur-code/koverta-web@0002d10e0530d0ec3e3da4e0d35306af8a458c5a/assets/koverta-logo-email.png';
+  || 'https://koverta.sk/cdn/shop/files/koverta-logo-email.png';
 export const PISMO = 'Arial,Helvetica,sans-serif';
 
 export function emailKostra({ titulok, predhlavicka, telo, pata }) {
