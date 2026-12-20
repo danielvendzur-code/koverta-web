@@ -2741,6 +2741,12 @@ function kvAdresa(kluc, zaloha) {
              sa strácal. Jeden pixel displeja na jeden CSS pixel je na telefóne
              ostré dosť; ostrosť naviac sa dokreslí po pustení. */
           if (motionDetail && dpr >= 2) ratio = Math.min(ratio, dpr);
+          /* Pri otáčaní nesmie obraz klesnúť pod natívne pixely obrazovky.
+             Rebrík išiel až na 352 riadkov a na bežnom notebooku sa model
+             počas ťahania rozmazal a plochy (ZIP roleta, panely) boli
+             fľakaté — zákazník to videl ako nekvalitný obraz. Radšej o pár
+             snímok menej než rozmazaný model. */
+          if (motionDetail) ratio = Math.max(ratio, Math.min(dpr, 1.5));
           /* Strop bol pevných 7,2 Mpx. Na 2× displeji cez celú obrazovku to
              stlačilo zastavený snímok na sotva 1,2-násobok natívneho
              rozlíšenia a na šikmých hranách profilu bolo vidieť schodíky —

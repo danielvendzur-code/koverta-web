@@ -264,13 +264,18 @@ if (typeof window !== 'undefined' && !window.kvChat
   /* --- 1 · odhaľovanie ---------------------------------------------------- */
 
   function initReveal(root) {
-    const items = root.querySelectorAll('.k-rise, .k-reveal');
+    let items = root.querySelectorAll('.k-rise, .k-reveal');
     if (!items.length) return;
 
     if (REDUCED.matches || !('IntersectionObserver' in window)) {
       items.forEach((el) => el.classList.add('is-in'));
       return;
     }
+    /* Nadpis v hero odkrýva initHeadline naraz s nábehom písmen. Keď ho
+       odkrylo aj toto, nadpis sa najprv ukázal celý, potom ho rozdelenie na
+       písmená schovalo a nabehol znova — na podstránkach to bolo vidieť ako
+       záblesk (pokyn majiteľa, 20. 12. 2026). */
+    items = [].slice.call(items).filter((el) => !(el.matches('[data-k-headline]') && el.closest('[data-k-hero-box]')));
 
     let ozvalSa = false;
     /* Odkrytie je jednosmerné. Predtým mu druhý pozorovateľ triedu pri
@@ -985,6 +990,18 @@ if (typeof window !== 'undefined' && !window.kvChat
 
       if (REDUCED.matches) {
         after.forEach((el) => el.classList.add('is-in'));
+        title.classList.add('is-in');
+        return;
+      }
+      /* Nadpis v hero je obsah prvej obrazovky a je vidieť hneď od prvého
+         vykreslenia (kvôli rýchlosti stránky). Nábeh po písmenách ho preto
+         najprv ukázal, potom schoval a nechal nabehnúť znova — majiteľ to
+         videl ako záblesk na vrchu každej podstránky (20. 12. 2026). Nadpis
+         ostáva pevný; ostatné prvky pod ním len dosadnú. */
+      if (box) {
+        title.classList.add('is-in');
+        const krok = 120;
+        after.forEach((el, i) => window.setTimeout(() => el.classList.add('is-in'), 200 + i * krok));
         return;
       }
 
@@ -1062,7 +1079,7 @@ if (typeof window !== 'undefined' && !window.kvChat
       title.appendChild(frag);
       /* Hero beží hneď; nadpis v sekcii čaká, kým sa k nemu doscrolluje —
          inak by dobehol dávno predtým, než ho niekto uvidí. */
-      if (box) { title.classList.add('is-headline'); return; }
+      if (box) { title.classList.add('is-headline', 'is-in'); return; }
       if (!('IntersectionObserver' in window)) { title.classList.add('is-headline'); return; }
       const io2 = new IntersectionObserver((e) => {
         e.forEach((x) => { if (!x.isIntersecting) return; title.classList.add('is-headline'); io2.unobserve(x.target); });

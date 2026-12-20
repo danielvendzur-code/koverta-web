@@ -2502,3 +2502,23 @@ html.kvx #SoltecPremium [data-sp-cfg]:not([data-sp-pohyb]) .kvx-move__sep { disp
     -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 4px 16px rgba(18,23,26,.10);
   }
 }
+
+/* Telefón: zväčšená scéna sa vracia len tlačidlom „Späť“. */
+html.kvx #SoltecPremium .kvx-velke-spat { display: none; }
+@media (max-width: 759px) {
+  html.kvx #SoltecPremium .kvx-3d-velke .kvx-velke-spat {
+    position: absolute; left: 12px; bottom: 34px; z-index: 7;
+    display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 12px;
+    border: 1px solid rgba(255,255,255,.75); border-radius: 999px; background: var(--kvx-glass);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 4px 16px rgba(18,23,26,.10);
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--kvx-ink);
+  }
+  html.kvx #SoltecPremium .kvx-velke-spat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+}
+
+/* Pás áut: čiara len pod rozmermi, ktoré do pásu patria (polohu dopočíta
+   kv-ui.js). Popis smie presahovať čiaru, nesmie sa zalomiť. Pás s jediným
+   rozmerom (3 autá, 9 m) končí presne pod svojím bodom. */
+html.kvx #SoltecPremium .kvx-zona { white-space: nowrap; overflow: visible; }
+html.kvx #SoltecPremium .kvx-zona[hidden] { display: none; }
+html.kvx #SoltecPremium .kvx-zona--bod { width: 44px; justify-content: flex-end; }

@@ -2259,7 +2259,10 @@ void main() {
       stav.kvalita = {
         /* Silný stroj (stupeň 2) má v pohybe 12 vzoriek tieňa: s ôsmimi bol
            okraj tieňa lamiel počas otvárania zrnitý a pri zastavení zmäkol. */
-        tienVzoriek: pohyb ? (st === 0 ? 6 : st === 1 ? 8 : 12) : (st === 0 ? 12 : 16),
+        /* Menej vzoriek v pohybe robilo na plochách (ZIP roleta, panely)
+           fľaky, ktoré po pustení zmizli. Slabý stroj (stupeň 0) šetrí
+           naďalej, ostatné kreslia v pohybe rovnako ako v pokoji. */
+        tienVzoriek: pohyb ? (st === 0 ? 8 : 16) : (st === 0 ? 12 : 16),
         ssao: true, ziara: true, podkladDetail: true, stupen: st, pohyb: Boolean(pohyb),
         vzoriek: stav.maxVzoriek
       };

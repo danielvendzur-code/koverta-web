@@ -747,6 +747,24 @@
           rl.style.setProperty('--kvx-ph', ph.toFixed(4));
           var z3 = zony.querySelector('[data-z="3"]');
           if (z3) rl.style.setProperty('--kvx-ph3', Math.max(0, Math.min(1, (HRANICA3 - lo) / (hi - lo))).toFixed(4));
+          /* Čiara pásu ide presne od prvého po posledný rozmer, ktorý do
+             neho patrí. Dovtedy siahala až po polovicu medzery k ďalšiemu
+             pásu (2 autá až po 8 m, hoci posledný rozmer je 7,0 m) a pri
+             9 m stála vedľa bodu — nebolo jasné, ktorý rozmer je pre koľko
+             áut (pokyn majiteľa, 20. 12. 2026). */
+          var pp = function (x) { return (x - lo) / (hi - lo); };
+          [[1, -Infinity, HRANICA], [2, HRANICA, z3 ? HRANICA3 : Infinity], [3, HRANICA3, Infinity]].forEach(function (d) {
+            var zEl = zony.querySelector('[data-z="' + d[0] + '"]');
+            if (!zEl) return;
+            var vZone = body.filter(function (x) { return x >= d[1] && x < d[2]; });
+            zEl.hidden = !vZone.length;
+            if (!vZone.length) return;
+            var a = pp(vZone[0]), bK = pp(vZone[vZone.length - 1]);
+            zEl.classList.toggle('kvx-zona--bod', vZone.length === 1);
+            zEl.style.left = vZone.length === 1 ? 'auto' : 'calc(' + (a * 100).toFixed(3) + '% - 1px)';
+            zEl.style.right = 'calc(' + ((1 - bK) * 100).toFixed(3) + '% - 1px)';
+            zEl.style.width = vZone.length === 1 ? '' : 'auto';
+          });
           zony.querySelector('[data-z="1"]').classList.toggle('is-on', v < HRANICA);
           zony.querySelector('[data-z="2"]').classList.toggle('is-on', v >= HRANICA && !(z3 && v >= HRANICA3));
           if (z3) z3.classList.toggle('is-on', v >= HRANICA3);
@@ -1174,7 +1192,9 @@
   var SF_ZNAK = "<svg class=\"sf-mark\" width=\"96\" height=\"96\" viewBox=\"0 0 104 104\" aria-hidden=\"true\"><circle class=\"sf-disc\" cx=\"52\" cy=\"52\" r=\"48\" fill=\"#12171A\"></circle><circle class=\"sf-ring\" cx=\"52\" cy=\"52\" r=\"48\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"3\"></circle><path class=\"sf-mpath\" d=\"M34 54 L46 66 L72 39 L72 39\" fill=\"none\" stroke=\"#FFCC00\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg>";
   /* Telefón: keď zákazník model ťahá (otáča alebo približuje), scéna sa
      zväčší — panel s krokmi zíde nižšie, štítky nad modelom sa schovajú.
-     Lišta s cenou ostáva na mieste. Chvíľu po pustení sa všetko vráti.
+     Lišta s cenou ostáva na mieste. Späť sa vráti až tlačidlom „Späť“
+     (alebo krokom ďalej/späť) — samo po chvíli sa vracalo uprostred
+     prezerania a zákazník nestihol model otočiť, kam chcel.
      Samotné ťuknutie (výber steny, tlačidlá) scénu nemení. */
   function velke3d(root) {
     var mq = window.matchMedia('(max-width: 759px)');
@@ -1190,8 +1210,15 @@
     };
     var vypni = function () {
       window.clearTimeout(casovac);
-      casovac = window.setTimeout(function () { grid.classList.remove('kvx-3d-velke'); }, 1400);
+      grid.classList.remove('kvx-3d-velke');
     };
+    var spat = el('button', { type: 'button', class: 'kvx-velke-spat', 'aria-label': 'Späť ku krokom' }, IKONA.spat + '<span>Späť</span>');
+    spat.addEventListener('click', vypni);
+    stage.appendChild(spat);
+    root.addEventListener('click', function (e) {
+      if (!grid.classList.contains('kvx-3d-velke')) return;
+      if (e.target.closest && e.target.closest('[data-sp-next], [data-sp-back], [data-sp-goto], .sp-rail button')) vypni();
+    }, true);
     stage.addEventListener('pointerdown', function (e) {
       if (!mq.matches || e.pointerType === 'mouse') return;
       if (e.target.closest && e.target.closest('button, a, select, input, .kvx-tools, .kvx-scenedlg')) return;
@@ -1208,7 +1235,6 @@
       prstov = Math.max(0, prstov - 1);
       if (prstov) return;
       start = null;
-      if (grid.classList.contains('kvx-3d-velke')) vypni();
     };
     window.addEventListener('pointerup', koniec, { passive: true });
     window.addEventListener('pointercancel', koniec, { passive: true });
