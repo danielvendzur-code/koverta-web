@@ -51,7 +51,9 @@ jobs:
           # Fotky sú v Shopify → Súbory. Čo tam chýba, sa nahrá skôr, než sa
           # téma prenesie. Ak nahratie zlyhá, téma ide ešte so starými
           # adresami (GitHub Pages), aby na webe nebolo prázdne miesto.
-          if ! node tools/shopify-subory.js; then
+          # Bez tokenu sa nič nenahrá, ale ak sú všetky fotky v obchode už
+          # nahraté, téma ide s nimi (kontrola ide cez verejnú adresu).
+          if ! node tools/shopify-subory.js && ! node tools/shopify-subory.js --kontrola; then
             echo "::warning::Súbory sa do obchodu nenahrali, téma ide s fotkami z GitHub Pages."
             KV_FOTKY=pages node tools/shopify-tema.js
             node tools/shopify-kontrola.js
