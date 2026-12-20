@@ -305,6 +305,26 @@ export function odkazStranky(stranka) {
   return `<a href="${html(t)}" style="color:#12171a">${html(kratka)}</a>`;
 }
 
+/* Odkiaľ návštevník prišiel (určí web pri vstupe): kategória, kampaň,
+   vstupná stránka a pri súhlase s marketingom ID kliknutia. */
+export function zdrojNavstevy(vstup) {
+  const z = vstup && typeof vstup === 'object' ? vstup : {};
+  const vysledok = {
+    zdrojDopytu: jedenRiadok(z.zdroj, 120), kampan: jedenRiadok(z.kampan, 120),
+    vstupnaStranka: jedenRiadok(z.vstup, 300), prichodNaWeb: jedenRiadok(z.cas, 40),
+    idKliku: /^(gclid|gbraid|wbraid|fbclid):[\w.\-]{1,200}$/.test(String(z.klik || '')) ? String(z.klik) : ''
+  };
+  return Object.fromEntries(Object.entries(vysledok).filter(([, v]) => v));
+}
+
+export function popisZdroja(data) {
+  if (!data.zdrojDopytu) return '';
+  const casti = [html(data.zdrojDopytu)];
+  if (data.kampan) casti.push('kampaň ' + html(data.kampan));
+  if (data.vstupnaStranka) casti.push('vstup ' + html(data.vstupnaStranka));
+  return casti.join(' · ');
+}
+
 function emailDopytu(data, pocetPriloh) {
   const riadok = (nazov, hodnota) => hodnota
     ? `<tr><td style="padding:10px 16px 10px 0;border-top:1px solid #eeebe4;vertical-align:top;width:92px;font-family:${PISMO};font-size:13px;color:#6b7174">${nazov}</td>`
@@ -317,7 +337,7 @@ function emailDopytu(data, pocetPriloh) {
     + `<h1 style="margin:0 0 18px;font-family:${PISMO};font-size:24px;line-height:1.25;color:#12171a">Nový dopyt z webu</h1>`
     + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">`
     + riadok('Meno', `<strong>${html(data.meno)}</strong>`) + riadok('Telefón', telefon) + riadok('E-mail', email)
-    + riadok('Miesto', html(data.miesto)) + riadok('Správa', sprava) + riadok('Stránka', data.stranka ? odkazStranky(data.stranka) : '')
+    + riadok('Miesto', html(data.miesto)) + riadok('Správa', sprava) + riadok('Stránka', data.stranka ? odkazStranky(data.stranka) : '') + riadok('Zdroj', popisZdroja(data))
     + `</table><div style="margin-top:22px">`
     + (data.telefon ? emailTlacidlo(telOdkaz(data.telefon), 'Zavolať ' + html(data.telefon), true) : '')
     + (data.email ? emailTlacidlo('mailto:' + html(data.email), 'Odpovedať e-mailom', false) : '')
@@ -359,7 +379,8 @@ export default async function handler(req, res) {
   const data = {
     typ: jedenRiadok(telo.typ, 120), meno: jedenRiadok(telo.meno, 160), telefon: jedenRiadok(telo.telefon, 80),
     email: jedenRiadok(telo.email, 254), miesto: jedenRiadok(telo.miesto, 200), sprava: text(telo.sprava, 5000),
-    suhlas: text(telo.suhlas, 300), stranka: text(telo.stranka, 6000)
+    suhlas: text(telo.suhlas, 300), stranka: text(telo.stranka, 6000),
+    ...zdrojNavstevy(telo.zdrojNavstevy)
   };
   /* Povinné sú len meno a telefón. E-mail je nepovinný, ak ho však
      návštevník vyplní, musí byť platný. */
