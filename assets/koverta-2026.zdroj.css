@@ -15335,3 +15335,14 @@ html, html * { -webkit-tap-highlight-color: transparent; }
 .kv-usp-vyroba { display: none; }
 html:not(:has([data-kv-znacka="soltec"])) .kv-usp-vyroba { display: inline; }
 html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
+
+/* Úvod na telefóne: fotka vyplní všetko voľné miesto nad textom, aby pod
+   hodnotením ani medzi fotkou a nadpisom neostala prázdna plocha. Hero má
+   presne výšku viditeľnej obrazovky pod hlavičkou. */
+@media (max-width: 759px) {
+  body.k-home .k .kh-hero.kh-hero { min-height: calc(100svh - var(--kv-hlava, 61px)) !important; height: auto !important; }
+  body.k-home .k .kh-hero .kh-hero__bg { flex: 1 1 0 !important; min-height: 180px !important; height: auto !important; }
+  body.k-home .k .kh-hero .kh-hero__bg picture { display: block; height: 100%; }
+  body.k-home .k .kh-hero .kh-hero__bg img { height: 100% !important; min-height: 180px; aspect-ratio: auto !important; }
+  body.k-home .k .kh-hero .kh-hero__inner { flex: 0 0 auto !important; padding-bottom: 28px !important; }
+}
