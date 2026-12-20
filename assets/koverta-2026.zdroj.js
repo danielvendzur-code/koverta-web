@@ -1753,7 +1753,7 @@ if (typeof window !== 'undefined' && !window.kvChat
     const move = (dir) => {
       const hits = [].slice.call(list.querySelectorAll('.kv-search__hit'));
       if (!hits.length) return;
-      active = (active + dir + hits.length) % hits.length;
+      active = active < 0 ? (dir < 0 ? hits.length - 1 : 0) : (active + dir + hits.length) % hits.length;
       hits.forEach((h, i) => {
         h.classList.toggle('is-active', i === active);
         h.setAttribute('aria-selected', i === active ? 'true' : 'false');
@@ -1772,7 +1772,7 @@ if (typeof window !== 'undefined' && !window.kvChat
         if (first) { e.preventDefault(); window.location.href = first.getAttribute('href'); }
       }
     });
-    panel.querySelectorAll('[data-k-search-close]').forEach((b) => b.addEventListener('click', close));
+    panel.querySelectorAll('[data-k-search-close]').forEach((b) => b.addEventListener('click', () => { close(); trigger.focus(); }));
     document.addEventListener('click', (e) => {
       if (panel.hidden) return;
       if (!panel.contains(e.target) && !trigger.contains(e.target)) close();
@@ -2249,7 +2249,7 @@ if (typeof window !== 'undefined' && !window.kvChat
       krok = 0;
       Object.keys(odpovede).forEach((k) => delete odpovede[k]);
       vykresli();
-      panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      panel.scrollIntoView({ block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
     };
 
     spustac.addEventListener('click', (e) => { e.preventDefault(); otvor(); });
@@ -2800,11 +2800,12 @@ if (typeof window !== 'undefined' && !window.kvChat
       return new File([blob], meno, { type: 'image/jpeg', lastModified: subor.lastModified });
     };
 
+    const LIMIT_PRILOH = 4;
+    const suboryDopytu = (f) => [...f.querySelectorAll('input[type="file"]')]
+      .flatMap((i) => [...(i.files || [])]);
     const pripravPrilohy = async (f) => {
-      const subory = [...f.querySelectorAll('input[type="file"]')]
-        .flatMap((i) => [...(i.files || [])]);
-      /* Server prijme najviac 4 prílohy; ďalšie vynecháme, dopyt odíde. */
-      subory.splice(4);
+      const subory = suboryDopytu(f);
+      if (subory.length > LIMIT_PRILOH) throw new Error('Najviac 4 prílohy.');
       const vysledok = [];
       let spolu = 0;
       for (const povodny of subory) {
@@ -2825,6 +2826,25 @@ if (typeof window !== 'undefined' && !window.kvChat
     formulare.forEach((f) => {
       if (f.dataset.kReady === 'true') return;
       f.dataset.kReady = 'true';
+      const poliaPriloh = [...f.querySelectorAll('input[type="file"]')];
+      const spravaPriloh = document.createElement('p');
+      spravaPriloh.className = 'kh-field__hint';
+      spravaPriloh.setAttribute('role', 'status');
+      spravaPriloh.hidden = true;
+      spravaPriloh.dataset.kPrilohyStav = '';
+      if (poliaPriloh.length) {
+        const kotva = poliaPriloh[0].closest('.kh-field') || poliaPriloh[0];
+        kotva.insertAdjacentElement('afterend', spravaPriloh);
+      }
+      const skontrolujPrilohy = () => {
+        const pocet = suboryDopytu(f).length;
+        spravaPriloh.hidden = pocet <= LIMIT_PRILOH;
+        spravaPriloh.textContent = spravaPriloh.hidden ? '' : 'Vybrali ste ' + pocet
+          + ' príloh. Formulár prijíma najviac ' + LIMIT_PRILOH + '. Vyberte ich znova.';
+        return spravaPriloh.hidden;
+      };
+      poliaPriloh.forEach((pole) => pole.addEventListener('change', skontrolujPrilohy));
+      f.addEventListener('reset', () => window.setTimeout(skontrolujPrilohy, 0));
       if (!f.querySelector('[name="website"]')) {
         const pasca = document.createElement('label');
         pasca.className = 'kh-form__pasca';
@@ -2943,6 +2963,11 @@ if (typeof window !== 'undefined' && !window.kvChat
       f.addEventListener('submit', async (e) => {
         if (bezi) { e.preventDefault(); return; }
         e.preventDefault();
+        if (!skontrolujPrilohy()) {
+          const priloha = f.querySelector('.kh-priloha') || poliaPriloh[0];
+          if (priloha) priloha.focus();
+          return;
+        }
         bezi = true;
         if (chyba) chyba.hidden = true;
         /* Okno v konfigurátore (kv-ui.js) má vlastnú animáciu a nastaví
@@ -3115,10 +3140,13 @@ if (typeof window !== 'undefined' && !window.kvChat
       tlac.className = 'kh-priloha';
       tlac.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Priložiť fotky miesta</span>';
       tlac.addEventListener('click', () => subor.click());
-      subor.addEventListener('change', () => {
+      const aktualizujPocet = () => {
         const n = subor.files ? subor.files.length : 0;
-        tlac.querySelector('span').textContent = n ? 'Priložené fotky: ' + n : 'Priložiť fotky miesta';
-      });
+        tlac.querySelector('span').textContent = n ? 'Vybrané prílohy: ' + n : 'Priložiť fotky miesta (max. 4)';
+      };
+      subor.addEventListener('change', aktualizujPocet);
+      form.addEventListener('reset', () => window.setTimeout(aktualizujPocet, 0));
+      aktualizujPocet();
       suborPole.parentNode.insertBefore(tlac, suborPole);
     }
     /* Povinné sú len meno a telefón. E-mail je nepovinný a súhlas netreba
@@ -3193,7 +3221,7 @@ if (typeof window !== 'undefined' && !window.kvChat
     const formOkno = kopia.querySelector('form[data-k-dopyt]');
     delete formOkno.dataset.kReady;
     delete formOkno.dataset.kJednoduchy;
-    formOkno.querySelectorAll('.kh-priloha').forEach((x) => x.remove());
+    formOkno.querySelectorAll('.kh-priloha, [data-k-prilohy-stav]').forEach((x) => x.remove());
     formOkno.querySelectorAll('[name="startedAt"]').forEach((x) => x.remove());
     modal.querySelector('.kh-modal__telo').appendChild(kopia);
     document.body.appendChild(modal);
@@ -3301,9 +3329,14 @@ if (typeof window !== 'undefined' && !window.kvChat
     };
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href*="#ponuka"], button[data-k-dopyt-open], [data-k-modal-open]');
-      if (!a || modal.contains(a)) return;
+      if (!a || modal.contains(a) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       const f = vstavany();
       if (f && f.contains(a)) return;
+      if (a.matches('.kf__lead a[href]')) {
+        const ciel = new URL(a.href, location.href);
+        if (ciel.origin !== location.origin || ciel.pathname !== location.pathname || ciel.search !== location.search) return;
+        if (f && ciel.hash === '#ponuka') { e.preventDefault(); naVstavany(f, true); return; }
+      }
       if (f && vidnoVstavany(f)) { e.preventDefault(); naVstavany(f, true); return; }
       e.preventDefault(); otvor(a);
     });
@@ -3431,7 +3464,7 @@ if (typeof window !== 'undefined' && !window.kvChat
              dostať, lebo prejdenie myšou tam neexistuje. */
           if (s.classList.contains('kh-vrstvy__bod')) {
             const riadok = blok.querySelector('.kh-vrstvy__riadok[data-k-vrstva="' + cislo + '"]');
-            if (riadok) riadok.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            if (riadok) riadok.scrollIntoView({ block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
           }
         });
       });

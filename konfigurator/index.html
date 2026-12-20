@@ -413,7 +413,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
     <div class="k-wrap kv-topbar__in">
       <ul class="kv-topbar__usps">
         <li><span class="kv-usp-vyroba">Vlastná výroba na Slovensku</span><span class="kv-usp-montaz">Výhradný zástupca Soltec na Slovensku</span></li>
-        <li>Nezáväzná ponuka do 24 h</li>
+        <li>Ozveme sa do jedného pracovného dňa</li>
         <li>Doprava a montáž v cene</li>
       </ul>
       <div class="kv-topbar__side">
@@ -705,6 +705,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
                 <li role="option" tabindex="-1" aria-selected="true" data-k-select-option="Prístrešok pre auto">Prístrešok pre auto</li>
                 <li role="option" tabindex="-1" aria-selected="false" data-k-select-option="Záhradný prístrešok">Záhradný prístrešok</li>
                 <li role="option" tabindex="-1" aria-selected="false" data-k-select-option="Pergola">Pergola</li>
+                <li role="option" tabindex="-1" aria-selected="false" data-k-select-option="Pevné prestrešenie Soltec">Pevné prestrešenie Soltec</li>
                 <li role="option" tabindex="-1" aria-selected="false" data-k-select-option="Tienenie">Tienenie</li>
                 <li role="option" tabindex="-1" aria-selected="false" data-k-select-option="Neviem, poraďte">Neviem, poraďte</li>
               </ul>
@@ -749,7 +750,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
           <p class="kh-dakujem__fotky" data-k-fotky hidden>
             <a href="mailto:obchod@koverta.sk?subject=Fotky%20k%20dopytu">Poslať fotky na obchod@koverta.sk</a></p>
           <p class="kh-dakujem__spoj">Súri to? <a href="tel:+421948482266">+421 948 482 266</a> · <a href="mailto:obchod@koverta.sk">obchod@koverta.sk</a></p>
-          <p class="kh-dakujem__zaloha"><a data-k-mailto href="mailto:obchod@koverta.sk">Poslať ten istý dopyt aj e-mailom</a> <span>Ak by k nám formulár nedoručil, e-mail dôjde vždy.</span></p>
+          <p class="kh-dakujem__zaloha"><a data-k-mailto href="mailto:obchod@koverta.sk">Poslať ten istý dopyt aj e-mailom</a> <span>Ak radšej používate e-mail, otvoríme vám vyplnený dopyt.</span></p>
           <button class="k-link" type="button" data-k-znova>Poslať ďalší dopyt <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         </div>
         <div class="kh-dakujem kh-dakujem--chyba" data-k-chyba hidden>
@@ -869,7 +870,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 
   /* Prvá otázka formulára sa predvyplní podľa toho, čo si človek skladal. */
   var CO = { koverta: 'Prístrešok pre auto', zahrada: 'Záhradný prístrešok',
-             bio: 'Pergola', canopy: 'Pergola', carport: 'Prístrešok pre auto' };
+             bio: 'Pergola', canopy: 'Pevné prestrešenie Soltec', carport: 'Prístrešok pre auto' };
   var co = CO[page];
   if (dopyt && co) {
     var vstup = dopyt.querySelector('[data-k-select-input]');
@@ -910,15 +911,15 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <script src="./scene-surface.js?v=5b130edc03"></script>
 <script src="./kv-render3d.js?v=220061f9c0"></script>
 <script src="./scene-life.js?v=439e41977e"></script>
-<script charset="utf-8" src="./soltec-premium.js?v=07d45cc37d"></script>
+<script charset="utf-8" src="./soltec-premium.js?v=8875a61865"></script>
 
 <!-- Doplnky ku konfigurátoru: zadanie rozmeru číslom, fullscreen bez scrollovania.
      Nadstavba nad runtime, nič v ňom neprepisuje. -->
-<script src="./koverta-cfg-enhance.js?v=fb8320f5ac"></script>
+<script src="./koverta-cfg-enhance.js?v=d625798aba"></script>
 
 <!-- Vzhľad konfigurátora 2026 (návrh Claude Design): hlavička panela, kroky,
      cenová lišta, nástroje nad 3D a okno scény. Logiku nemení. -->
-<script src="./kv-ui.js?v=30c54f44b7"></script>
+<script src="./kv-ui.js?v=71932c07ea"></script>
 
 <!-- Rozmer z adresy. Tabuľky rozmerov na podstránkach viedli do e-shopu,
      ktorý končí. Teraz vedú sem a rovno s rozmerom: ?w= je šírka, ?l= je
@@ -1014,7 +1015,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
     <div class="kf__lead">
       <div>
         <p class="k-eyebrow">Od návrhu po montáž</p>
-        <h2 id="footerTitle">Ponuku pošleme do jedného pracovného dňa.</h2>
+        <h2 id="footerTitle">Na dopyt odpovieme do jedného pracovného dňa.</h2>
       </div>
       <a class="k-btn k-btn--primary" href="../kontakt/#ponuka">Nezáväzná cenová ponuka
         <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
@@ -1050,6 +1051,6 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
     <div class="kf__bottom"><span>© 2026 Koverta. Všetky práva vyhradené.</span><nav aria-label="Právne informácie"><a href="../ochrana-sukromia/">Ochrana súkromia</a><a href="../obchodne-podmienky/">Obchodné podmienky</a><a href="../reklamacie/">Reklamácie</a></nav></div>
   </div>
 </footer>
-<script src="../assets/koverta-2026.js?v=e480a6bc8c" defer></script>
+<script src="../assets/koverta-2026.js?v=4ac2a47a3e" defer></script>
 </body>
 </html>
