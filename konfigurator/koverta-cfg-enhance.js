@@ -464,7 +464,8 @@
       var value = cleanText(el.textContent);
       if (!value || value === '–') return;
       var baseValue = value.replace(/^od\s+/i, '');
-      var nextValue = mustBeOpen ? 'od ' + baseValue : baseValue;
+      /* Rozmer na mieru nemá číslo („Cena na vyžiadanie“) — bez „od“. */
+      var nextValue = mustBeOpen && /\d/.test(baseValue) ? 'od ' + baseValue : baseValue;
       if (cleanText(el.textContent) !== nextValue) el.textContent = nextValue;
     });
   }

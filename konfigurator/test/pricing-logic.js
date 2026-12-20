@@ -411,7 +411,8 @@ async function revealControl(page, selector) {
     await bigW.press('Enter');
     await waitRender(page);
     assert(await root.evaluate(el => el.hasAttribute('data-sp-na-mieru')), 'Typed out-of-catalogue width did not switch to custom size');
-    assert(/nacenenie/i.test(await page.locator('[data-sp-mini-total]').textContent()), 'Custom size still shows a catalogue price');
+    assert(/Cena na vyžiadanie/.test(await page.locator('[data-sp-mini-total]').textContent()), 'Custom size still shows a catalogue price');
+    assert(!/\d/.test(await page.locator('.kvx-odo').textContent()), 'Custom size price bar still shows a number');
     assert(!(await root.getAttribute('data-sp-quote-href')), 'Custom size prematurely generated a quote');
     const naMieruQuote = await page.evaluate(() => window.KVBuildKovertaQuote(null));
     assert(/na_mieru: true/.test(naMieruQuote.body) && /7\s?800 mm/.test(naMieruQuote.body.replace(/\u00a0/g, ' ')),

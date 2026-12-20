@@ -1840,8 +1840,6 @@ html.kvx #SoltecPremium .kvx-mieru { margin: 2px 0 0; font-size: 12.5px; line-he
 html.kvx #SoltecPremium .kvx-vlastny strong, html.kvx #SoltecPremium .kvx-mieru strong { color: var(--kvx-ink); font-weight: 700; }
 html.kvx #SoltecPremium .kvx-mieru[hidden] { display: none; }
 html.kvx #SoltecPremium .kvx-mieru { animation: kvxIn .3s cubic-bezier(.2,.8,.2,1) both; font-size: 13px; }
-html.kvx #SoltecPremium .kvx-field.is-mieru + .kvx-vlastny,
-html.kvx #SoltecPremium .kvx-rozmer:has(.is-mieru) .kvx-vlastny { display: none; }
 html.kvx #SoltecPremium .kvx-segs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(18,23,26,.06); }
 html.kvx #SoltecPremium .kvx-seg { flex: 1; height: 44px; min-height: 0; padding: 0 8px; border: 0 !important; border-radius: 999px !important; background: transparent !important; box-shadow: none !important; font: inherit; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--kvx-ink) !important; cursor: pointer; transition: background-color .15s ease; }
 html.kvx #SoltecPremium .kvx-seg:hover { background: rgba(18,23,26,.06) !important; }
@@ -2547,3 +2545,12 @@ html.kvx #SoltecPremium .kvx-rl--ix input[type="range"]:not(.kvx-ix) { opacity: 
 /* Pri troch pásoch sa „2 autá“ a „3 autá“ takmer dotýkali — ikony áut
    pri 2 autách ustúpia textu (pokyn majiteľa: nie natlačené). */
 html.kvx #SoltecPremium .kvx-rl--zony3 .kvx-zona[data-z="2"] svg { display: none; }
+
+/* Odkaz „Iný rozmer? Zadajte ho“ pod rozmerom: otvorí šírku a dĺžku v cm.
+   Ostáva viditeľný aj pri rozmere na mieru (pokyn majiteľa, 20. 12. 2026). */
+html.kvx #SoltecPremium .kvx-vlastny .kvx-link { font-size: 13px; }
+html.kvx #SoltecPremium .kvx-iny { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; }
+html.kvx #SoltecPremium .kvx-iny[hidden], html.kvx #SoltecPremium .kvx-iny__f[hidden] { display: none; }
+html.kvx #SoltecPremium .kvx-iny .kvx-big { width: 4.2em; font-size: 22px; line-height: 30px; }
+/* Rozmer na mieru: namiesto čísla len text, menším písmom, aby sa zmestil. */
+html.kvx #SoltecPremium .kvx-odo > .kvx-odo__c:only-child { font-size: .56em; line-height: 1.4; letter-spacing: 0; white-space: nowrap; }

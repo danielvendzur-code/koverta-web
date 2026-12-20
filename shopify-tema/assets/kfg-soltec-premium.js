@@ -7761,9 +7761,9 @@ function kvAdresa(kluc, zaloha) {
           const areaM2 = (widthMM() / 1000) * (lengthMM() / 1000);
           q('[data-sp-dims]').innerHTML = `<b>${m.label}</b> · ${mm(widthMM())} × ${mm(lengthMM())} · výška ${mm(state.height)} · ${area1.format(areaM2)} m² · ${postCount()} ${postCount() === 1 ? 'stĺp' : postCount() > 1 && postCount() < 5 ? 'stĺpy' : 'stĺpov'}` + (m.lamellas ? ` · ${m.lamellas[state.length]} lamiel` : '');
           const { lines, total, open } = priceLines();
-          q('[data-sp-total]').textContent = jeNaMieru() ? 'Na nacenenie' : open ? `od ${money.format(total)} €` : `${money.format(total)} €`;
+          q('[data-sp-total]').textContent = jeNaMieru() ? 'Cena na vyžiadanie' : open ? `od ${money.format(total)} €` : `${money.format(total)} €`;
           const mini = q('[data-sp-mini-total]');
-          if (mini) mini.textContent = jeNaMieru() ? 'Na nacenenie' : (open ? 'od ' : '') + money.format(total) + ' €';
+          if (mini) mini.textContent = jeNaMieru() ? 'Cena na vyžiadanie' : (open ? 'od ' : '') + money.format(total) + ' €';
           cfgRoot.toggleAttribute('data-sp-na-mieru', jeNaMieru());
           root.toggleAttribute('data-sp-na-mieru', jeNaMieru());
           const host = q('[data-sp-lines]');
@@ -8416,6 +8416,17 @@ function kvAdresa(kluc, zaloha) {
             if (t && e.touches.length === 1 && naModeli(t.clientX, t.clientY)) e.preventDefault();
           }, { passive: false });
         }
+        /* Telefón: návrat zo zväčšeného 3D (Späť alebo ťuk na panel pod
+           ním) vráti aj pohľad a priblíženie na otvárací záber (pokyn
+           majiteľa, 20. 12. 2026). */
+        root.addEventListener('sp:pohlad-spat', () => {
+          manualZoom = 1; zoomPan.x = 0; zoomPan.y = 0;
+          cachedGeometry = null; geometryPamat.clear();
+          const v = VIEWS.front;
+          scheduleRender();
+          animateCamera(v.az, Math.max(EL_FLOOR(), FRONT_EL()));
+          cfgRoot.querySelectorAll('[data-sp-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.spView === 'front')));
+        });
         cfgRoot.addEventListener('click', (e) => {
           const v = e.target.closest('[data-sp-view]');
           if (!v) return;
