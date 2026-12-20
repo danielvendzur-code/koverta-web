@@ -140,7 +140,7 @@
     galleryGrid.className = 'kr-gallery__grid';
     photos.forEach(function (row) {
       const figure = document.createElement('figure');
-      figure.innerHTML = '<img src="' + base + row[0] + '" alt="' + row[1] + '" loading="lazy" decoding="async">';
+      figure.innerHTML = '<img src="' + base + (base.indexOf('/cdn/shop/files/') > -1 ? row[0].replace(/\//g, '-') : row[0]) + '" alt="' + row[1] + '" loading="lazy" decoding="async">';
       galleryGrid.appendChild(figure);
     });
     galleryWrap.appendChild(galleryGrid);

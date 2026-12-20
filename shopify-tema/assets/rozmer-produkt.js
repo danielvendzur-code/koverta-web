@@ -117,7 +117,7 @@
     content.appendChild(contentWrap);
     main.appendChild(content);
 
-    const base = 'https://danielvendzur-code.github.io/koverta-web/assets/';
+    const base = 'https://koverta.sk/cdn/shop/files/';
     const photos = garden ? [
       ['koverta-zahradny-pristresok-bratislava-hero-w1600.webp', 'Záhradný prístrešok Koverta nad terasou'],
       ['koverta-zahradny-pristresok-bratislava-detail.jpg', 'Detail konštrukcie záhradného prístrešku'],
@@ -140,7 +140,7 @@
     galleryGrid.className = 'kr-gallery__grid';
     photos.forEach(function (row) {
       const figure = document.createElement('figure');
-      figure.innerHTML = '<img src="' + base + row[0] + '" alt="' + row[1] + '" loading="lazy" decoding="async">';
+      figure.innerHTML = '<img src="' + base + (base.indexOf('/cdn/shop/files/') > -1 ? row[0].replace(/\//g, '-') : row[0]) + '" alt="' + row[1] + '" loading="lazy" decoding="async">';
       galleryGrid.appendChild(figure);
     });
     galleryWrap.appendChild(galleryGrid);

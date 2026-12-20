@@ -18,7 +18,7 @@ concurrency:
 jobs:
   tema:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +48,17 @@ jobs:
           node tools/shopify-redirects.js --check
           node tools/shopify-tema.js
           node tools/shopify-kontrola.js
+          # Fotky sú v Shopify → Súbory. Čo tam chýba, sa nahrá skôr, než sa
+          # téma prenesie. Ak nahratie zlyhá, téma ide ešte so starými
+          # adresami (GitHub Pages), aby na webe nebolo prázdne miesto.
+          if ! node tools/shopify-subory.js; then
+            echo "::warning::Súbory sa do obchodu nenahrali, téma ide s fotkami z GitHub Pages."
+            KV_FOTKY=pages node tools/shopify-tema.js
+            node tools/shopify-kontrola.js
+          fi
+        env:
+          SHOPIFY_STORE: ${{ secrets.SHOPIFY_STORE }}
+          SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
 
       - name: Preniesť ju do vetvy shopify
         run: |
