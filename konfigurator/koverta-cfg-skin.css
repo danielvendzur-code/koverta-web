@@ -2529,3 +2529,10 @@ html.kvx #SoltecPremium .kvx-zona--bod { width: 44px; justify-content: flex-end;
 @media (max-width: 989px) {
   html.kvx #SoltecPremium .kvx-tools > :not(.kvx-move) { display: none !important; }
 }
+
+/* Čiara pásu áut sa kreslí po úsekoch súvislých čiarok (kv-ui.js), nie
+   ako súvislý okraj — cez medzeru v rozmeroch ani vedľa jediného bodu
+   (9 m) nejde. */
+html.kvx #SoltecPremium .kvx-zona { --kvx-zc: rgba(18,23,26,.15); border-top: 0; padding-top: 2px; background: no-repeat left top / 100% 2px; }
+html.kvx #SoltecPremium .kvx-zona.is-on { --kvx-zc: var(--kvx-ink); }
+html.kvx #SoltecPremium .kvx-zona--bod { background: linear-gradient(var(--kvx-zc), var(--kvx-zc)) no-repeat right top / 2px 6px; }

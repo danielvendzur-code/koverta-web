@@ -706,6 +706,9 @@
       /* Pás „1 auto | 2 autá“: hranica ako v katalógu (generuj-rozmery.py,
          auta()) — 1 auto do šírky 5,4 m, 2 autá od 5,6 m. */
       var HRANICA = 5500;
+      /* Väčší skok medzi susednými rozmermi z cenníka je medzera v čiarkach
+         (bežne 200–300 mm, medzi 4,5 a 5,0 m je 500 mm). */
+      var MEDZERA = 350;
       /* 3 autá: posuvník skáče zo 7,0 m rovno na 9,0 m, hranica pásu je
          v polovici toho skoku. */
       var tri = aktModel().kvTriAuta;
@@ -764,6 +767,27 @@
             zEl.style.left = vZone.length === 1 ? 'auto' : 'calc(' + (a * 100).toFixed(3) + '% - 1px)';
             zEl.style.right = 'calc(' + ((1 - bK) * 100).toFixed(3) + '% - 1px)';
             zEl.style.width = vZone.length === 1 ? '' : 'auto';
+            /* Čiara pásu sa preruší tam, kde sa prerušia čiarky (medzi 4,5
+               a 5,0 m nie je rozmer z cenníka) — súvislá čiara cez medzeru
+               vyzerala, akoby tam rozmery boli (pokyn majiteľa, 20. 12.
+               2026). Pás s jediným rozmerom má len krátku čiarku pod ním. */
+            var useky = [];
+            if (vZone.length > 1) {
+              var sirka = vZone[vZone.length - 1] - vZone[0];
+              var od = vZone[0];
+              for (var i = 1; i <= vZone.length; i++) {
+                if (i === vZone.length || vZone[i] - vZone[i - 1] > MEDZERA) {
+                  useky.push([(od - vZone[0]) / sirka, (vZone[i - 1] - vZone[0]) / sirka]);
+                  if (i < vZone.length) od = vZone[i];
+                }
+              }
+            }
+            zEl.style.backgroundImage = useky.length
+              ? 'linear-gradient(to right,' + useky.map(function (u) {
+                  var a = (u[0] * 100).toFixed(3) + '%', b = (u[1] * 100).toFixed(3) + '%';
+                  return 'transparent ' + a + ',var(--kvx-zc) ' + a + ',var(--kvx-zc) ' + b + ',transparent ' + b;
+                }).join(',') + ')'
+              : '';
           });
           zony.querySelector('[data-z="1"]').classList.toggle('is-on', v < HRANICA);
           zony.querySelector('[data-z="2"]').classList.toggle('is-on', v >= HRANICA && !(z3 && v >= HRANICA3));
