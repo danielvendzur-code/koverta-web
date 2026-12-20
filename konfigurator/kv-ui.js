@@ -380,7 +380,8 @@
       new MutationObserver(function () { if (zoomTools.hidden) zoomTools.hidden = false; })
         .observe(zoomTools, { attributes: true, attributeFilter: ['hidden'] });
     }
-    if (openFull) {
+    /* Celá obrazovka bola rozbitá (spodná lišta s cenou pod okrajom) — zrušená. */
+    if (false && openFull) {
       tools.appendChild(el('span', { class: 'kvx-tools__sep kvx-hide-s', 'aria-hidden': 'true' }));
       var fs = el('button', { type: 'button', class: 'kvx-ic kvx-tools__full', 'aria-label': 'Celá obrazovka' }, IKONA.full);
       fs.addEventListener('click', function () {

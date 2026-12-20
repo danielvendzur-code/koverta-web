@@ -383,7 +383,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <link rel="stylesheet" href="../assets/koverta-2026.css?v=7f87c41006">
 <link rel="stylesheet" href="./soltec-premium.css?v=90b2a19859">
 <!-- Vzhľad zhodný s webom. Iba kozmetika — logika a cenník ostávajú v súbore vyššie. -->
-<link rel="stylesheet" href="./koverta-cfg-skin.css?v=4e5b8b7365">
+<link rel="stylesheet" href="./koverta-cfg-skin.css?v=909206a985">
 <script>
 /* Nový vzhľad konfigurátora sa zapne hneď, aby pri načítaní neblikol starý.
    Keby sa vrstva vzhľadu (kv-ui.js) do 12 s nenačítala, vráti sa pôvodný. */
@@ -655,11 +655,6 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 </section>
 
 <div class="page-width">
-  <div class="kv-fs" data-kv-fs hidden>
-    <span class="kv-fs__txt">Na celej obrazovke uvidíte vizualizáciu aj kroky naraz.</span>
-    <button type="button" data-kv-fs-go>Celá obrazovka</button>
-    <button type="button" class="kv-fs__close" data-kv-fs-close aria-label="Zavrieť">✕</button>
-  </div>
 </div>
 
   <!-- Nadpis a úvod stránky pre čítačku, ktorá nespúšťa skript: samotný
@@ -923,7 +918,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 
 <!-- Vzhľad konfigurátora 2026 (návrh Claude Design): hlavička panela, kroky,
      cenová lišta, nástroje nad 3D a okno scény. Logiku nemení. -->
-<script src="./kv-ui.js?v=9dae9912b1"></script>
+<script src="./kv-ui.js?v=12c2004e57"></script>
 
 <!-- Rozmer z adresy. Tabuľky rozmerov na podstránkach viedli do e-shopu,
      ktorý končí. Teraz vedú sem a rovno s rozmerom: ?w= je šírka, ?l= je
@@ -1014,75 +1009,6 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 })();
 </script>
 
-<!-- Výzva na celú obrazovku. Ukáže sa len na nízkom okne a len raz — kto ju
-     zavrie, už ju neuvidí. Fullscreen nie je nikde podmienkou používania. -->
-<script>
-(function kvFullscreen() {
-  var bar = document.querySelector('[data-kv-fs]');
-  if (!bar) return;
-  var KEY = 'kv-fs-dismissed';
-  var tesno = window.innerHeight < 900 || window.innerWidth < 1280;
-  var zavrete = false;
-  try { zavrete = localStorage.getItem(KEY) === '1'; } catch (e) {}
-  if (!tesno || zavrete || !document.documentElement.requestFullscreen) return;
-
-  /* Výzva stála vo vlastnom páse nad konfigurátorom a brala 58 px práve tam,
-     kde má byť vidieť vizualizáciu. Patrí vedľa prepínača Konfigurátor /
-     Kalkulácia — je to o tom istom a riadok je tam aj tak poloprázdny. */
-  var tabs = document.querySelector('.sp-cfg__tabs');
-  if (tabs && tabs.parentNode) {
-    var riadok = document.createElement('div');
-    riadok.className = 'kv-tabrow';
-    tabs.parentNode.insertBefore(riadok, tabs);
-    riadok.appendChild(tabs);
-    riadok.appendChild(bar);
-  }
-  bar.hidden = false;
-  /* `nasa` = celú obrazovku zapla táto výzva. Len vtedy ju pri zatvorení
-     pracovného režimu aj sami vypneme a naopak. */
-  var nasa = false;
-  bar.querySelector('[data-kv-fs-go]').addEventListener('click', function () {
-    var el = document.documentElement;
-    if (el.requestFullscreen) {
-      nasa = true;
-      el.requestFullscreen().catch(function () { nasa = false; bar.hidden = false; });
-    }
-    /* Fullscreen prehliadača sám osebe nič nerieši — stránka pod ním ostane
-       bežnou stránkou a k prístrešku sa treba doscrollovať. Otvoríme rovno aj
-       pracovný režim konfigurátora, takže sa po kliknutí ocitneš v ňom celom. */
-    var otvor = document.querySelector('[data-sp-cfg-open]');
-    var uzJe = document.querySelector('.sp-cfg.is-full');
-    if (otvor && !uzJe) otvor.click();
-    bar.hidden = true;
-  });
-  /* Výzva sa skrývala natrvalo už po prvom použití: kto celú obrazovku
-     zavrel, nemal ju ako zapnúť znova. Vráti sa vždy, keď celá obrazovka
-     skončí — trvalo zmizne len po kliknutí na krížik. */
-  document.addEventListener('fullscreenchange', function () {
-    if (document.fullscreenElement) return;
-    var bolaNasa = nasa;
-    nasa = false;
-    var zavrela = false;
-    try { zavrela = localStorage.getItem(KEY) === '1'; } catch (e) {}
-    if (!zavrela) bar.hidden = false;
-    /* Esc vypne celú obrazovku prehliadača skôr, než ho stránka dostane —
-       pracovný režim konfigurátora by inak ostal visieť nad stránkou. */
-    var zavri = document.querySelector('.sp-cfg.is-full [data-sp-cfg-close]');
-    if (bolaNasa && zavri) zavri.click();
-  });
-  /* A naopak: kto pracovný režim zavrie krížikom, chce späť na stránku —
-     nie ostať v celej obrazovke prehliadača bez konfigurátora. */
-  document.addEventListener('click', function (e) {
-    var t = e.target && e.target.closest ? e.target.closest('[data-sp-cfg-close]') : null;
-    if (!t || !nasa || !document.fullscreenElement || !document.exitFullscreen) return;
-    document.exitFullscreen().catch(function () {});
-  });
-  bar.querySelector('[data-kv-fs-close]').addEventListener('click', function () {
-    bar.hidden = true;
-    try { localStorage.setItem(KEY, '1'); } catch (e) {}
-  });
-})();
-</script>
 <footer class="k kf" aria-labelledby="footerTitle">
   <div class="k-wrap">
     <div class="kf__lead">
