@@ -196,12 +196,27 @@ function kvAdresa(kluc, zaloha) {
       const plan=(rot)=>{
         /* Koľko auto zaberie po dĺžke stavby (x) a koľko po jej šírke (y). */
         const along=rot?carW:carL, across=rot?carL:carW;
-        const depth=c.W-2*side;
-        const rows=Math.floor((depth+gap)/(across+gap));
-        if(rows<1) return null;
-        const rowSpan=rows*across+(rows-1)*gap;
-        const yStart=side+(depth-rowSpan)/2;
-        const ys=Array.from({length:rows},(_,i)=>yStart+i*(across+gap));
+        /* Rady áut po šírke. Auto stojace po osi x prejde celou hĺbkou, takže
+           mu prekáža každý vnútorný stĺp, ktorý mu stojí v pruhu. Šírka sa
+           preto najprv rozdelí stĺpmi na polia a rady sa ukladajú do každého
+           poľa zvlášť, vycentrované. Pri Koverte 9 m (stĺp 3 m od boku) tak
+           vyjde 1 + 2 autá; predtým sa rady kládli rovnomerne cez stĺp a dve
+           z troch miest zablokoval. */
+        let pasy=[[side,c.W-side]];
+        if(!rot) for(const o of c.obstacles||[]) {
+          if(o[1]<=side||o[3]>=c.W-side) continue;   // krajné stĺpy drží odstup od okraja
+          const a=o[1]-side,b=o[3]+side,next=[];
+          for(const [lo,hi] of pasy){if(b<=lo||a>=hi)next.push([lo,hi]);else{if(a>lo)next.push([lo,a]);if(b<hi)next.push([b,hi]);}}
+          pasy=next;
+        }
+        const ys=[];
+        for(const [lo,hi] of pasy) {
+          const rows=Math.floor((hi-lo+gap)/(across+gap));
+          if(rows<1) continue;
+          const rowSpan=rows*across+(rows-1)*gap, yStart=lo+((hi-lo)-rowSpan)/2;
+          for(let i=0;i<rows;i++) ys.push(yStart+i*(across+gap));
+        }
+        if(!ys.length) return null;
         /* Box zaberá koniec dĺžky a pred ním treba miesto na dvere. */
         const from=c.boxDepth+(c.boxDepth?750:300),to=c.L-300;
         const bays=(y)=>{
@@ -233,7 +248,18 @@ function kvAdresa(kluc, zaloha) {
       const varianty=[plan(0),plan(1)].filter(Boolean);
       if(!varianty.length) return {items:[],capacity:0,
         reason:'Auto sa sem s rezervou pri stĺpoch a na vystupovanie nezmestí. Predĺžte alebo rozšírte prístrešok; box potrebuje vlastný prístup.'};
-      const best=varianty.reduce((a,b)=>b.capacity>a.capacity?b:a);
+      /* Autom sa do prístrešku vchádza spredu, takže auto stojí čelom k
+         prednej strane — tej, na ktorú sa pozerá pohľad „Spredu“. Pri Koverte
+         je predná strana šírka (os y), auto teda stojí dĺžkou po osi x; pri
+         Soltecu je predná strana dĺžka (os x) a auto stojí naprieč. Táto
+         poloha vyhráva vždy, keď sa v nej zmestí aspoň toľko áut ako
+         v druhej, alebo toľko, koľko si človek vypýtal. Predtým vyhral väčší
+         počet bez ohľadu na smer a pri Koverte 9 × 6 m stáli autá bokom
+         k vjazdu, dve za sebou (pokyn majiteľa 19. 12. 2026). */
+      const čelom=varianty.find(v=>Boolean(v.rot)===!c.kv), bokom=varianty.find(v=>Boolean(v.rot)===Boolean(c.kv));
+      const chce=count==='auto'?0:Math.max(1,Number(count)||1);
+      const best=!bokom?čelom:!čelom?bokom
+        :(čelom.capacity>=bokom.capacity||(chce&&čelom.capacity>=chce))?čelom:bokom;
 
       const wanted=count==='auto'?best.capacity:Math.min(Number(count)||1,best.capacity);
       /* Miesta sa berú v poradí, v akom vznikli: pole po poli od predného.
