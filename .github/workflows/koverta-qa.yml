@@ -190,7 +190,10 @@ jobs:
     runs-on: ubuntu-24.04
     # Dlhé testy sú rozdelené podľa rozmerov. Každý shard musí skončiť s
     # vlastným výsledkom; timeout sa už nesmie vydávať za zelenú kontrolu.
-    timeout-minutes: 55
+    # 55 minút nestačilo: shardy 02-occlusion-sweep 0/9 a 02-component-visibility
+    # 0/4 vypísali PASS v 55. minúte a zrušilo ich to pri nahrávaní výsledku
+    # (20. 12. 2026, aj predtým na master). Rezerva, nie skrátenie testu.
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:

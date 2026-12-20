@@ -2741,6 +2741,12 @@ function kvAdresa(kluc, zaloha) {
              sa strácal. Jeden pixel displeja na jeden CSS pixel je na telefóne
              ostré dosť; ostrosť naviac sa dokreslí po pustení. */
           if (motionDetail && dpr >= 2) ratio = Math.min(ratio, dpr);
+          /* Pri otáčaní nesmie obraz klesnúť pod natívne pixely obrazovky.
+             Rebrík išiel až na 352 riadkov a na bežnom notebooku sa model
+             počas ťahania rozmazal a plochy (ZIP roleta, panely) boli
+             fľakaté — zákazník to videl ako nekvalitný obraz. Radšej o pár
+             snímok menej než rozmazaný model. */
+          if (motionDetail) ratio = Math.max(ratio, Math.min(dpr, 1.5));
           /* Strop bol pevných 7,2 Mpx. Na 2× displeji cez celú obrazovku to
              stlačilo zastavený snímok na sotva 1,2-násobok natívneho
              rozlíšenia a na šikmých hranách profilu bolo vidieť schodíky —
@@ -4588,6 +4594,16 @@ function kvAdresa(kluc, zaloha) {
                 memb(1 - gt, 1, frameZ0, frameZ1, 0, gw, railHex, bayI === bays.length - 1 ? finishEnd : ['+z'], SHAFT);
                 memb(0, 1, frameZ0, Math.min(frameZ1, frameZ0 + gw), 0, gw, railHex, endsX, SHAFT);
                 memb(0, 1, Math.max(frameZ0, frameZ1 - gw), frameZ1, 0, gw, railHex, endsX, SHAFT);
+                /* Pri strednom stĺpe má stena tú istú zvislú lištu ako v rohu:
+                   lamely do nej vchádzajú z oboch strán (pripomienka majiteľa
+                   z 20. 12. 2026). Lišta je o šírku vodiacej lišty širšia než
+                   stĺp na každú stranu, v tej istej rovine ako rohové. */
+                (kvAnchor && kvAnchor.cuts ? kvAnchor.cuts : []).forEach((c) => {
+                  const a0 = c[0] - gw, a1 = c[1] + gw;
+                  if (a1 <= u0 || a0 >= u0 + uLen) return;
+                  memb(Math.max(0, (a0 - u0) / uLen), Math.min(1, (a1 - u0) / uLen),
+                       frameZ0, frameZ1, 0, gw, railHex, ['+z', '-z'], SHAFT);
+                });
               } else {
                 // guides down both sides of the bay and the head over the top
                 memb(0, gt, 0, zHead, 0, gw, railHex, bayI === 0 ? startEnd : ['+z'], SHAFT);
@@ -7049,7 +7065,7 @@ function kvAdresa(kluc, zaloha) {
              ohraničujú ju tlačidlá Zadná a Predná, ktoré merajú šírku; Ľavá a
              Pravá sú zvislé hrany dlhé cez hĺbku. */
           const plan = cfgRoot.querySelector('.sp-sides__plan');
-          if (plan && model().kvGeom) {
+          if (plan) {
             /* Pomer sa orezáva: pri 2,5 × 6 m by bol pôdorys dvaapolkrát vyšší
                než širší a zabral by celý krok. Orientáciu ukáže aj zmiernený
                pomer, presné rozmery stoja v ploche. */

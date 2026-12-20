@@ -15346,3 +15346,7 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
   body.k-home .k .kh-hero .kh-hero__bg img { height: 100% !important; min-height: 180px; aspect-ratio: auto !important; }
   body.k-home .k .kh-hero .kh-hero__inner { flex: 0 0 auto !important; padding-bottom: 28px !important; }
 }
+
+/* Nadpis v hero sa odkrýva len nábehom písmen — bez vlastného prelínania
+   a posunu, inak sa pohyb zdvojil (pokyn majiteľa, 20. 12. 2026). */
+.k-js .kh-hero [data-k-hero-box] [data-k-headline].k-rise { transition: none; transform: none; }
