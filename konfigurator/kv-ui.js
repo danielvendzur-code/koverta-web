@@ -681,6 +681,52 @@
          takže sa to musí preniesť sem, inak ostane pokazený posuvník 0–1. */
       var pevnyObal = slider.closest('[data-sp-width-slider]');
       rl.appendChild(slider);
+      /* Rovnomerné pravítko (pokyn majiteľa, 20. 12. 2026): rozmery z cenníka
+         stoja v rovnakých rozostupoch, bez prázdnych miest medzi 4,5 a 5,0 m
+         či 7,0 a 9,0 m. Ťahá sa za poradie rozmeru (ix); pôvodný posuvník v
+         milimetroch ostáva pod ním ako zdroj hodnoty pre konfigurátor. */
+      var ix = el('input', { type: 'range', class: 'kvx-ix', min: '0', max: '1', step: '1', 'aria-label': nazov });
+      rl.appendChild(ix);
+      var ixBody = [], ixU = [], ixPrev = 0;
+      var ixZap = function () { return snap() && ixBody.length > 5; };
+      /* Každý rozmer je jeden krok; skok do pásu 3 áut (7,0 → 9,0 m) má tri,
+         aby „3 autá“ nestálo natlačené hneď za „2 autá“ (pokyn majiteľa). */
+      var ixKroky = function () {
+        ixU = [0];
+        for (var i = 1; i < ixBody.length; i++) {
+          var do3 = ixBody[i - 1] < HRANICA3 && ixBody[i] >= HRANICA3;
+          ixU.push(ixU[i - 1] + (do3 ? 3 : 1));
+        }
+      };
+      var ixPos = function (x) {
+        var b = ixBody, n = b.length, spolu = ixU[n - 1] || 1;
+        if (n < 2) return 0;
+        if (x <= b[0]) return 0;
+        if (x >= b[n - 1]) return 1;
+        for (var i = 1; i < n; i++) {
+          if (x <= b[i]) return (ixU[i - 1] + (ixU[i] - ixU[i - 1]) * (x - b[i - 1]) / (b[i] - b[i - 1])) / spolu;
+        }
+        return 1;
+      };
+      ix.addEventListener('input', function () {
+        var u = Number(ix.value), j = ixU.indexOf(u);
+        if (j < 0) {
+          /* Medzi dvoma rozmermi (väčší krok): pokračuje sa smerom pohybu. */
+          if (u > ixPrev) { j = 0; while (j < ixU.length - 1 && ixU[j] < u) j++; }
+          else { j = ixU.length - 1; while (j > 0 && ixU[j] > u) j--; }
+          ix.value = String(ixU[j]);
+        }
+        ixPrev = ixU[j];
+        var n = ixBody[j];
+        if (n == null) return;
+        naMieru[k] = null;
+        slider.value = String(n);
+        presne = true;
+        slider.dispatchEvent(new Event('input', { bubbles: true }));
+        presne = false;
+        predosla = n;
+      });
+      ix.addEventListener('change', function () { slider.dispatchEvent(new Event('change', { bubbles: true })); });
       var zony = null;
       if (page === 'koverta' && k === 'w') {
         zony = el('div', { class: 'kvx-rl__zony', 'aria-hidden': 'true' });
@@ -724,6 +770,20 @@
         if (!(hi > lo)) return;
         var v = naMieru[k] != null ? naMieru[k] : Number(slider.value);
         var body = zoznam().filter(function (x) { return x >= lo && x <= hi; });
+        ixBody = body;
+        var rovno = ixZap();
+        rl.classList.toggle('kvx-rl--ix', rovno);
+        slider.tabIndex = rovno ? -1 : 0;
+        if (rovno) slider.setAttribute('aria-hidden', 'true'); else slider.removeAttribute('aria-hidden');
+        var poz = function (x) { return rovno ? ixPos(x) : (x - lo) / (hi - lo); };
+        if (rovno) {
+          ixKroky();
+          ix.max = String(ixU[ixU.length - 1]);
+          var najb = 0;
+          body.forEach(function (x, i) { if (Math.abs(x - v) < Math.abs(body[najb] - v)) najb = i; });
+          ix.value = String(ixU[najb]);
+          ixPrev = ixU[najb];
+        }
         /* Čiarky sú presne body, na ktoré posuvník skáče (cenník). */
         var hlavne = [lo, hi];
         /* Málo bodov (hĺbka Koverty 5,2 / 5,6 / 6,0 m): samé čiarky bez
@@ -739,23 +799,23 @@
         }
         body.forEach(function (x) {
           var t = el('span', { class: 'kvx-tk' + (hlavne.indexOf(x) > -1 ? ' kvx-tk--big' : '') + (x <= v ? ' is-on' : '') + (Math.abs(x - v) < 1 ? ' is-at' : '') });
-          t.style.setProperty('--p', ((x - lo) / (hi - lo)).toFixed(4));
+          t.style.setProperty('--p', poz(x).toFixed(4));
           if (malo) t.setAttribute('data-m', (x / 1000).toFixed(1).replace('.', ',') + ' m');
           ticks.appendChild(t);
         });
-        var p = Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+        var p = Math.max(0, Math.min(1, poz(v)));
         rl.style.setProperty('--kvx-p', p.toFixed(4));
         if (zony) {
-          var ph = Math.max(0, Math.min(1, (HRANICA - lo) / (hi - lo)));
+          var ph = Math.max(0, Math.min(1, poz(HRANICA)));
           rl.style.setProperty('--kvx-ph', ph.toFixed(4));
           var z3 = zony.querySelector('[data-z="3"]');
-          if (z3) rl.style.setProperty('--kvx-ph3', Math.max(0, Math.min(1, (HRANICA3 - lo) / (hi - lo))).toFixed(4));
+          if (z3) rl.style.setProperty('--kvx-ph3', Math.max(0, Math.min(1, poz(HRANICA3))).toFixed(4));
           /* Čiara pásu ide presne od prvého po posledný rozmer, ktorý do
              neho patrí. Dovtedy siahala až po polovicu medzery k ďalšiemu
              pásu (2 autá až po 8 m, hoci posledný rozmer je 7,0 m) a pri
              9 m stála vedľa bodu — nebolo jasné, ktorý rozmer je pre koľko
              áut (pokyn majiteľa, 20. 12. 2026). */
-          var pp = function (x) { return (x - lo) / (hi - lo); };
+          var pp = poz;
           [[1, -Infinity, HRANICA], [2, HRANICA, z3 ? HRANICA3 : Infinity], [3, HRANICA3, Infinity]].forEach(function (d) {
             var zEl = zony.querySelector('[data-z="' + d[0] + '"]');
             if (!zEl) return;
@@ -776,7 +836,7 @@
               var sirka = vZone[vZone.length - 1] - vZone[0];
               var od = vZone[0];
               for (var i = 1; i <= vZone.length; i++) {
-                if (i === vZone.length || vZone[i] - vZone[i - 1] > MEDZERA) {
+                if (i === vZone.length || (!rovno && vZone[i] - vZone[i - 1] > MEDZERA)) {
                   useky.push([(od - vZone[0]) / sirka, (vZone[i - 1] - vZone[0]) / sirka]);
                   if (i < vZone.length) od = vZone[i];
                 }
@@ -794,6 +854,7 @@
           if (z3) z3.classList.toggle('is-on', v >= HRANICA3);
           slider.setAttribute('aria-valuetext', fmt(v) + ' mm, ' + (z3 && v >= HRANICA3 ? 'pre 3 autá' : v >= HRANICA ? 'pre 2 autá' : 'pre 1 auto'));
         } else slider.setAttribute('aria-valuetext', fmt(v) + ' mm');
+        ix.setAttribute('aria-valuetext', slider.getAttribute('aria-valuetext') || '');
       };
 
       var najblizsi = function (n) {
