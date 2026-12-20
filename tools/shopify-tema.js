@@ -864,7 +864,18 @@ ${v.spolocnyChvost.join('\n')}
   fs.writeFileSync(path.join(CIEL, 'layout', 'theme.liquid'), layout);
 
   const kosik = '<a class="kv-icon-btn kv-cart-link" href="{{ routes.cart_url }}" aria-label="Košík, {{ cart.item_count }} položiek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.2 10.2h9.9L20 7H6"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>{% if cart.item_count > 0 %}<span class="kv-cart-link__count">{{ cart.item_count }}</span>{% endif %}</a>';
-  const shopifyHlavicka = v.hlavicka.replace(
+  /* Horná lišta: na stránkach Soltec nesmie byť „Vlastná výroba“ ani skrytá
+     v HTML (vidí ju Google aj čítačka). Statický web prepína obe vety cez CSS,
+     v Shopify sa vykreslí iba tá správna podľa kolekcie. */
+  const SOLTEC_KOLEKCIE = ['bioklimaticke-pergoly', 'pristresky-pre-auta-soltec',
+    'pergoly-soltec', 'tienenie', 'outdoor-kuchyne'];
+  const uspPovodne = /<span class="kv-usp-vyroba">([^<]*)<\/span><span class="kv-usp-montaz">([^<]*)<\/span>/;
+  if (!uspPovodne.test(v.hlavicka)) throw new Error('Hlavička: chýba dvojica kv-usp-vyroba / kv-usp-montaz.');
+  const shopifyHlavicka = v.hlavicka.replace(uspPovodne,
+    "{%- assign kv_soltec_zoznam = '" + SOLTEC_KOLEKCIE.join(',') + "' | split: ',' -%}" +
+    "{%- assign kv_soltec = false -%}{%- if collection.handle != blank and kv_soltec_zoznam contains collection.handle -%}{%- assign kv_soltec = true -%}{%- endif -%}" +
+    '{%- if kv_soltec -%}<span class="kv-usp-montaz" style="display:inline">$2</span>{%- else -%}<span class="kv-usp-vyroba" style="display:inline">$1</span>{%- endif -%}'
+  ).replace(
     /(<button class="kv-icon-btn" type="button" data-k-search-open[\s\S]*?<\/button>)/,
     '$1' + kosik
   );
