@@ -7049,7 +7049,7 @@ function kvAdresa(kluc, zaloha) {
              ohraničujú ju tlačidlá Zadná a Predná, ktoré merajú šírku; Ľavá a
              Pravá sú zvislé hrany dlhé cez hĺbku. */
           const plan = cfgRoot.querySelector('.sp-sides__plan');
-          if (plan && model().kvGeom) {
+          if (plan) {
             /* Pomer sa orezáva: pri 2,5 × 6 m by bol pôdorys dvaapolkrát vyšší
                než širší a zabral by celý krok. Orientáciu ukáže aj zmiernený
                pomer, presné rozmery stoja v ploche. */

@@ -380,16 +380,23 @@
       new MutationObserver(function () { if (zoomTools.hidden) zoomTools.hidden = false; })
         .observe(zoomTools, { attributes: true, attributeFilter: ['hidden'] });
     }
-    /* Celá obrazovka bola rozbitá (spodná lišta s cenou pod okrajom) — zrušená. */
-    if (false && openFull) {
-      tools.appendChild(el('span', { class: 'kvx-tools__sep kvx-hide-s', 'aria-hidden': 'true' }));
-      var fs = el('button', { type: 'button', class: 'kvx-ic kvx-tools__full', 'aria-label': 'Celá obrazovka' }, IKONA.full);
-      fs.addEventListener('click', function () {
-        var full = section.classList.contains('is-full');
-        var b = full ? stage.querySelector('[data-sp-cfg-close]') : openFull;
-        if (b) b.click();
+    /* Celá obrazovka bola rozbitá (spodná lišta s cenou pod okrajom) — zrušená.
+       Na jej miesto patrí pohyb doplnkov: „Zavrieť všetko / Otvoriť všetko“
+       stáli v starej lište nad scénou, ktorú nový vzhľad skrýva, takže ZIP
+       roletou, posuvnými panelmi ani lamelami sa nedalo pohnúť v žiadnom
+       kroku. Tlačidlá ukáže CSS len vtedy, keď je čím hýbať (data-sp-pohyb). */
+    if (typeof window.CustomEvent === 'function') {
+      var pohyb = el('span', { class: 'kvx-move', role: 'group', 'aria-label': 'Pohyb rolety, panelov a lamiel' });
+      [['Zavrieť všetko', 0], ['Otvoriť všetko', 1]].forEach(function (d) {
+        var b = el('button', { type: 'button', class: 'kvx-move__btn', text: d[0] });
+        b.addEventListener('click', function () {
+          var hak = root.querySelector('[data-sp-move-hook]');
+          if (hak) hak.dispatchEvent(new CustomEvent('sp:move', { bubbles: true, detail: { channel: 'all', to: d[1] } }));
+        });
+        pohyb.appendChild(b);
       });
-      tools.appendChild(fs);
+      tools.appendChild(el('span', { class: 'kvx-tools__sep kvx-move__sep', 'aria-hidden': 'true' }));
+      tools.appendChild(pohyb);
     }
     stage.appendChild(tools);
     /* Priblíženie je v novom paneli stále zapnuté (koliesko, +/−, dva prsty).

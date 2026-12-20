@@ -2481,3 +2481,24 @@ html.kvx #SoltecPremium .kvx-zona[data-z="3"] span { margin-left: 0; white-space
 
 /* Celá obrazovka je zrušená: pôvodné tlačidlo pracovného režimu sa nezobrazuje. */
 #SoltecPremium [data-sp-cfg-open] { display: none !important; }
+
+/* Pohyb doplnkov v lište nad 3D (ZIP roleta, posuvné panely, lamely).
+   Ukáže sa len vtedy, keď je čím hýbať. */
+html.kvx #SoltecPremium .kvx-move { display: inline-flex; align-items: center; gap: 2px; }
+html.kvx #SoltecPremium .kvx-move__btn {
+  height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--kvx-ink); white-space: nowrap; cursor: pointer;
+}
+html.kvx #SoltecPremium .kvx-move__btn:hover { background: rgba(18,23,26,.06); }
+html.kvx #SoltecPremium .kvx-move__btn:active { background: var(--kvx-ink); color: #fff; }
+html.kvx #SoltecPremium [data-sp-cfg]:not([data-sp-pohyb]) .kvx-move,
+html.kvx #SoltecPremium [data-sp-cfg]:not([data-sp-pohyb]) .kvx-move__sep { display: none !important; }
+@media (max-width: 989px) {
+  /* Na telefóne vpravo dole v scéne, oproti výberu pohľadu. */
+  html.kvx #SoltecPremium .kvx-move { gap: 6px; }
+  html.kvx #SoltecPremium .kvx-move__btn {
+    height: 40px; padding: 0 14px; font-size: 13px;
+    border: 1px solid rgba(255,255,255,.75); background: var(--kvx-glass);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 4px 16px rgba(18,23,26,.10);
+  }
+}
