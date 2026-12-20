@@ -2522,3 +2522,10 @@ html.kvx #SoltecPremium .kvx-velke-spat { display: none; }
 html.kvx #SoltecPremium .kvx-zona { white-space: nowrap; overflow: visible; }
 html.kvx #SoltecPremium .kvx-zona[hidden] { display: none; }
 html.kvx #SoltecPremium .kvx-zona--bod { width: 44px; justify-content: flex-end; }
+
+/* Mobil: na scéne ostáva len zmena scény (štítok hore) a pohyb doplnkov.
+   Výber pohľadu a priblíženie zaberali miesto nad modelom; otáča sa prstom
+   a približuje dvoma prstami (pripomienka majiteľa z 20. 12. 2026). */
+@media (max-width: 989px) {
+  html.kvx #SoltecPremium .kvx-tools > :not(.kvx-move) { display: none !important; }
+}

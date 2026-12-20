@@ -5,7 +5,10 @@ const fs = require('fs');
 async function zvolPohlad(page, view) {
   const btn = page.locator(`[data-sp-view="${view}"]`).first();
   if (await btn.isVisible()) return btn.click();
-  return page.locator('.kvx-viewsel').selectOption(view);
+  /* Na telefóne výber pohľadu na scéne nie je (otáča sa prstom); test
+     prepne pohľad rovno skrytým tlačidlom. */
+  if (await page.locator('.kvx-viewsel').isVisible()) return page.locator('.kvx-viewsel').selectOption(view);
+  return btn.evaluate((b) => b.click());
 }
 const path = require('path');
 const { prepareContext, watchErrors } = require('./browser-qa');
