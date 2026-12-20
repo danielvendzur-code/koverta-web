@@ -65,7 +65,9 @@
         im.decoding = 'async';
         im.onload = () => ok(im);
         im.onerror = () => chyba(new Error('prostredie: ' + meno));
-        im.src = new URL('prostredie/' + meno, base).href;
+        /* V Súboroch obchodu nie sú priečinky: tam leží ako „prostredie-meno“
+           (téma nastaví KV_SCENE_PLOCHE). */
+        im.src = new URL((global.KV_SCENE_PLOCHE ? 'prostredie-' : 'prostredie/') + meno, base).href;
       });
     }
     return obrazky[meno];

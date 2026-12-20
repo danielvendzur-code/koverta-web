@@ -70,7 +70,7 @@ function kvUrciZdroj(loc, referrer) {
   var p = function (k) { return (q.get(k) || '').slice(0, 120); };
   var ref = '';
   try { ref = referrer ? new URL(referrer).hostname.replace(/^www\./, '') : ''; } catch (_) { ref = ''; }
-  var nas = /(^|\.)koverta\.sk$|myshopify\.com$|danielvendzur-code\.github\.io$/;
+  var nas = /(^|\.)koverta\.sk$|myshopify\.com$|\.github\.io$/;
   var utmS = p('utm_source').toLowerCase(), utmM = p('utm_medium').toLowerCase();
   var zdroj;
   if (p('gclid') || p('gbraid') || p('wbraid') || (/google/.test(utmS) && /cpc|ppc|paid/.test(utmM))) zdroj = 'Google Ads';
@@ -4189,7 +4189,7 @@ if (typeof window !== 'undefined' && !window.kvChat
          ktorá ešte nie je na GitHub Pages, ide z jsDelivr. */
       const presne = kvAdresa('menuFoto', null);
       if (presne && presne[subor]) return presne[subor];
-      return base + subor;
+      return base + (base.indexOf('/cdn/shop/files/') > -1 ? subor.replace(/\//g, '-') : subor);
     };
 
     const menuLabel = (item) => {

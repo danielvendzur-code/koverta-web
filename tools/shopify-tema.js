@@ -63,7 +63,7 @@ const PREDPONA = process.env.KV_PREDPONA !== undefined ? process.env.KV_PREDPONA
  * do Súborov obchodu — GitHub si neželá, aby sa Pages používali ako úložisko
  * obrázkov pre cudzí web, a obchod má vlastnú CDN bližšie k zákazníkovi.
  * Prepnutie je jedna premenná a nový beh prevodníka. */
-const FOTKY = process.env.KV_FOTKY || 'pages';
+const FOTKY = process.env.KV_FOTKY || 'obchod';
 const PAGES_ZAKLAD = process.env.KV_PAGES_ZAKLAD ||
   'https://danielvendzur-code.github.io/koverta-web';
 
@@ -513,9 +513,9 @@ function prepisCss(text, zdroj) {
       const zaklad = zakladPages(rel);
       return 'url(' + zaklad + '/' + rel + (zaklad.startsWith(JSDELIVR_ZAKLAD) ? '?v=2' : '') + ')';
     }
-    chyby.push('CSS ' + path.relative(KOREN, zdroj) + ' pýta fotografiu ' + adresa +
-      '; pri KV_FOTKY=obchod sa na ňu v CSS nedá odkázať');
-    return cele;
+    /* `file_url` je Liquid a v .css nefunguje; adresa Súborov obchodu na
+       vlastnej doméne áno (koverta.sk/cdn/shop/files/meno). */
+    return 'url(/cdn/shop/files/' + meno + ')';
   });
 }
 
@@ -542,6 +542,12 @@ function preved() {
   const modely = path.join(KOREN, 'konfigurator', 'scene-assets');
   for (const m of fs.readdirSync(modely)) {
     if (m.endsWith('.bin.gz')) doObchodu.set(m, path.relative(KOREN, path.join(modely, m)));
+  }
+  /* Textúry reálnej scény (scene-prostredie.js). Súbory obchodu nemajú
+     priečinky, preto „prostredie-meno“ a KV_SCENE_PLOCHE v layoute. */
+  const prostredieFoto = path.join(modely, 'prostredie');
+  if (FOTKY !== 'pages' && fs.existsSync(prostredieFoto)) {
+    for (const m of fs.readdirSync(prostredieFoto)) doObchodu.set('prostredie-' + m, path.relative(KOREN, path.join(prostredieFoto, m)));
   }
 
   /* Značka na kresbe v 3D. Renderer si ju berie sám, adresou odvodenou od
@@ -851,7 +857,7 @@ ${v.spolocnaHlava.filter((p) => !/KV_SUHLAS_KLUC|Meranie: súhlas/.test(p)).map(
   window.KV_CESTY = ${JSON.stringify(v.cestySkriptu, null, 2).replace(/\n/g, '\n  ')};
   window.KV_SCENE_ASSETS = ${FOTKY === 'pages'
     ? JSON.stringify(PAGES_ZAKLAD + '/konfigurator/scene-assets/')
-    : "{{ 'bmw-g80-m3.bin.gz' | file_url | split: 'bmw-g80-m3.bin.gz' | first | json }}"};
+    : "{{ 'bmw-g80-m3.bin.gz' | file_url | split: 'bmw-g80-m3.bin.gz' | first | json }}"};${FOTKY === 'pages' ? '' : '\n  window.KV_SCENE_PLOCHE = true;'}
 </script>
 {% section 'kv-hlavicka' %}
 {{ content_for_layout }}
@@ -1248,6 +1254,60 @@ function zapisIndexHladania(v) {
   fs.writeFileSync(path.join(CIEL, 'assets', 'hladanie.json'), ogNaCdn(JSON.stringify({ v: index.v, polozky })));
 }
 
+/* Pri fotografiách v Súboroch obchodu nesmie v téme ostať žiadna adresa
+ * GitHub Pages ani jsDelivr (prezrádzali účet a po prepnutí repozitára na
+ * súkromný by nefungovali). Plné adresy v značkovaní (mapa realizácií,
+ * JSON-LD, logo) sa prepíšu na koverta.sk/cdn/shop/files/… a súbor sa
+ * zaradí na nahratie. */
+const OBCHOD_SUBORY = 'https://koverta.sk/cdn/shop/files/';
+function bezGithubu() {
+  if (FOTKY === 'pages') return;
+  const vzor = /https:\/\/(?:danielvendzur-code\.github\.io\/koverta-web|cdn\.jsdelivr\.net\/gh\/danielvendzur-code\/koverta-web@[0-9a-f]{7,40})\/([^"'\s)?#,]+)(?:\?v=\d+)?/g;
+  const prejdi = (adr) => {
+    for (const p of fs.readdirSync(adr, { withFileTypes: true })) {
+      const cesta = path.join(adr, p.name);
+      if (p.isDirectory()) { prejdi(cesta); continue; }
+      if (!/\.(liquid|js|json|css|txt|md|webmanifest)$/.test(p.name) || p.name === 'SUBORY-DO-OBCHODU.txt') continue;
+      const text = fs.readFileSync(cesta, 'utf8');
+      if (!vzor.test(text)) continue;
+      vzor.lastIndex = 0;
+      const novy = text.replace(vzor, (cele, rel) => {
+        rel = decodeURIComponent(rel);
+        /* Základ adresy (…/assets/), ku ktorému sa meno pridá až za behu:
+         * v Súboroch obchodu nie sú priečinky, „mapa/x.jpg“ je „mapa-x.jpg“. */
+        if (rel.endsWith('/')) {
+          if (!fs.existsSync(path.join(KOREN, rel))) { chyby.push('adresa na neexistujúci priečinok: ' + rel); return cele; }
+          return OBCHOD_SUBORY + rel.replace(/^assets\//, '').replace(/^konfigurator\//, 'kfg-').replace(/\//g, '-');
+        }
+        const naDisku = path.join(KOREN, rel);
+        if (!fs.existsSync(naDisku)) { chyby.push('adresa na neexistujúci súbor: ' + rel); return cele; }
+        const meno = rel.startsWith('konfigurator/scene-assets/prostredie/') ? 'prostredie-' + path.basename(rel)
+          : rel.startsWith('konfigurator/scene-assets/') ? path.basename(rel) : menoVTeme(naDisku);
+        doObchodu.set(meno, rel);
+        return OBCHOD_SUBORY + meno;
+      });
+      fs.writeFileSync(cesta, novy);
+    }
+  };
+  prejdi(CIEL);
+  /* Niektoré mená sa skladajú až za behu (galérie produktov, menu), preto
+   * idú do obchodu všetky fotky a médiá z assets/. Pri rovnakom mene po
+   * sploštení priečinkov by sa jedna fotka prepísala druhou — to je chyba. */
+  const vsetky = (adr) => fs.readdirSync(adr, { withFileTypes: true }).flatMap((p) =>
+    p.isDirectory() ? vsetky(path.join(adr, p.name)) : [path.join(adr, p.name)]);
+  const odkazovane = new Set(doObchodu.keys());
+  for (const naDisku of vsetky(path.join(KOREN, 'assets'))) {
+    if (!/\.(jpe?g|png|webp|gif|svg|webm|mp4)$/i.test(naDisku)) continue;
+    const meno = menoVTeme(naDisku), rel = path.relative(KOREN, naDisku).split(path.sep).join('/');
+    if (doObchodu.has(meno) && doObchodu.get(meno) !== rel && odkazovane.has(meno)) continue; /* odkazovaná má prednosť */
+    if (doObchodu.has(meno) && doObchodu.get(meno) !== rel) chyby.push('dve fotky s rovnakým menom v obchode: ' + meno + ' (' + doObchodu.get(meno) + ', ' + rel + ')');
+    else doObchodu.set(meno, rel);
+  }
+  fs.writeFileSync(path.join(CIEL, 'SUBORY-DO-OBCHODU.txt'),
+    'Súbory do Nastavenia → Súbory. Prvý stĺpec je meno v obchode.\n\n' +
+    [...doObchodu].map(([m, z]) => m + '\t' + z).sort().join('\n') + '\n');
+}
+
 if (require.main === module) {
   const v = preved();
   console.log('Stránok: ' + v.zoznam.length);
@@ -1264,6 +1324,9 @@ if (require.main === module) {
   if (chyby.length) { console.error('\nPrevod sa nespustil.'); process.exit(1); }
 
   zapis(v);
+  bezGithubu();
+  if (chyby.length) { console.error('\nNálezy:\n  ' + [...new Set(chyby)].slice(0, 12).join('\n  ')); process.exit(1); }
+  console.log('Do Súborov obchodu spolu: ' + doObchodu.size);
   console.log('\nHotovo: shopify-tema/');
 }
 

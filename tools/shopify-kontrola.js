@@ -83,6 +83,9 @@ for (const subor of vsetky) {
 
 /* 2 · url() v CSS --------------------------------------------------------- */
 
+const zoznamObchodu = path.join(TEMA, 'SUBORY-DO-OBCHODU.txt');
+const vObchode = new Set(fs.existsSync(zoznamObchodu)
+  ? fs.readFileSync(zoznamObchodu, 'utf8').split('\n').map((r) => r.split('\t')[0]).filter(Boolean) : []);
 const CSS_URL = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g;
 for (const meno of vAssets) {
   if (!meno.endsWith('.css')) continue;
@@ -94,6 +97,11 @@ for (const meno of vAssets) {
     if (!adresa || /^(?:https?:|data:|\/\/|#|\{\{|\{%)/i.test(adresa)) continue;
     const bez = adresa.split('?')[0].split('#')[0];
     if (!bez) continue;
+    /* Fotka zo Súborov obchodu musí byť v zozname na nahratie. */
+    if (bez.startsWith('/cdn/shop/files/')) {
+      if (!vObchode.has(bez.slice(16))) nalez(subor, 'url(' + adresa + ') — nie je v SUBORY-DO-OBCHODU.txt');
+      continue;
+    }
     /* V téme je jedna plochá zložka: odkaz smie ukazovať len vedľa seba. */
     if (bez.includes('/')) {
       nalez(subor, 'url(' + adresa + ') — v téme podpriečinky nie sú, adresa nikam nevedie');
