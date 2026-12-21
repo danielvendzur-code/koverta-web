@@ -464,7 +464,8 @@
       var value = cleanText(el.textContent);
       if (!value || value === '–') return;
       var baseValue = value.replace(/^od\s+/i, '');
-      var nextValue = mustBeOpen ? 'od ' + baseValue : baseValue;
+      /* Rozmer na mieru nemá číslo („Cena na vyžiadanie“) — bez „od“. */
+      var nextValue = mustBeOpen && /\d/.test(baseValue) ? 'od ' + baseValue : baseValue;
       if (cleanText(el.textContent) !== nextValue) el.textContent = nextValue;
     });
   }
@@ -547,7 +548,10 @@
       + '<label class="kv-custom__note">Čo ešte treba vedieť<textarea rows="2" data-kv-cnote placeholder="Napríklad spôsob použitia, umiestnenie alebo iné požiadavky…"></textarea></label>'
       + '<p class="sp-side-note" data-kv-cerr role="alert" hidden>Vyplňte všetky tri rozmery kladným číslom v milimetroch.</p>'
       + '<button class="button" type="button" data-kv-csend>Poslať dopyt na tento rozmer</button>';
-    btn.parentNode.insertBefore(panel, btn.nextSibling);
+    /* Tlačidlo je vnútri vety „…, napíšte nám, čo potrebujete.“ — panel ide
+       až za celý odsek, inak by za ním ostala osamotená bodka. */
+    var vetaSTlacidlom = btn.closest('p') || btn;
+    vetaSTlacidlom.parentNode.insertBefore(panel, vetaSTlacidlom.nextSibling);
 
     btn.addEventListener('click', function (event) {
       // Zastaví zdieľaný runtime: ten má starší handler data-kv-custom, ktorý
