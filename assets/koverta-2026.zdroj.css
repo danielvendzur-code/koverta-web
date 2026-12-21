@@ -15351,10 +15351,9 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
    a posunu, inak sa pohyb zdvojil (pokyn majiteľa, 20. 12. 2026). */
 .k-js .kh-hero [data-k-hero-box] [data-k-headline].k-rise { transition: none; transform: none; }
 
-/* FAQ: otvorenie otázky nemení rozloženie. Riadok si drží šírku aj
-   odsadenie, otázka ani odpoveď sa neposunú a text sa počas otvárania
-   nezalamuje inak. Biela karta je len podklad, ktorý presahuje riadok
-   do strán — mení sa iba farba a znamienko. */
+/* FAQ: riadok a jeho biele pozadie majú rovnakú šírku pred, počas
+   aj po animácii. Presah by bol pri animácii orezaný cez overflow
+   a po jej skončení by sa karta zdanlivo rozšírila do strán. */
 .k [data-k-faq] .kh-faq__item,
 .k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara) {
   position: relative; isolation: isolate;
@@ -15364,7 +15363,7 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
 .k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara) { background: transparent; box-shadow: none; }
 .k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara)::after {
   content: ""; position: absolute; z-index: -1; pointer-events: none;
-  top: 0; bottom: 0; left: calc(-1 * var(--k-faq-vsun)); right: calc(-1 * var(--k-faq-vsun));
+  inset: 0;
   border-radius: var(--k-r-sm); background: var(--k-white); box-shadow: var(--k-shadow-sm);
 }
 .k [data-k-faq] .kh-faq__item > summary,
