@@ -969,7 +969,7 @@
     });
 
     /* Jedna výzva pod posledným posuvníkom: odkaz „Iný rozmer? Zadajte ho“
-       otvorí dve polia v cm (šírka, dĺžka). Písanie do čísla hore ľudia
+       otvorí dve polia v mm (šírka, dĺžka). Písanie do čísla hore ľudia
        nenašli (pokyn majiteľa, 20. 12. 2026). Rozmer z cenníka sa nacení,
        iný ide na mieru — rovnako ako číslo hore. */
     if (polia.length) {
@@ -981,14 +981,14 @@
       polia.forEach(function (pl) {
         var lab = el('label', { class: 'kvx-big__row kvx-iny__f' });
         lab.appendChild(el('span', { class: 'kvx-big__unit', text: pl.nazov }));
-        var inp = el('input', { type: 'text', class: 'kvx-big', inputmode: 'numeric', autocomplete: 'off', name: 'kvx-iny-' + pl.k, 'aria-label': pl.nazov + ' v cm' });
+        var inp = el('input', { type: 'text', class: 'kvx-big', inputmode: 'numeric', autocomplete: 'off', name: 'kvx-iny-' + pl.k, 'aria-label': pl.nazov + ' v mm' });
         lab.appendChild(inp);
-        lab.appendChild(el('span', { class: 'kvx-big__unit', text: 'cm' }));
+        lab.appendChild(el('span', { class: 'kvx-big__unit', text: 'mm' }));
         var potvrdIny = function () {
-          var cm = cislo(inp.value);
-          if (cm == null || cm < 50) { inp.value = ''; return; }
+          var mm = cislo(inp.value);
+          if (mm == null || mm < 500) { inp.value = ''; return; }
           if (pl.big.readOnly) return;
-          pl.nastav(Math.round(cm * 10));
+          pl.nastav(mm);
         };
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); potvrdIny(); } });
         inp.addEventListener('change', potvrdIny);
@@ -1003,7 +1003,7 @@
         if (!otv) return;
         vstupy.forEach(function (v) {
           var mm = cislo(v.pl.big.value);
-          v.inp.value = mm ? String(Math.round(mm / 10)) : '';
+          v.inp.value = mm ? fmt(mm) : '';
           v.inp.closest('label').hidden = v.pl.big.readOnly;
         });
         var prve = vstupy.filter(function (v) { return !v.pl.big.readOnly; })[0];
