@@ -1064,7 +1064,14 @@ function kvAdresa(kluc, zaloha) {
         const CARS = {"octavia":{"name":"Škoda Octavia Combi IV","length":4689,"width":1829,"height":1468,"wheel":660,"fa":900,"ra":3586,"hex":"#3d4750","s":[[0,670,610,200,0],[0.035,770,710,180,0],[0.08,830,780,160,0],[0.14,880,840,150,0],[0.192,915,890,280,0],[0.27,905,960,150,0],[0.34,840,1210,150,1],[0.41,770,1440,150,1],[0.5,760,1468,150,1],[0.62,760,1460,150,1],[0.72,770,1445,150,1],[0.765,915,1435,280,1],[0.84,860,1410,150,1],[0.9,840,1220,170,1],[0.95,870,990,220,0],[0.985,810,840,290,0],[1,690,720,340,0]]},"mustang":{"name":"Ford Mustang Shelby GT500","length":4780,"width":1950,"height":1380,"wheel":680,"fa":950,"ra":3670,"hex":"#6e2229","s":[[0,740,540,130,0],[0.04,840,660,120,0],[0.09,910,750,115,0],[0.16,950,820,115,0],[0.199,975,860,280,0],[0.31,940,930,120,0],[0.37,880,1120,120,1],[0.44,790,1360,120,1],[0.52,770,1380,120,1],[0.62,780,1330,120,1],[0.72,830,1180,120,1],[0.768,975,1060,280,0],[0.85,950,1020,130,0],[0.92,920,1090,200,0],[0.965,890,920,260,0],[1,780,760,310,0]]},"caddy":{"name":"Volkswagen Caddy 5","length":4500,"width":1855,"height":1798,"wheel":650,"fa":870,"ra":3625,"hex":"#b0b7bd","s":[[0,700,670,220,0],[0.045,810,790,190,0],[0.09,870,870,170,0],[0.15,910,980,160,0],[0.193,928,1040,290,0],[0.245,910,1110,160,0],[0.31,870,1450,160,1],[0.38,830,1760,160,1],[0.48,820,1798,160,1],[0.6,820,1795,160,1],[0.72,820,1790,160,1],[0.806,928,1785,290,1],[0.89,840,1775,160,1],[0.945,850,1480,210,1],[0.98,840,1020,280,0],[1,760,790,350,0]]}};
         const CAR_ORDER = ['octavia', 'mustang', 'caddy'];
         /* A bay is 2,5 m; the count follows the width, up to three abreast. */
-        const carCount = () => Math.max(1, Math.min(3, Math.floor(widthMM() / 2500)));
+        const carCount = () => {
+          if (BIO.page === 'koverta' && !jeNaMieru()) {
+            const tri = model().kvTriAuta;
+            if (tri && widthMM() === tri.w && lengthMM() === tri.l) return 3;
+            return widthMM() >= 5600 ? 2 : 1;
+          }
+          return Math.max(1, Math.min(3, Math.floor(widthMM() / 2500)));
+        };
         /* The shortest F is 3 m long - an entrance canopy, not a car shelter -
            and no car is shorter than 4,5 m. Offering one there would draw a
            car sticking half out of the roof, so the choice only appears where
@@ -7666,11 +7673,11 @@ function kvAdresa(kluc, zaloha) {
           if ((holdDir > 0 && v >= 1) || (holdDir < 0 && v <= 0)) { stopHold(); return; }
           hold = requestAnimationFrame(holdStep);
         };
-        const stopHold = () => {
+        const stopHold = (commitTap = false) => {
           if (!hold) return;
           cancelAnimationFrame(hold);
           hold = 0;
-          if (clockNow() - holdFrom < 200) { runMover(holdCh, MOVER[holdCh].get() + holdDir * 0.14); return; }
+          if (commitTap && clockNow() - holdFrom < 200) { runMover(holdCh, MOVER[holdCh].get() + holdDir * 0.14); return; }
           holdDir = 0;
           /* Finishing a Soltec motion changes only moving geometry/readouts.
              Do not rebuild the entire configurator UI at pointer release. */
@@ -7761,9 +7768,11 @@ function kvAdresa(kluc, zaloha) {
           const areaM2 = (widthMM() / 1000) * (lengthMM() / 1000);
           q('[data-sp-dims]').innerHTML = `<b>${m.label}</b> · ${mm(widthMM())} × ${mm(lengthMM())} · výška ${mm(state.height)} · ${area1.format(areaM2)} m² · ${postCount()} ${postCount() === 1 ? 'stĺp' : postCount() > 1 && postCount() < 5 ? 'stĺpy' : 'stĺpov'}` + (m.lamellas ? ` · ${m.lamellas[state.length]} lamiel` : '');
           const { lines, total, open } = priceLines();
-          q('[data-sp-total]').textContent = jeNaMieru() ? 'Cena na vyžiadanie' : open ? `od ${money.format(total)} €` : `${money.format(total)} €`;
+          const zakladZnamy = lines[0] && lines[0].v !== null;
+          const bezCeny = jeNaMieru() || !zakladZnamy;
+          q('[data-sp-total]').textContent = bezCeny ? 'Cena na vyžiadanie' : open ? `od ${money.format(total)} €` : `${money.format(total)} €`;
           const mini = q('[data-sp-mini-total]');
-          if (mini) mini.textContent = jeNaMieru() ? 'Cena na vyžiadanie' : (open ? 'od ' : '') + money.format(total) + ' €';
+          if (mini) mini.textContent = bezCeny ? 'Cena na vyžiadanie' : (open ? 'od ' : '') + money.format(total) + ' €';
           cfgRoot.toggleAttribute('data-sp-na-mieru', jeNaMieru());
           root.toggleAttribute('data-sp-na-mieru', jeNaMieru());
           const host = q('[data-sp-lines]');
@@ -7863,13 +7872,14 @@ function kvAdresa(kluc, zaloha) {
           startHold(Number(b.dataset.spLouverHold), b.dataset.spHoldCh);
         });
         cfgRoot.addEventListener('keyup', (event) => {
-          if (event.target.closest && event.target.closest('[data-sp-louver-hold]')) stopHold();
+          if ((event.key === ' ' || event.key === 'Enter') && event.target.closest && event.target.closest('[data-sp-louver-hold]')) stopHold(true);
         });
         document.addEventListener('visibilitychange', () => { if (document.hidden) stopHold(); });
-        window.addEventListener('pointerup', stopHold);
-        window.addEventListener('pointercancel', stopHold);
-        window.addEventListener('blur', stopHold);
+        window.addEventListener('pointerup', () => stopHold(true));
+        window.addEventListener('pointercancel', () => stopHold(false));
+        window.addEventListener('blur', () => stopHold(false));
 
+        const poslednySuhrn = new WeakMap();
         cfgRoot.addEventListener('click', (event) => {
           const t = event.target.closest('button, [data-sp-side]');
           if (t && t.dataset.spLouverHold) return;   // the hold handled it
@@ -7962,7 +7972,7 @@ function kvAdresa(kluc, zaloha) {
             state.ledSet.on = true;
           } else if (t.hasAttribute('data-sp-cfg-quote')) {
             const message = najdi('textarea[name="contact[body]"]');
-            const { total, open } = priceLines();
+            const { lines, total, open } = priceLines();
             const chosen = ['front', 'rear', 'left', 'right']
               .filter((s) => state.sides[s] !== 'open')
               .map((s) => {
@@ -8015,10 +8025,15 @@ function kvAdresa(kluc, zaloha) {
                 const o = g.opts.find((x) => x.id === state.picks[g.id]) || g.opts[0];
                 return o ? `${g.title}: ${o.t}.` : '';
               }),
-              `Orientačná cena z konfigurátora: ${open ? 'od ' : ''}${money.format(total)} € ${BIO.priceNote || 'bez DPH'}.`
+              lines[0] && lines[0].v !== null
+                ? `Orientačná cena z konfigurátora: ${open ? 'od ' : ''}${money.format(total)} € ${BIO.priceNote || 'bez DPH'}.`
+                : 'Cena zostavy: na individuálne nacenenie.'
             ].filter(Boolean).join('\n');
             if (message) {
-              message.value = message.value.trim() ? `${message.value.trim()}\n\n${summary}` : `${summary}\n\nObec realizácie: `;
+              const predosly = poslednySuhrn.get(message);
+              const text = (predosly ? message.value.replace(predosly, '') : message.value).trim();
+              message.value = [text, summary].filter(Boolean).join('\n\n');
+              poslednySuhrn.set(message, summary);
               message.dispatchEvent(new Event('input', { bubbles: true }));
             } else {
               const body = `${summary}\n\nMeno:\nTelefón:\nObec realizácie:`;

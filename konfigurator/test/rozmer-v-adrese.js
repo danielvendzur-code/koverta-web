@@ -52,6 +52,17 @@ const ok = (p, m) => { if (!p) chyby.push(m); };
   ok(stav.kluce.length === 0, 'niečo sa uložilo do prehliadača: ' + stav.kluce.join(', '));
   ok(!stav.cookies, 'stránka nastavila cookies: ' + stav.cookies);
 
+  await p.goto(B + '/konfigurator/?page=koverta&w=9000&l=6000', { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.SP_TEST && window.SP_TEST.snapshot().width === 9000);
+  const tri = await p.evaluate(() => ({
+    stav: window.SP_TEST.snapshot(),
+    suma: document.querySelector('[data-sp-total]').textContent,
+    suhrn: document.querySelector('.kvx-sum')?.textContent || ''
+  }));
+  ok(tri.stav.length === 6000, '9 m variant nemá hĺbku 6 m');
+  ok(tri.suma.replace(/[^\d]/g, '') === '12490', 'cena 9 × 6: ' + tri.suma);
+  ok(/pre 3 autá/.test(tri.suhrn), '9 × 6 v súhrne neuvádza tri autá: ' + tri.suhrn.slice(0, 100));
+
   await b.close();
   if (chyby.length) { console.log('ADRESA_FAIL\n' + chyby.join('\n')); process.exit(1); }
   console.log('ADRESA_PASS: rozmer ide do adresy aj z nej, prehliadač ostáva prázdny');

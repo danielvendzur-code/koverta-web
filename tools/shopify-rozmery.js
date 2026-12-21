@@ -111,9 +111,11 @@ function realizacieSnippet() {
     + '<figcaption><strong>' + nadpis + '</strong>' + (pod ? '<span>' + pod + '</span>' : '') + '</figcaption></figure>';
   let out = '{%- comment -%} Vygenerované: node tools/shopify-rozmery.js z realizacie/index.html. {%- endcomment -%}\n{%- case handle -%}\n';
   const k = data('koverta').models.K;
-  for (const w of k.widths) for (const l of k.lengths) {
+  const rozmery = k.widths.flatMap((w) => k.lengths.map((l) => ({ w, l, produkt: handle('auto', w, l) })));
+  if (k.kvTriAuta) rozmery.push({ w: k.kvTriAuta.w, l: k.kvTriAuta.l, produkt: 'pristresok-pre-3-auta-9-x-6m' });
+  for (const { w, l, produkt } of rozmery) {
     const najblizsie = karty.slice().sort((a, b) => (Math.abs(a.w - w) + Math.abs(a.l - l)) - (Math.abs(b.w - w) + Math.abs(b.l - l))).slice(0, 4);
-    out += "{%- when '" + handle('auto', w, l) + "' -%}" + najblizsie.map((x) =>
+    out += "{%- when '" + produkt + "' -%}" + najblizsie.map((x) =>
       figura(zaklad + 'mapa/' + x.subor + '-mini.jpg', zaklad + 'mapa/' + x.subor + '.jpg', 'Realizácia Koverta – ' + x.obec + ', prístrešok ' + x.rozmer, x.obec, x.rozmer, [420, 1280])).join('') + '\n';
   }
   const zahrada = [['maly-lapas-terasa', 'Malý Lapáš', 'Záhradný prístrešok nad terasou'], ['skalica-terasa', 'Skalica', 'Záhradný prístrešok nad terasou'],

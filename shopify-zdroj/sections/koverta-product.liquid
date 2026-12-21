@@ -104,11 +104,11 @@
     if width_mm >= 5600 or ma_rozmer == false
       assign use_label = '2 autá'
       assign eyebrow = 'Oceľový prístrešok pre 2 autá'
-      assign fotky = 'koverta-pristresok-bocne-lamely-a-zvod|1600|1200|1|Prístrešok Koverta pre dve autá s bočnou lamelovou výplňou a zvodom;koverta-pristresok-pre-auto-cierne-auto|1800|1350|1|Prístrešok Koverta s lamelovými stenami pri rodinnom dome;koverta-pristresok-auto-trnava-hero|1600|1200|0|Dvojmiestny prístrešok Koverta s lamelovou stenou, Trnava;koverta-pristresok-garaz|1800|1350|0|Prístrešok Koverta pred garážou s autom pod strechou;koverta-pristresok-led-osvetlenie-vecer|1600|1200|1|Prístrešok Koverta s LED osvetlením večer;koverta-pristresok-kotvenie-do-dlazby|1600|1200|1|Stĺpy prístrešku Koverta kotvené do dlažby'
+      assign fotky = 'koverta-pristresok-bocne-lamely-a-zvod|1600|1200|1|Prístrešok Koverta pre dve autá s bočnou lamelovou výplňou a zvodom;koverta-pristresok-pre-auto-cierne-auto|1800|1350|1|Prístrešok Koverta s lamelovými stenami pri rodinnom dome;koverta-pristresok-auto-trnava-hero|1600|1200|0|Dvojmiestny prístrešok Koverta s lamelovou stenou, Trnava;koverta-pristresok-garaz|1800|1350|0|Prístrešok Koverta pred garážou s autom pod strechou;koverta-pristresok-led-osvetlenie-vecer|1600|1200|1|Prístrešok Koverta s LED osvetlením večer;koverta-pristresok-kotvenie-do-dlazby|1600|1200|1|Stĺpy prístrešku Koverta pri dláždenej ploche'
     else
       assign use_label = '1 auto'
       assign eyebrow = 'Oceľový prístrešok pre 1 auto'
-      assign fotky = 'koverta-pristresok-pre-jedno-auto-lamelova-vypln|1200|900|0|Prístrešok Koverta pre jedno auto s bočnou lamelovou výplňou;koverta-pristresok-pre-auto-lucenec|1600|1200|1|Antracitový prístrešok Koverta pre auto pri rodinnom dome;koverta-pristresok-hnedy-nad-vjazdom-tehlovy-dom|1600|1200|1|Hnedý prístrešok Koverta nad vjazdom pri tehlovom dome;koverta-pristresok-dve-auta-velke-ulany|1280|960|0|Prístrešok Koverta pred garážou, Veľké Úľany;koverta-pristresok-led-osvetlenie-vecer|1600|1200|1|Prístrešok Koverta s LED osvetlením večer;koverta-pristresok-kotvenie-do-dlazby|1600|1200|1|Stĺpy prístrešku Koverta kotvené do dlažby'
+      assign fotky = 'koverta-pristresok-pre-jedno-auto-lamelova-vypln|1200|900|0|Prístrešok Koverta pre jedno auto s bočnou lamelovou výplňou;koverta-pristresok-pre-auto-lucenec|1600|1200|1|Antracitový prístrešok Koverta pre auto pri rodinnom dome;koverta-pristresok-hnedy-nad-vjazdom-tehlovy-dom|1600|1200|1|Hnedý prístrešok Koverta nad vjazdom pri tehlovom dome;koverta-pristresok-dve-auta-velke-ulany|1280|960|0|Prístrešok Koverta pred garážou, Veľké Úľany;koverta-pristresok-led-osvetlenie-vecer|1600|1200|1|Prístrešok Koverta s LED osvetlením večer;koverta-pristresok-kotvenie-do-dlazby|1600|1200|1|Stĺpy prístrešku Koverta pri dláždenej ploche'
     endif
     if width_mm >= 7500
       assign use_label = '3 autá'
@@ -330,7 +330,7 @@
           </details>
           <details>
             <summary>Dodanie a platba</summary>
-            <p>Na objednávku sa ozveme do jedného pracovného dňa a spolu overíme miesto. Prístrešok zvyčajne namontujeme do 60 dní od objednávky, často aj skôr. Presný termín potvrdíme pri objednávke.</p>
+            <p>Na objednávku sa ozveme do jedného pracovného dňa a spolu overíme miesto. Podľa obchodných podmienok prístrešok vyrobíme do 60 dní od pripísania zálohy. Termín montáže si dohodneme po oznámení o zhotovení.</p>
           </details>
         </div>
       </div>
@@ -508,11 +508,11 @@
         <div class="kh-faq__list" data-k-faq>
           <details class="kh-faq__item"><summary><span>Čo je a čo nie je v cene?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>V cene je prístrešok, dohodnuté príslušenstvo, doprava a montáž po celom Slovensku, bez príplatku za kilometre. V cene nie je betónový podklad ani elektroinštalácia, oboje naceňujeme samostatne.</p></div></details>
           {%- if family != 'zahrada' and ma_rozmer -%}
-          <details class="kh-faq__item"><summary><span>Zmestia sa pod {{ dimension }} {% case use_label %}{% when '1 auto' %}moje auto{% when '3 autá' %}tri autá{% else %}dve autá{% endcase %}?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Šírka {{ w_m }} m je v našom katalógu určená pre {{ use_label }}, hĺbka {{ l_m }} m pre bežné osobné autá. Pri SUV, dodávke alebo úzkom vjazde si rozmer overte v 3D konfigurátore, prípadne nám pošlite fotky miesta a rozmer navrhneme.</p></div></details>
+          <details class="kh-faq__item"><summary><span>{% case use_label %}{% when '1 auto' %}Zmestí sa pod prístrešok {{ dimension }} moje auto?{% when '3 autá' %}Zmestia sa pod prístrešok {{ dimension }} tri autá?{% else %}Zmestia sa pod prístrešok {{ dimension }} dve autá?{% endcase %}</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Šírka {{ w_m }} m je v našom katalógu určená pre {{ use_label }}, hĺbka {{ l_m }} m pre bežné osobné autá. Pri SUV, dodávke alebo úzkom vjazde si rozmer overte v 3D konfigurátore, prípadne nám pošlite fotky miesta a rozmer navrhneme.</p></div></details>
           {%- endif -%}
           <details class="kh-faq__item"><summary><span>Aký podklad musím pripraviť?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Kotvíme do monolitických betónových pätiek, betónovej platne alebo betónových pásov. Požiadavky na každý typ vrátane minimálnej hrúbky betónu dostanete v Technických podmienkach spolu s ponukou. Ak podklad ešte nemáte, pätky vieme vykopať a vybetónovať za vás.</p></div></details>
           <details class="kh-faq__item"><summary><span>Ako rýchlo budem mať prístrešok hotový?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Prístrešok vyrobíme do 60 dní od pripísania zálohy a namontujeme do 30 dní od oznámenia, že je hotový. Zvyčajne sme však pripravení okolo 4. týždňa. Samotná montáž trvá zvyčajne jeden pracovný deň.</p></div></details>
-          <details class="kh-faq__item"><summary><span>Potrebujem stavebné povolenie?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Zvyčajne do 50 m² zastavanej plochy postačí ohlásenie drobnej stavby. Odporúčame si však podmienky a požiadavky overiť na príslušnom stavebnom úrade. K ponuke dostávate projekt s presnými rozmermi a osadením konštrukcie, teda presne tie podklady, ktoré úrad zvyčajne žiada.</p></div></details>
+          <details class="kh-faq__item"><summary><span>Potrebujem stavebné povolenie?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>{% if ma_rozmer and desatiny > 500 %}Tento prístrešok má {{ area }} m², preto všeobecná informácia pre stavby do 50 m² na tento rozmer nestačí.{% else %}Povoľovací postup závisí od rozmerov, umiestnenia a konkrétneho pozemku.{% endif %} Odporúčame si však podmienky a požiadavky overiť na príslušnom stavebnom úrade. K ponuke dostávate projekt s presnými rozmermi a osadením konštrukcie, teda presne tie podklady, ktoré úrad zvyčajne žiada.</p></div></details>
           <details class="kh-faq__item"><summary><span>Unesie strecha sneh?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Konštrukcie sú staticky posúdené aj pre vysokohorské oblasti s náročnejším snehovým a veterným zaťažením. Pri mimoriadne veľkom množstve snehu odporúčame sneh odpratať, rovnako ako pri každej inej streche.</p></div></details>
         </div>
       </div>
@@ -526,7 +526,7 @@
           <p class="k-eyebrow">Realizácie</p>
           <h2 class="k-h2" id="kpReal">{% if family == 'zahrada' %}Záhradné prístrešky u zákazníkov{% else %}Podobné rozmery u zákazníkov{% endif %}</h2>
         </div>
-        <a class="k-btn k-btn--line" href="/pages/galeria">Všetky realizácie na mape</a>
+        <a class="k-btn k-btn--line" href="/pages/galeria#mapa">Všetky realizácie na mape</a>
       </header>
       <div class="kr-gallery__grid">{% render 'koverta-realizacie', handle: product.handle %}</div>
     </div>

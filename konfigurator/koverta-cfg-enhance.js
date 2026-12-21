@@ -372,7 +372,9 @@
         body.push('- ' + row.label + (row.value ? ': ' + row.value : ''));
       });
     }
-    body.push('Orientačná cena z konfigurátora: ' + total + ', vrátane DPH, dopravy aj montáže.');
+    body.push(/\d/.test(total)
+      ? 'Orientačná cena z konfigurátora: ' + total + ', vrátane DPH, dopravy aj montáže.'
+      : 'Cena zostavy: na individuálne nacenenie.');
     body.push('Položky označené „na nacenenie“ potvrdíme v ponuke.');
     body.push('');
     body.push('Meno:');
@@ -462,7 +464,7 @@
       var el = root.querySelector(selector);
       if (!el) return;
       var value = cleanText(el.textContent);
-      if (!value || value === '–') return;
+      if (!value || !/\d/.test(value)) return;
       var baseValue = value.replace(/^od\s+/i, '');
       /* Rozmer na mieru nemá číslo („Cena na vyžiadanie“) — bez „od“. */
       var nextValue = mustBeOpen && /\d/.test(baseValue) ? 'od ' + baseValue : baseValue;

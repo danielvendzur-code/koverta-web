@@ -35,7 +35,7 @@ function kvObmedzPrilohy(input) {
     input.files = dt.files;
     orezane = input.files.length <= KV_MAX_PRILOH;
   } catch (e) { /* starší prehliadač: upozornenie ostane, odošlú sa prvé štyri */ }
-  return 'Poslať sa dajú najviac 4 fotky, ' + (orezane ? 'priložili sme prvé štyri.' : 'odošleme prvé štyri.');
+  return 'Poslať sa dajú najviac 4 fotky, ' + (orezane ? 'priložili sme prvé štyri.' : 'vyberte ich prosím znova.');
 }
 
 function kvAdresa(kluc, zaloha) {
@@ -1772,7 +1772,7 @@ if (typeof window !== 'undefined' && !window.kvChat
     const move = (dir) => {
       const hits = [].slice.call(list.querySelectorAll('.kv-search__hit'));
       if (!hits.length) return;
-      active = (active + dir + hits.length) % hits.length;
+      active = active < 0 ? (dir < 0 ? hits.length - 1 : 0) : (active + dir + hits.length) % hits.length;
       hits.forEach((h, i) => {
         h.classList.toggle('is-active', i === active);
         h.setAttribute('aria-selected', i === active ? 'true' : 'false');
@@ -1791,7 +1791,7 @@ if (typeof window !== 'undefined' && !window.kvChat
         if (first) { e.preventDefault(); window.location.href = first.getAttribute('href'); }
       }
     });
-    panel.querySelectorAll('[data-k-search-close]').forEach((b) => b.addEventListener('click', close));
+    panel.querySelectorAll('[data-k-search-close]').forEach((b) => b.addEventListener('click', () => { close(); trigger.focus(); }));
     document.addEventListener('click', (e) => {
       if (panel.hidden) return;
       if (!panel.contains(e.target) && !trigger.contains(e.target)) close();
@@ -1853,7 +1853,7 @@ if (typeof window !== 'undefined' && !window.kvChat
         opt.addEventListener('click', () => pick(opt));
         opt.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(opt); }
-          if (e.key === 'Escape') { close(); btn.focus(); }
+          if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
           if (e.key === 'ArrowDown') { e.preventDefault(); options[(i + 1) % options.length].focus(); }
           if (e.key === 'ArrowUp') { e.preventDefault(); options[(i - 1 + options.length) % options.length].focus(); }
         });
@@ -2268,7 +2268,7 @@ if (typeof window !== 'undefined' && !window.kvChat
       krok = 0;
       Object.keys(odpovede).forEach((k) => delete odpovede[k]);
       vykresli();
-      panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      panel.scrollIntoView({ block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
     };
 
     spustac.addEventListener('click', (e) => { e.preventDefault(); otvor(); });
@@ -2280,6 +2280,28 @@ if (typeof window !== 'undefined' && !window.kvChat
       spustac.focus();
     });
     panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') zavri.click(); });
+  }
+
+  /* Otvorené okno drží kurzor, aj keď fokus medzičasom prešiel do pozadia. */
+  function obsluzKlavesyDialogu(e, dialog, zavri) {
+    if (e.defaultPrevented) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      zavri();
+      return;
+    }
+    if (e.key !== 'Tab') return;
+    const prvky = [...dialog.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')]
+      .filter((el) => el.tabIndex >= 0 && !el.matches(':disabled, input[type="hidden"]') &&
+        !el.closest('[inert]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+    if (!prvky.length) return;
+    const prvy = prvky[0];
+    const posledny = prvky[prvky.length - 1];
+    const aktivny = document.activeElement;
+    if (!dialog.contains(aktivny) || (e.shiftKey ? aktivny === prvy : aktivny === posledny)) {
+      e.preventDefault();
+      (e.shiftKey ? posledny : prvy).focus();
+    }
   }
 
   /* --- 4f · Značka nie je produkt ---------------------------------------
@@ -2355,7 +2377,11 @@ if (typeof window !== 'undefined' && !window.kvChat
       open(trigger.dataset.kBrandJump, trigger);
     }));
     dialog.querySelectorAll('[data-k-brand-close]').forEach((node) => node.addEventListener('click', close));
-    dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
+    document.addEventListener('keydown', (event) => {
+      if (!dialog.hidden && !document.body.classList.contains('ma-kh-modal')) {
+        obsluzKlavesyDialogu(event, dialog, close);
+      }
+    });
   }
 
 
@@ -2819,11 +2845,12 @@ if (typeof window !== 'undefined' && !window.kvChat
       return new File([blob], meno, { type: 'image/jpeg', lastModified: subor.lastModified });
     };
 
+    const LIMIT_PRILOH = 4;
+    const suboryDopytu = (f) => [...f.querySelectorAll('input[type="file"]')]
+      .flatMap((i) => [...(i.files || [])]);
     const pripravPrilohy = async (f) => {
-      const subory = [...f.querySelectorAll('input[type="file"]')]
-        .flatMap((i) => [...(i.files || [])]);
-      /* Server prijme najviac 4 prílohy; ďalšie vynecháme, dopyt odíde. */
-      subory.splice(4);
+      const subory = suboryDopytu(f);
+      if (subory.length > LIMIT_PRILOH) throw new Error('Najviac 4 prílohy.');
       const vysledok = [];
       let spolu = 0;
       for (const povodny of subory) {
@@ -2844,6 +2871,26 @@ if (typeof window !== 'undefined' && !window.kvChat
     formulare.forEach((f) => {
       if (f.dataset.kReady === 'true') return;
       f.dataset.kReady = 'true';
+      const poliaPriloh = [...f.querySelectorAll('input[type="file"]')];
+      const spravaPriloh = document.createElement('p');
+      spravaPriloh.className = 'kh-field__hint';
+      spravaPriloh.setAttribute('role', 'status');
+      spravaPriloh.hidden = true;
+      spravaPriloh.dataset.kPrilohyStav = '';
+      if (poliaPriloh.length) {
+        const kotva = poliaPriloh[0].closest('.kh-field') || poliaPriloh[0];
+        kotva.insertAdjacentElement('afterend', spravaPriloh);
+      }
+      const skontrolujPrilohy = () => {
+        const pocet = suboryDopytu(f).length;
+        spravaPriloh.hidden = pocet <= LIMIT_PRILOH;
+        spravaPriloh.textContent = spravaPriloh.hidden ? '' : 'Vybrali ste ' + pocet
+          + ' príloh. Formulár prijíma najviac ' + LIMIT_PRILOH + '. Vyberte ich znova.';
+        return spravaPriloh.hidden;
+      };
+      /* Až po orezaní na 4 fotky (kvObmedzPrilohy v inom poslucháčovi). */
+      poliaPriloh.forEach((pole) => pole.addEventListener('change', () => window.setTimeout(skontrolujPrilohy, 0)));
+      f.addEventListener('reset', () => window.setTimeout(skontrolujPrilohy, 0));
       if (!f.querySelector('[name="website"]')) {
         const pasca = document.createElement('label');
         pasca.className = 'kh-form__pasca';
@@ -2962,6 +3009,11 @@ if (typeof window !== 'undefined' && !window.kvChat
       f.addEventListener('submit', async (e) => {
         if (bezi) { e.preventDefault(); return; }
         e.preventDefault();
+        if (!skontrolujPrilohy()) {
+          const priloha = f.querySelector('.kh-priloha') || poliaPriloh[0];
+          if (priloha) priloha.focus();
+          return;
+        }
         bezi = true;
         if (chyba) chyba.hidden = true;
         /* Okno v konfigurátore (kv-ui.js) má vlastnú animáciu a nastaví
@@ -3139,6 +3191,7 @@ if (typeof window !== 'undefined' && !window.kvChat
         const n = subor.files ? subor.files.length : 0;
         tlac.querySelector('span').textContent = n ? 'Priložené fotky: ' + n + (limit ? ' (najviac 4)' : '') : 'Priložiť fotky miesta';
       });
+      form.addEventListener('reset', () => window.setTimeout(() => { tlac.querySelector('span').textContent = 'Priložiť fotky miesta'; }, 0));
       suborPole.parentNode.insertBefore(tlac, suborPole);
     }
     /* Povinné sú len meno a telefón. E-mail je nepovinný a súhlas netreba
@@ -3213,7 +3266,7 @@ if (typeof window !== 'undefined' && !window.kvChat
     const formOkno = kopia.querySelector('form[data-k-dopyt]');
     delete formOkno.dataset.kReady;
     delete formOkno.dataset.kJednoduchy;
-    formOkno.querySelectorAll('.kh-priloha').forEach((x) => x.remove());
+    formOkno.querySelectorAll('.kh-priloha, [data-k-prilohy-stav]').forEach((x) => x.remove());
     formOkno.querySelectorAll('[name="startedAt"]').forEach((x) => x.remove());
     modal.querySelector('.kh-modal__telo').appendChild(kopia);
     document.body.appendChild(modal);
@@ -3277,24 +3330,40 @@ if (typeof window !== 'undefined' && !window.kvChat
       }
     };
 
+    const tlacidloZavriet = modal.querySelector('.kh-modal__zavriet');
     let navrat = null;
+    let otvorene = false;
+    let skrytie = 0;
+    let animacia = 0;
+    let fokusPola = 0;
     const zavri = () => {
-      if (modal.hidden) return;
+      if (!otvorene) return;
+      otvorene = false;
+      cancelAnimationFrame(animacia);
+      window.clearTimeout(fokusPola);
       modal.classList.remove('is-open');
       document.body.classList.remove('ma-kh-modal');
-      window.setTimeout(() => { modal.hidden = true; }, REDUCED.matches ? 0 : 220);
-      if (navrat && navrat.focus) navrat.focus({ preventScroll: true });
+      skrytie = window.setTimeout(() => { modal.hidden = true; }, REDUCED.matches ? 0 : 220);
+      if (navrat && navrat.isConnected) navrat.focus({ preventScroll: true });
     };
     const otvor = (spustac) => {
-      navrat = spustac || document.activeElement;
       nastavKontext(spustac);
+      if (otvorene) return;
+      otvorene = true;
+      window.clearTimeout(skrytie);
+      navrat = spustac || document.activeElement;
       modal.hidden = false;
-      requestAnimationFrame(() => modal.classList.add('is-open'));
       document.body.classList.add('ma-kh-modal');
-      const prve = formOkno.querySelector('input:not([type="hidden"]):not([type="file"])');
-      if (!window.matchMedia('(hover: none)').matches) {
-        window.setTimeout(() => { if (prve) prve.focus({ preventScroll: true }); }, REDUCED.matches ? 0 : 240);
-      }
+      animacia = requestAnimationFrame(() => {
+        modal.classList.add('is-open');
+        /* Na dotyku zaostríme tlačidlo, aby formulár neotvoril klávesnicu. */
+        tlacidloZavriet.focus({ preventScroll: true });
+        if (window.matchMedia('(hover: none)').matches) return;
+        const prve = formOkno.querySelector('input:not([type="hidden"]):not([type="file"])');
+        fokusPola = window.setTimeout(() => {
+          if (prve && document.activeElement === tlacidloZavriet) prve.focus({ preventScroll: true });
+        }, REDUCED.matches ? 0 : 240);
+      });
     };
 
     modal.querySelectorAll('[data-k-modal-close]').forEach((b) => b.addEventListener('click', zavri));
@@ -3321,9 +3390,14 @@ if (typeof window !== 'undefined' && !window.kvChat
     };
     document.addEventListener('click', (e) => {
       const a = e.target.closest && e.target.closest('a[href*="#ponuka"], button[data-k-dopyt-open], [data-k-modal-open]');
-      if (!a || modal.contains(a)) return;
+      if (!a || modal.contains(a) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       const f = vstavany();
       if (f && f.contains(a)) return;
+      if (a.matches('.kf__lead a[href]')) {
+        const ciel = new URL(a.href, location.href);
+        if (ciel.origin !== location.origin || ciel.pathname !== location.pathname || ciel.search !== location.search) return;
+        if (f && ciel.hash === '#ponuka') { e.preventDefault(); naVstavany(f, true); return; }
+      }
       /* Na kontakte vedie odkaz na #ponuka (napr. z pätičky) na formulár
          na stránke, nie do okna nad ním. */
       const naTutoStranku = /kontakt/.test(location.pathname) && a.tagName === 'A' && a.hash === '#ponuka';
@@ -3331,14 +3405,7 @@ if (typeof window !== 'undefined' && !window.kvChat
       e.preventDefault(); otvor(a);
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !modal.hidden) zavri();
-      if (e.key !== 'Tab' || modal.hidden) return;
-      const prvky = [...modal.querySelectorAll('button:not([disabled]),input:not([disabled]):not([type="file"]),textarea:not([disabled]),select:not([disabled]),a[href]')]
-        .filter((x) => x.offsetParent !== null);
-      if (!prvky.length) return;
-      const prvy = prvky[0], posledny = prvky[prvky.length - 1];
-      if (e.shiftKey && document.activeElement === prvy) { e.preventDefault(); posledny.focus(); }
-      else if (!e.shiftKey && document.activeElement === posledny) { e.preventDefault(); prvy.focus(); }
+      if (otvorene) obsluzKlavesyDialogu(e, modal, zavri);
     });
     if (location.hash === '#ponuka') {
       /* Odkaz z pätičky (…/kontakt#ponuka): prehliadač už zroloval na
@@ -3454,7 +3521,7 @@ if (typeof window !== 'undefined' && !window.kvChat
              dostať, lebo prejdenie myšou tam neexistuje. */
           if (s.classList.contains('kh-vrstvy__bod')) {
             const riadok = blok.querySelector('.kh-vrstvy__riadok[data-k-vrstva="' + cislo + '"]');
-            if (riadok) riadok.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            if (riadok) riadok.scrollIntoView({ block: 'nearest', behavior: REDUCED.matches ? 'auto' : 'smooth' });
           }
         });
       });
@@ -4028,8 +4095,9 @@ if (typeof window !== 'undefined' && !window.kvChat
        prepína triedu, takže pri scrollovaní nič neposkočí. */
     const hero = doc.querySelector('.kh-hero');
     const nastavHeroDok = (skryt) => {
-      if (dok.classList.contains('je-hero-skryty') === skryt) return;
       dok.classList.toggle('je-hero-skryty', skryt);
+      // Posun mimo obrazovku sám osebe nevyradí odkazy z tabulátora.
+      dok.toggleAttribute('inert', skryt);
     };
     const jeMobil = () => window.matchMedia('(max-width: 759px)').matches;
     /* Na telefóne sa pás ukáže až po odscrollovaní: hore na úvode by len
@@ -4567,12 +4635,20 @@ if (typeof window !== 'undefined' && !window.kvChat
         else if (!e.shiftKey && document.activeElement === posledny) { e.preventDefault(); prvy.focus(); }
       };
 
-      const setDrawer = (open) => {
+      const mobilneMenu = window.matchMedia('(max-width: 1023px)');
+      let predosleOverflow = '';
+      const setDrawer = (open, vratFokus = true) => {
+        if (open === drawer.classList.contains('is-open')) return;
         drawer.classList.toggle('is-open', open);
         scrim.classList.toggle('is-open', open);
         openBtn.setAttribute('aria-expanded', String(open));
         uspi(!open);
-        document.documentElement.style.overflow = open ? 'hidden' : '';
+        if (open) {
+          predosleOverflow = document.documentElement.style.overflow;
+          document.documentElement.style.overflow = 'hidden';
+        } else {
+          document.documentElement.style.overflow = predosleOverflow;
+        }
         /* Lepivý pás s ponukou prekrýval spodok otvoreného menu — posledná
            položka aj telefónne číslo boli spolovice pod ním. Kým je menu
            otvorené, pás odchádza; po zavretí sa vráti. */
@@ -4581,11 +4657,14 @@ if (typeof window !== 'undefined' && !window.kvChat
         if (open) {
           const first = drawer.querySelector('a, button');
           if (first) first.focus();
-        } else {
+        } else if (vratFokus && mobilneMenu.matches) {
           openBtn.focus();
         }
       };
 
+      const priZmeneMenu = (stav) => { if (!stav.matches) setDrawer(false, false); };
+      if (mobilneMenu.addEventListener) mobilneMenu.addEventListener('change', priZmeneMenu);
+      else if (mobilneMenu.addListener) mobilneMenu.addListener(priZmeneMenu);
       openBtn.addEventListener('click', () => setDrawer(true));
       if (closeBtn) closeBtn.addEventListener('click', () => setDrawer(false));
       scrim.addEventListener('click', () => setDrawer(false));
