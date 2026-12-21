@@ -407,14 +407,6 @@
     </div>
   </section>
 
-  <section class="k-band kh-work kp-rozmery" aria-labelledby="kpRozmery">
-    <div class="k-wrap">
-      <h2 id="kpRozmery" class="kp-h2">Iný rozmer</h2>
-      <p class="kp-sub kp-rozmery__sub">Všetky katalógové rozmery s cenou vrátane DPH, dopravy a montáže. Presný rozmer vyrobíme aj na mieru.</p>
-      {% render 'koverta-rozmery', family: family, product: product %}
-    </div>
-  </section>
-
 
 
   <section class="k-band kh-cta" id="ponuka" aria-labelledby="kpCta" data-k-otvarac-nadpis="Cenová ponuka na {{ dimension }}" data-k-otvarac-text="Overíme rozmer pre vaše miesto a pošleme cenu vrátane doplnkov. Ozveme sa do jedného pracovného dňa.">
@@ -467,7 +459,7 @@
             <p class="kh-dakujem__fotky" data-k-fotky hidden>Fotky, ktoré ste vybrali, pošlite prosím e-mailom. Formulár ich k nám neprenesie.
               <a href="mailto:obchod@koverta.sk?subject=Fotky%20k%20dopytu">Poslať fotky na obchod@koverta.sk</a></p>
             <p class="kh-dakujem__spoj">Súri to? <a href="tel:+421948482266">+421 948 482 266</a> · <a href="mailto:obchod@koverta.sk">obchod@koverta.sk</a></p>
-            <p class="kh-dakujem__zaloha"><a data-k-mailto href="mailto:obchod@koverta.sk">Poslať ten istý dopyt aj e-mailom</a> <span>Ak by k nám formulár nedoručil, e-mail dôjde vždy.</span></p>
+            <p class="kh-dakujem__zaloha"><a data-k-mailto href="mailto:obchod@koverta.sk">Poslať ten istý dopyt aj e-mailom</a> <span>Ak by formulár neprešiel, napíšte nám priamo na e-mail.</span></p>
             <button class="k-link" type="button" data-k-znova>Poslať ďalší dopyt <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
           <div class="kh-dakujem kh-dakujem--chyba" data-k-chyba hidden>
@@ -514,12 +506,12 @@
           </div>
         </div>
         <div class="kh-faq__list" data-k-faq>
-          <details class="kh-faq__item"><summary><span>Čo je a čo nie je v cene?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>V cene je prístrešok, dohodnuté príslušenstvo, doprava, montáž a servis po celom Slovensku, bez príplatku za kilometre. V cene nie je betónový podklad ani elektroinštalácia, oboje naceňujeme samostatne.</p></div></details>
+          <details class="kh-faq__item"><summary><span>Čo je a čo nie je v cene?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>V cene je prístrešok, dohodnuté príslušenstvo, doprava a montáž po celom Slovensku, bez príplatku za kilometre. V cene nie je betónový podklad ani elektroinštalácia, oboje naceňujeme samostatne.</p></div></details>
           {%- if family != 'zahrada' and ma_rozmer -%}
           <details class="kh-faq__item"><summary><span>Zmestia sa pod {{ dimension }} {% case use_label %}{% when '1 auto' %}moje auto{% when '3 autá' %}tri autá{% else %}dve autá{% endcase %}?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Šírka {{ w_m }} m je v našom katalógu určená pre {{ use_label }}, hĺbka {{ l_m }} m pre bežné osobné autá. Pri SUV, dodávke alebo úzkom vjazde si rozmer overte v 3D konfigurátore, prípadne nám pošlite fotky miesta a rozmer navrhneme.</p></div></details>
           {%- endif -%}
           <details class="kh-faq__item"><summary><span>Aký podklad musím pripraviť?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Kotvíme do monolitických betónových pätiek, betónovej platne alebo betónových pásov. Požiadavky na každý typ vrátane minimálnej hrúbky betónu dostanete v Technických podmienkach spolu s ponukou. Ak podklad ešte nemáte, pätky vieme vykopať a vybetónovať za vás.</p></div></details>
-          <details class="kh-faq__item"><summary><span>Ako rýchlo budem mať prístrešok hotový?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Podľa obchodných podmienok garantujeme montáž do 60 dní od objednávky, zvyčajne sme však pripravení okolo 4. týždňa. Samotná montáž trvá zvyčajne jeden pracovný deň.</p></div></details>
+          <details class="kh-faq__item"><summary><span>Ako rýchlo budem mať prístrešok hotový?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Prístrešok vyrobíme do 60 dní od pripísania zálohy a namontujeme do 30 dní od oznámenia, že je hotový. Zvyčajne sme však pripravení okolo 4. týždňa. Samotná montáž trvá zvyčajne jeden pracovný deň.</p></div></details>
           <details class="kh-faq__item"><summary><span>Potrebujem stavebné povolenie?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Zvyčajne do 50 m² zastavanej plochy postačí ohlásenie drobnej stavby. Odporúčame si však podmienky a požiadavky overiť na príslušnom stavebnom úrade. K ponuke dostávate projekt s presnými rozmermi a osadením konštrukcie, teda presne tie podklady, ktoré úrad zvyčajne žiada.</p></div></details>
           <details class="kh-faq__item"><summary><span>Unesie strecha sneh?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Konštrukcie sú staticky posúdené aj pre vysokohorské oblasti s náročnejším snehovým a veterným zaťažením. Pri mimoriadne veľkom množstve snehu odporúčame sneh odpratať, rovnako ako pri každej inej streche.</p></div></details>
         </div>

@@ -252,6 +252,9 @@
 {%- endif -%}
 {%- endif -%}
 <link rel="canonical" href="{{ kv_canon }}">
+{%- comment -%} Shopify /policies/ zdvojujú naše právne stránky a kolekcia s tagom v adrese
+   (/collections/…/pre-1-auto) ukáže celý katalóg — do vyhľadávania nepatria. {%- endcomment -%}
+{%- if request.page_type == 'policy' or current_tags.size > 0 %}<meta name="robots" content="noindex, follow">{% endif %}
 <meta property="og:site_name" content="{{ shop.name }}">
 <meta property="og:locale" content="sk_SK">
 <meta property="og:type" content="{% if request.page_type == 'product' %}product{% else %}website{% endif %}">

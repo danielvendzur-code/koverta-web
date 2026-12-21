@@ -21,6 +21,23 @@
    značiek, spadol na `ReferenceError` a `spusti` tú výnimku spapal, takže
    sa nikde neozvala — výber sa len ticho neposkladal a ponuka ostala prázdna.
    Na statickom webe aj na Shopify. */
+/* Server prijme najviac 4 fotky. Kto ich vyberie viac, dozvie sa to hneď
+   pri výbere a v poli ostanú prvé štyri — nič sa neodreže potichu až pri
+   odoslaní. */
+const KV_MAX_PRILOH = 4;
+function kvObmedzPrilohy(input) {
+  const n = input.files ? input.files.length : 0;
+  if (n <= KV_MAX_PRILOH) return '';
+  let orezane = false;
+  try {
+    const dt = new DataTransfer();
+    [].slice.call(input.files, 0, KV_MAX_PRILOH).forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+    orezane = input.files.length <= KV_MAX_PRILOH;
+  } catch (e) { /* starší prehliadač: upozornenie ostane, odošlú sa prvé štyri */ }
+  return 'Poslať sa dajú najviac 4 fotky, ' + (orezane ? 'priložili sme prvé štyri.' : 'odošleme prvé štyri.');
+}
+
 function kvAdresa(kluc, zaloha) {
   var a = (typeof window !== 'undefined' && window.KV_ADRESY) || null;
   return (a && a[kluc]) || zaloha;
@@ -1218,6 +1235,7 @@ if (typeof window !== 'undefined' && !window.kvChat
       }
 
       input.addEventListener('change', () => {
+        const limit = kvObmedzPrilohy(input);
         const n = input.files ? input.files.length : 0;
         if (!n) {
           hint.textContent = povodny;
@@ -1234,6 +1252,7 @@ if (typeof window !== 'undefined' && !window.kvChat
             ? mena[0]
             : n + (n < 5 ? ' súbory' : ' súborov');
         }
+        if (limit) hint.textContent = limit + ' ' + hint.textContent;
         pole.classList.add('je-vybrate');
       });
     });
@@ -3116,8 +3135,9 @@ if (typeof window !== 'undefined' && !window.kvChat
       tlac.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m20 11.5-8 8a5 5 0 0 1-7-7l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7L9.7 17.2a1.7 1.7 0 0 1-2.4-2.4L15 7.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Priložiť fotky miesta</span>';
       tlac.addEventListener('click', () => subor.click());
       subor.addEventListener('change', () => {
+        const limit = kvObmedzPrilohy(subor);
         const n = subor.files ? subor.files.length : 0;
-        tlac.querySelector('span').textContent = n ? 'Priložené fotky: ' + n : 'Priložiť fotky miesta';
+        tlac.querySelector('span').textContent = n ? 'Priložené fotky: ' + n + (limit ? ' (najviac 4)' : '') : 'Priložiť fotky miesta';
       });
       suborPole.parentNode.insertBefore(tlac, suborPole);
     }
@@ -3304,7 +3324,10 @@ if (typeof window !== 'undefined' && !window.kvChat
       if (!a || modal.contains(a)) return;
       const f = vstavany();
       if (f && f.contains(a)) return;
-      if (f && vidnoVstavany(f)) { e.preventDefault(); naVstavany(f, true); return; }
+      /* Na kontakte vedie odkaz na #ponuka (napr. z pätičky) na formulár
+         na stránke, nie do okna nad ním. */
+      const naTutoStranku = /kontakt/.test(location.pathname) && a.tagName === 'A' && a.hash === '#ponuka';
+      if (f && (naTutoStranku || vidnoVstavany(f))) { e.preventDefault(); naVstavany(f, true); return; }
       e.preventDefault(); otvor(a);
     });
     document.addEventListener('keydown', (e) => {

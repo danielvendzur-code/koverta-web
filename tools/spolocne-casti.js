@@ -26,7 +26,7 @@ const path = require('node:path');
 
 const KOREN = path.resolve(__dirname, '..');
 const LEN_KONTROLA = process.argv.includes('--kontrola');
-const PRESKOC = new Set(['node_modules', '.git', 'coordination', 'qa-artifacts',
+const PRESKOC = new Set(['node_modules', '.git', '.claude', 'coordination', 'qa-artifacts',
   'archiv-expivi', 'shopify-tema', 'tools', 'interny-odhad-patiek']);
 
 const CASTI = [

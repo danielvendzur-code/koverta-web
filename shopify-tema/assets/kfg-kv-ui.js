@@ -208,6 +208,16 @@
     root.addEventListener('sp:step', function () { krokCas = Date.now(); });
     function tachometer(text) {
       text = String(text || '').replace(/\s+/g, ' ').trim();
+      /* Rozmer na mieru: žiadne číslo, len „Cena na vyžiadanie“. Predtým
+         tu ostala posledná katalógová cena (hlásenie majiteľa, 20. 12. 2026). */
+      if (/vyžiadanie/i.test(text)) {
+        if (odo.dataset.v === text) return;
+        odo.dataset.v = text;
+        cifry = [];
+        odo.innerHTML = '';
+        odo.appendChild(el('span', { class: 'kvx-odo__c' }, text));
+        return;
+      }
       if (!/\d/.test(text)) return;
       if (odo.dataset.v === text) return;
       var ticho = Date.now() - krokCas < 700;
@@ -793,7 +803,8 @@
         rl.classList.toggle('kvx-rl--body', malo);
         if (zamPozn) {
           var sw = root.querySelector('input[data-sp-w]');
-          var zam = Boolean(sw) && Number(sw.value) > tri.od;
+          /* Pri šírke na mieru (napr. 8 m) poznámka o 9 m neplatí. */
+          var zam = Boolean(sw) && naMieru.w == null && Number(sw.value) > tri.od;
           rl.classList.toggle('kvx-rl--zamk', zam);
           zamPozn.hidden = !zam;
         }
@@ -953,12 +964,53 @@
         new MutationObserver(obnovPevnu).observe(pevnyObal, { attributes: true, attributeFilter: ['hidden'] });
         obnovPevnu();
       }
-      polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov });
+      polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov, nastav: nastav, big: big, nazov: nazov });
       obnov();
     });
 
-    /* Jedna výzva „Napíšte vlastný…“ pod posledným posuvníkom. */
+    /* Jedna výzva pod posledným posuvníkom: odkaz „Iný rozmer? Zadajte ho“
+       otvorí dve polia v cm (šírka, dĺžka). Písanie do čísla hore ľudia
+       nenašli (pokyn majiteľa, 20. 12. 2026). Rozmer z cenníka sa nacení,
+       iný ide na mieru — rovnako ako číslo hore. */
     if (polia.length) {
+      var vyzvaIny = polia[0].vyzva;
+      vyzvaIny.innerHTML = '';
+      var odkazIny = el('button', { type: 'button', class: 'kvx-link', 'aria-expanded': 'false', text: 'Iný rozmer? Zadajte ho' });
+      var polaIny = el('span', { class: 'kvx-iny', hidden: '' });
+      var vstupy = [];
+      polia.forEach(function (pl) {
+        var lab = el('label', { class: 'kvx-big__row kvx-iny__f' });
+        lab.appendChild(el('span', { class: 'kvx-big__unit', text: pl.nazov }));
+        var inp = el('input', { type: 'text', class: 'kvx-big', inputmode: 'numeric', autocomplete: 'off', name: 'kvx-iny-' + pl.k, 'aria-label': pl.nazov + ' v cm' });
+        lab.appendChild(inp);
+        lab.appendChild(el('span', { class: 'kvx-big__unit', text: 'cm' }));
+        var potvrdIny = function () {
+          var cm = cislo(inp.value);
+          if (cm == null || cm < 50) { inp.value = ''; return; }
+          if (pl.big.readOnly) return;
+          pl.nastav(Math.round(cm * 10));
+        };
+        inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); potvrdIny(); } });
+        inp.addEventListener('change', potvrdIny);
+        inp.addEventListener('focus', function () { inp.select(); });
+        polaIny.appendChild(lab);
+        vstupy.push({ pl: pl, inp: inp });
+      });
+      odkazIny.addEventListener('click', function () {
+        var otv = polaIny.hidden;
+        polaIny.hidden = !otv;
+        odkazIny.setAttribute('aria-expanded', String(otv));
+        if (!otv) return;
+        vstupy.forEach(function (v) {
+          var mm = cislo(v.pl.big.value);
+          v.inp.value = mm ? String(Math.round(mm / 10)) : '';
+          v.inp.closest('label').hidden = v.pl.big.readOnly;
+        });
+        var prve = vstupy.filter(function (v) { return !v.pl.big.readOnly; })[0];
+        if (prve) prve.inp.focus({ preventScroll: true });
+      });
+      vyzvaIny.appendChild(odkazIny);
+      vyzvaIny.appendChild(polaIny);
       var posl = polia[polia.length - 1].field;
       posl.parentNode.insertBefore(polia[0].vyzva, posl.nextSibling);
       if (polia.length > 1 && polia[polia.length - 1].field.classList.contains('kvx-field--seg')) {
@@ -1221,7 +1273,7 @@
       else if (model) sub.push(model);
       if (h) sub.push('výška ' + fmt(h) + ' mm');
       if (root.hasAttribute('data-sp-na-mieru')) sub.push('rozmer na mieru');
-      riadok('Rozmer', 'Rozmer', (w && l) ? fmt(w) + ' × ' + fmt(l) + ' mm' : base.k, sub.join(' · '), base.n != null ? eur(base.n) : (base.v || 'na nacenenie'));
+      riadok('Rozmer', 'Rozmer', (w && l) ? fmt(w) + ' × ' + fmt(l) + ' mm' : base.k, sub.join(' · '), root.hasAttribute('data-sp-na-mieru') ? 'na vyžiadanie' : base.n != null ? eur(base.n) : (base.v || 'na nacenenie'));
 
       /* Farba */
       var chip = root.querySelector('[data-sp-frame-colors] [aria-pressed="true"]');
@@ -1295,7 +1347,9 @@
     };
     var vypni = function () {
       window.clearTimeout(casovac);
+      if (!grid.classList.contains('kvx-3d-velke')) return;
       grid.classList.remove('kvx-3d-velke');
+      root.dispatchEvent(new CustomEvent('sp:pohlad-spat'));
     };
     var spat = el('button', { type: 'button', class: 'kvx-velke-spat', 'aria-label': 'Späť ku krokom' }, IKONA.spat + '<span>Späť</span>');
     spat.addEventListener('click', vypni);
@@ -1303,6 +1357,26 @@
     root.addEventListener('click', function (e) {
       if (!grid.classList.contains('kvx-3d-velke')) return;
       if (e.target.closest && e.target.closest('[data-sp-next], [data-sp-back], [data-sp-goto], .sp-rail button')) vypni();
+    }, true);
+    /* Ťuk kamkoľvek na panel pod zväčšeným 3D (kroky, voľby, lišta
+       s cenou) ho zmenší a vráti pohľad — ako Späť (pokyn majiteľa,
+       20. 12. 2026). Panel sa pritom posunie, preto sa tento jeden ťuk
+       nepoužije na výber (nič sa omylom nezvolí). Ďalej/Späť a kroky
+       fungujú hneď. */
+    var zhltni = 0;
+    root.addEventListener('pointerdown', function (e) {
+      if (!grid.classList.contains('kvx-3d-velke')) return;
+      if (!e.target.closest || stage.contains(e.target)) return;
+      if (e.target.closest('[data-sp-next], [data-sp-back], [data-sp-goto], .sp-rail button')) return;
+      vypni();
+      zhltni = Date.now();
+      if (e.target.closest('input, select, textarea')) e.preventDefault();
+    }, true);
+    root.addEventListener('click', function (e) {
+      if (!zhltni) return;
+      var cerstvy = Date.now() - zhltni < 800;
+      zhltni = 0;
+      if (cerstvy) { e.preventDefault(); e.stopPropagation(); }
     }, true);
     stage.addEventListener('pointerdown', function (e) {
       if (!mq.matches || e.pointerType === 'mouse') return;

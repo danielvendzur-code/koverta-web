@@ -152,7 +152,7 @@ function menuFotky() {
  * snippety a pôvodné meno ponecháme ako krátky zaraďovač. */
 const MAX_SNIPPET_BAJTOV = 180 * 1024;
 
-const PRESKOC = new Set(['node_modules', '.git', 'coordination', 'qa-artifacts',
+const PRESKOC = new Set(['node_modules', '.git', '.claude', 'coordination', 'qa-artifacts',
   'archiv-expivi', 'shopify-tema', 'shopify-zdroj', 'tools', 'test', 'interny-odhad-patiek']);
 const SHOPIFY_ZDROJ = path.join(KOREN, 'shopify-zdroj');
 
@@ -771,6 +771,9 @@ ${canonVetvy()}
 -%}
 ${staryProduktVetvy()}
 <link rel="canonical" href="{{ kv_canon }}">
+{%- comment -%} Shopify /policies/ zdvojujú naše právne stránky a kolekcia s tagom v adrese
+   (/collections/…/pre-1-auto) ukáže celý katalóg — do vyhľadávania nepatria. {%- endcomment -%}
+{%- if request.page_type == 'policy' or current_tags.size > 0 %}<meta name="robots" content="noindex, follow">{% endif %}
 <meta property="og:site_name" content="{{ shop.name }}">
 <meta property="og:locale" content="sk_SK">
 <meta property="og:type" content="{% if request.page_type == 'product' %}product{% else %}website{% endif %}">
