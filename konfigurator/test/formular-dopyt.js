@@ -13,42 +13,46 @@ const ok = (p, m) => { if (!p) chyby.push(m); };
   const p = await c.newPage();
   p.on('pageerror', (e) => chyby.push('pageerror: ' + e.message));
 
-  // mailto: nesmie stránku odnavigovať, len ho zachytíme
-  let mailtoNav = '';
-  await p.route('**/*', (r) => /koverta-formular\.vercel\.app/.test(r.request().url()) ? r.abort() : r.continue());
-  p.on('framenavigated', () => {});
-  await p.addInitScript(() => {
-    window.__mailto = '';
-    const d = Object.getOwnPropertyDescriptor(Location.prototype, 'href');
-    try {
-      Object.defineProperty(window.location, 'href', {
-        set(v) { if (String(v).startsWith('mailto:')) { window.__mailto = String(v); return; } d.set.call(window.location, v); },
-        get() { return d.get.call(window.location); }
-      });
-    } catch (e) {
-      window.__mailtoPatchFailed = String(e);
+  // Test smie iba čítať lokálne súbory; žiadny skutočný dopyt ani e-mail.
+  const ciel = new URL(B);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(ciel.hostname)) {
+    throw new Error('Dopytový test vyžaduje lokálny server.');
+  }
+  let uvolni;
+  const brana = new Promise((resolve) => { uvolni = resolve; });
+  let zacalaNavigacia;
+  const zacala = new Promise((resolve) => { zacalaNavigacia = resolve; });
+  await p.route('**/*', async (r) => {
+    const req = r.request();
+    const url = new URL(req.url());
+    if (url.origin !== ciel.origin || !['GET', 'HEAD'].includes(req.method())) return r.abort();
+    if (req.isNavigationRequest() && /\/dakujeme\/$/.test(url.pathname)) {
+      zacalaNavigacia();
+      await brana;
     }
+    return r.continue();
   });
 
-  await p.goto(B + '/kontakt/', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForTimeout(600);
-
-  await p.fill('input[name="contact[name]"]', 'Jozef Testovací');
-  await p.fill('input[name="contact[phone]"]', '0900 123 456');
-  await p.fill('input[name="contact[email]"]', 'jozef@example.sk');
-  await p.fill('input[name="contact[Miesto realizácie]"]', 'Nitra');
-  await p.fill('textarea[name="contact[body]"]', 'Dve autá, asi 6 × 5 m.');
-  await p.locator('input[name="contact[Súhlas]"]').check({ force: true }).catch(() => {});
-  await p.click('form[data-k-dopyt] button[type="submit"]');
-  await p.waitForTimeout(900);
+  await p.goto(B + '/kontakt/', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const form = p.locator('#dopyt[data-k-dopyt]');
+  await form.and(p.locator('[data-k-ready="true"]')).waitFor({ state: 'visible' });
+  await form.locator('input[name="contact[name]"]').fill('Jozef Testovací');
+  await form.locator('input[name="contact[phone]"]').fill('0900 123 456');
+  await form.locator('input[name="contact[email]"]').fill('jozef@example.sk');
+  await form.locator('input[name="contact[Miesto realizácie]"]').fill('Nitra');
+  await form.locator('textarea[name="contact[body]"]').fill('Dve autá, asi 6 × 5 m.');
+  const suhlas = form.locator('input[name="contact[Súhlas]"]');
+  if (await suhlas.count()) await suhlas.check({ force: true });
+  await form.locator('button[type="submit"]').click();
+  await p.waitForFunction(() => window.__kvDopytSkusobny?.length === 1 &&
+    document.querySelector('[data-k-dakujem] [data-k-mailto]')?.getAttribute('href')?.startsWith('mailto:'),
+    null, { timeout: 12000 });
 
   const stav = await p.evaluate(() => {
     const d = document.querySelector('[data-k-dakujem]');
     const ch = document.querySelector('[data-k-chyba]');
     const f = document.querySelector('form[data-k-dopyt]');
     return {
-      mailto: window.__mailto || '',
-      patch: window.__mailtoPatchFailed || '',
       dakujemVidno: d && !d.hidden,
       chybaVidno: ch && !ch.hidden,
       formularSkryty: f && f.hidden,
@@ -75,8 +79,15 @@ const ok = (p, m) => { if (!p) chyby.push(m); };
   for (const kus of ['obchod@koverta.sk', 'Jozef Testovací', '0900 123 456', 'jozef@example.sk', 'Nitra', 'Dve autá']) {
     ok(href.indexOf(kus) > -1, 'v mailto chýba: ' + kus);
   }
-  await p.waitForTimeout(2200);
-  ok(/dakujeme\/\?contact_posted=true/.test(p.url()), 'po odoslaní neprešlo na ďakovnú stránku: ' + p.url());
+  try {
+    let casovac;
+    try {
+      await Promise.race([zacala, new Promise((_, reject) => {
+        casovac = setTimeout(() => reject(new Error('Nezačala navigácia na ďakovnú stránku.')), 12000);
+      })]);
+    } finally { clearTimeout(casovac); }
+  } finally { uvolni(); }
+  await p.waitForURL(/\/dakujeme\/\?contact_posted=true/, { timeout: 12000 });
 
   // ── hľadanie, ktoré nič nenájde, vedie na kontakt a predvyplní správu
   await p.goto(B + '/', { waitUntil: 'load', timeout: 60000 });
@@ -106,8 +117,8 @@ const ok = (p, m) => { if (!p) chyby.push(m); };
   }
 
   await p.goto(B + '/kontakt/?hladane=zip%20roleta', { waitUntil: 'load', timeout: 60000 });
-  await p.waitForTimeout(700);
-  const telo = await p.inputValue('textarea[name="contact[body]"]');
+  await p.waitForFunction(() => /zip roleta/.test(document.querySelector('#dopyt textarea[name="contact[body]"]')?.value || ''), null, { timeout: 12000 });
+  const telo = await p.inputValue('#dopyt textarea[name="contact[body]"]');
   ok(/zip roleta/.test(telo), 'správa sa nepredvyplnila: ' + telo);
 
   await b.close();
