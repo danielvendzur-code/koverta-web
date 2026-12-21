@@ -98,7 +98,10 @@ jobs:
     needs: zmeny
     if: needs.zmeny.outputs.konfigurator == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # koverta-accessories prejde PC aj mobil celé: na PR 149 to trvalo 23 minút,
+    # na PR 150 samotný PC 26 minút a mobil zrušil 30-minútový limit (lokálne 9,5 min).
+    # Rezerva pre pomalší runner, nie skrátenie testu.
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
