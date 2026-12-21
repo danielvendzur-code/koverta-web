@@ -6710,6 +6710,16 @@ function kvAdresa(kluc, zaloha) {
           } catch (e) { cena = null; }
           return { ok: true, doW, doL, cena: Number.isFinite(cena) ? cena : null };
         };
+        /* Zmena krytiny nesmie potichu prepísať už vybraný pôdorys. */
+        const krytinaDosiahne = (key) => {
+          if (!key || key === state.model) return true;
+          const m = BIO.models[key];
+          const w = widthMM(), l = lengthMM();
+          return modelReach(key).ok
+            && w >= (m.widths ? m.widths[0] : m.width)
+            && l >= m.lengths[0]
+            && (!m.maxArea || w * l <= m.maxArea * 1000000);
+        };
         const buildModels = () => {
           const host = q('[data-sp-models]');
           /* Pri jedinom modeli krok s výberom modelu na stránke nie je. */
@@ -7009,6 +7019,9 @@ function kvAdresa(kluc, zaloha) {
                 + ' individuálne pre každý projekt, preto nie je v cene vyššie.'
               : `${ROOF_FIXED.about} Vrch a spodok panela vyberiete nižšie.`;
           }
+          if (note && (!krytinaDosiahne(parF) || !krytinaDosiahne(parG))) {
+            note.textContent += ' Pre nedostupnú krytinu najprv upravte pôdorys v kroku Rozmer.';
+          }
           host.textContent = '';
           const chip = (attr, pressed, label, sec, top, low, enabled) => {
             const button = document.createElement('button');
@@ -7017,15 +7030,15 @@ function kvAdresa(kluc, zaloha) {
             button.dataset.spRoofSkin = attr;
             button.disabled = !enabled;
             button.setAttribute('aria-pressed', String(pressed));
-            button.setAttribute('aria-label', `Krytina strechy: ${label}`);
+            button.setAttribute('aria-label', `Krytina strechy: ${label}${enabled ? '' : ' (nedostupná pre zvolený rozmer)'}`);
             button.innerHTML = `<span class="sp-roofchip__sample" aria-hidden="true"><i style="--sp-roof-top:${top}"></i><i style="--sp-roof-bottom:${low}"></i></span>`
               + `<span><strong>${label}</strong><small>${sec}</small></span>`;
             host.appendChild(button);
           };
-          if (parF) chip('iso', !volitelna, ROOF_FIXED.label, ROOF_FIXED.sec, '#d7d5c8', '#a7aaa8', Boolean(parG));
+          if (parF) chip('iso', !volitelna, ROOF_FIXED.label, ROOF_FIXED.sec, '#d7d5c8', '#a7aaa8', krytinaDosiahne(parF));
           if (parG) {
             ROOF_SKINS.forEach((sk, i) => chip(String(i), volitelna && i === state.roofSkin,
-              sk.label, `profil ${sk.sec}`, sk.chipTop, sk.chipLow, true));
+              sk.label, `profil ${sk.sec}`, sk.chipTop, sk.chipLow, krytinaDosiahne(parG)));
           }
         };
 
@@ -7888,14 +7901,17 @@ function kvAdresa(kluc, zaloha) {
           if (t.dataset.spRoofSkin) {
             /* Krytina z druhej rady prepne model (pozri buildRoofSkins). */
             const sklo = t.dataset.spRoofSkin !== 'iso';
+            if ((model().glazed === true) !== sklo) {
+              novyModel = parKrytiny(sklo);
+              if (!novyModel || !krytinaDosiahne(novyModel)) return;
+            }
             if (sklo) state.roofSkin = Math.max(0, Math.min(ROOF_SKINS.length - 1, Number(t.dataset.spRoofSkin)));
-            if ((model().glazed === true) !== sklo) novyModel = parKrytiny(sklo);
           }
           if (novyModel) {
             state.model = novyModel;
             ['front', 'rear', 'left', 'right'].forEach((k) => { if (!kvStenaSmie(k)) state.sides[k] = 'open'; });
             refIdx = 0;
-            openingSize();
+            if (!t.dataset.spRoofSkin) openingSize();
             clampToModel();
             const allowedBoxFinishes = boxFinishOptions();
             if (!allowedBoxFinishes.some((item) => item.key === state.box.fin)) {
