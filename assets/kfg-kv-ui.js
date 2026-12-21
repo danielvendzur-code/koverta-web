@@ -1194,6 +1194,13 @@
   function hodnota(t) { var d = String(t || '').replace(/[^\d]/g, ''); return /\d/.test(t) && /€/.test(t) ? parseInt(d, 10) : null; }
   function eur(n) { return fmt(n) + ' €'; }
   function suhrn(root, page) {
+    var trojica = null;
+    if (page === 'koverta') {
+      try {
+        var modely = JSON.parse(root.querySelector('script[data-sp-bio-data]').textContent).models;
+        trojica = modely.K && modely.K.kvTriAuta;
+      } catch (e) {}
+    }
     var quote = root.querySelector('.sp-quote');
     var lines = root.querySelector('[data-sp-lines]');
     if (!quote || !lines) return;
@@ -1269,7 +1276,9 @@
       var w = cislo(txt('[data-sp-w-out]')), l = cislo(txt('[data-sp-l-out]')), h = cislo(txt('[data-sp-h-out]'));
       var model = (base.k.split('·')[0] || '').trim();
       var sub = [];
-      if (page === 'koverta' && w) sub.push(w >= 5500 ? 'pre 2 autá' : 'pre 1 auto');
+      if (page === 'koverta' && w && !root.hasAttribute('data-sp-na-mieru')) {
+        sub.push(trojica && w === trojica.w && l === trojica.l ? 'pre 3 autá' : w >= 5600 ? 'pre 2 autá' : 'pre 1 auto');
+      }
       else if (model) sub.push(model);
       if (h) sub.push('výška ' + fmt(h) + ' mm');
       if (root.hasAttribute('data-sp-na-mieru')) sub.push('rozmer na mieru');
@@ -1535,6 +1544,12 @@
       if (faza !== 'formular') return;
       err.hidden = true;
       if (!mForm.reportValidity()) return;
+      var pocetPriloh = Array.from(form.querySelectorAll('input[type="file"]'))
+        .reduce(function (n, x) { return n + (x.files ? x.files.length : 0); }, 0);
+      if (pocetPriloh > 4) {
+        koniecChyby('V dopyte sú viac ako 4 prílohy. Zatvorte okno a vyberte najviac 4 prílohy vo formulári.');
+        return;
+      }
       var set = function (n, v) { var x = pole(n); if (x) { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); } };
       set('contact[name]', inMeno.value.trim());
       set('contact[phone]', inTel.value.trim());
