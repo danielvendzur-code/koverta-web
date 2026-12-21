@@ -661,6 +661,26 @@ body { background: var(--k-white); color: var(--k-ink); }
   box-shadow: 0 .2rem .6rem rgba(9, 12, 14, .22);
 }
 
+/* Zaťaženie: prvý riadok je celý pre hodnotu vrátane kg/m².
+   Fajku drží vlastná bunka v riadku s popisom, nie nad číslom. */
+#SoltecPremium [data-sp-loads] .sp-chip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  align-items: center;
+}
+#SoltecPremium [data-sp-loads] .sp-chip strong { grid-column: 1 / -1; }
+#SoltecPremium [data-sp-loads] .sp-chip > span { grid-row: 2; grid-column: 2; }
+#SoltecPremium [data-sp-loads] .sp-chip[aria-pressed="true"]::after {
+  position: static;
+  grid-row: 2;
+  grid-column: 3;
+  justify-self: center;
+  align-self: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  background-size: .82rem;
+}
+
 /* --- Hlavné CTA v cenovom paneli ---------------------------------------
    Tlačidlo dedilo štýl z témy Dawn: starú žltú #ffc007 a dvojitý prstenec
    kreslený cez ::before/::after. Vedľa zvyšku konfigurátora to bol iný
@@ -2546,7 +2566,7 @@ html.kvx #SoltecPremium .kvx-rl--ix input[type="range"]:not(.kvx-ix) { opacity: 
    pri 2 autách ustúpia textu (pokyn majiteľa: nie natlačené). */
 html.kvx #SoltecPremium .kvx-rl--zony3 .kvx-zona[data-z="2"] svg { display: none; }
 
-/* Odkaz „Iný rozmer? Zadajte ho“ pod rozmerom: otvorí šírku a dĺžku v cm.
+/* Odkaz „Iný rozmer? Zadajte ho“ pod rozmerom: otvorí šírku a dĺžku v mm.
    Ostáva viditeľný aj pri rozmere na mieru (pokyn majiteľa, 20. 12. 2026). */
 html.kvx #SoltecPremium .kvx-vlastny .kvx-link { font-size: 13px; }
 html.kvx #SoltecPremium .kvx-iny { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 8px; }

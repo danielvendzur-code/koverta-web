@@ -294,7 +294,7 @@
             {%- endfor -%}
           </div>
           {%- else -%}
-          <p class="kp-farba__hlava">Farba: <strong>odtieň RAL podľa výberu, dohodneme v ponuke</strong></p>
+          <p class="kp-farba__hlava"><strong>Odtieň RAL si vyberiete.</strong></p>
           {%- endif -%}
           <button class="k-btn k-btn--primary kp-kosik" type="submit" data-kp-add{% unless variant.available %} disabled{% endunless %}>Pridať do košíka</button>
         {% endform %}
@@ -330,7 +330,7 @@
           </details>
           <details>
             <summary>Dodanie a platba</summary>
-            <p>Na objednávku sa ozveme do jedného pracovného dňa a spolu overíme miesto. Podľa obchodných podmienok prístrešok vyrobíme do 60 dní od pripísania zálohy. Termín montáže si dohodneme po oznámení o zhotovení.</p>
+            <p>Pri bežnej zostave pošleme cenovú ponuku do jedného pracovného dňa od dopytu. Ak treba, overíme podmienky montáže. Podľa obchodných podmienok prístrešok vyrobíme do 60 dní od pripísania zálohy. Termín montáže si dohodneme po oznámení o zhotovení.</p>
           </details>
         </div>
       </div>
@@ -398,7 +398,7 @@
         <h2 id="kpProces" class="k-h2">Od výberu rozmeru po montáž</h2>
       </div></header>
       <ol class="kp-process">
-        <li><span>01</span><strong>Vyberiete rozmer</strong><p>Katalógový rozmer objednáte hneď, alebo si ho najprv upravíte v 3D konfigurátore.</p></li>
+        <li><span>01</span><strong>Vyberiete rozmer</strong><p>Vyberiete si katalógový rozmer alebo si zostavu upravíte v 3D konfigurátore.</p></li>
         <li><span>02</span><strong>Overíme miesto</strong><p>Preveríme osadenie, priestor pre stĺpy a pripravenosť podkladu.</p></li>
         <li><span>03</span><strong>Potvrdíme riešenie</strong><p>Spolu odsúhlasíme rozmer, farbu a doplnky, ktoré idú do výroby.</p></li>
         <li><span>04</span><strong>Vyrobíme</strong><p>Prístrešok vyrobíme podľa potvrdenej špecifikácie.</p></li>
@@ -466,7 +466,7 @@
             <p class="kh-dakujem__znak" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v6" stroke-linecap="round"/><path d="M12 17.2v.1" stroke-linecap="round"/></svg></p>
             <h3 class="kh-dakujem__nadpis">Dopyt sa neodoslal</h3>
             <p class="kh-dakujem__text">Spojenie zlyhalo, takže dopyt k nám nedošiel. Nič ste nestratili, všetko vyplnené vám otvoríme v e-maile jedným klikom:</p>
-            <p class="kh-dakujem__zaloha"><a class="k-btn k-btn--primary" data-k-mailto href="mailto:obchod@koverta.sk">Otvoriť e-mail s dopytom<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span>Odíde na obchod@koverta.sk aj s tým, čo ste vyplnili.</span></p>
+            <p class="kh-dakujem__zaloha"><a class="k-btn k-btn--primary" data-k-mailto href="mailto:obchod@koverta.sk">Otvoriť e-mail s dopytom<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></a> <span>Otvorí sa predvyplnený e-mail. Odošlete ho zo svojej e-mailovej aplikácie.</span></p>
             <p class="kh-dakujem__spoj">Alebo rovno zavolajte: <a href="tel:+421948482266">+421 948 482 266</a></p>
             <button class="k-link" type="button" data-k-spat>Skúsiť odoslať znova <svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           </div>
@@ -513,7 +513,7 @@
           <details class="kh-faq__item"><summary><span>Aký podklad musím pripraviť?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Kotvíme do monolitických betónových pätiek, betónovej platne alebo betónových pásov. Požiadavky na každý typ vrátane minimálnej hrúbky betónu dostanete v Technických podmienkach spolu s ponukou. Ak podklad ešte nemáte, pätky vieme vykopať a vybetónovať za vás.</p></div></details>
           <details class="kh-faq__item"><summary><span>Ako rýchlo budem mať prístrešok hotový?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Prístrešok vyrobíme do 60 dní od pripísania zálohy a namontujeme do 30 dní od oznámenia, že je hotový. Zvyčajne sme však pripravení okolo 4. týždňa. Samotná montáž trvá zvyčajne jeden pracovný deň.</p></div></details>
           <details class="kh-faq__item"><summary><span>Potrebujem stavebné povolenie?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>{% if ma_rozmer and desatiny > 500 %}Tento prístrešok má {{ area }} m², preto všeobecná informácia pre stavby do 50 m² na tento rozmer nestačí.{% else %}Povoľovací postup závisí od rozmerov, umiestnenia a konkrétneho pozemku.{% endif %} Odporúčame si však podmienky a požiadavky overiť na príslušnom stavebnom úrade. K ponuke dostávate projekt s presnými rozmermi a osadením konštrukcie, teda presne tie podklady, ktoré úrad zvyčajne žiada.</p></div></details>
-          <details class="kh-faq__item"><summary><span>Unesie strecha sneh?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Konštrukcie sú staticky posúdené aj pre vysokohorské oblasti s náročnejším snehovým a veterným zaťažením. Pri mimoriadne veľkom množstve snehu odporúčame sneh odpratať, rovnako ako pri každej inej streche.</p></div></details>
+          <details class="kh-faq__item"><summary><span>Unesie strecha sneh?</span><span class="kh-faq__sign" aria-hidden="true"></span></summary><div><p>Konštrukcie sú staticky posúdené na sneh aj pre horské oblasti. Ak treba konštrukciu pre konkrétne miesto zosilniť, povieme vám to pri návrhu. Pri mimoriadne veľkom množstve snehu odporúčame sneh odpratať, rovnako ako pri každej inej streche.</p></div></details>
         </div>
       </div>
     </div>
