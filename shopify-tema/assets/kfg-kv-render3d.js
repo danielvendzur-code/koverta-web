@@ -1245,8 +1245,15 @@ void main() {
   /* Pod strechou vidí bod len časť oblohy — rozptýlené svetlo aj odraz
      oblohy sú tam slabšie. Podklad aj výrobok, steny aj dlažba. */
   if (uProstredie > 0.5) {
-    float vidO = 1.0 - zakrytieStrechou(vPoz, n) * 0.65;
+    float vidO = 1.0 - zakrytieStrechou(vPoz, n) * 0.40;
     difIbl *= vidO;
+    /* Na fotkách realizácií je tieň pod strechou sivý a dlažba v ňom ostáva
+       čitateľná: dopadá doň aj svetlo odrazené od dvora a fasády. Čisté
+       svetlo oblohy ho farbilo do fialova a skoro do čiernej. */
+    float vTieni = 1.0 - tien;
+    float jasIbl = dot(difIbl, vec3(0.2126, 0.7152, 0.0722));
+    difIbl = mix(difIbl, vec3(1.03, 1.0, 0.96) * jasIbl * (difAlbedo / max(dot(difAlbedo, vec3(0.2126, 0.7152, 0.0722)), 1e-4)), 0.55 * vTieni);
+    difIbl *= 1.0 + 0.38 * vTieni;
     specIbl *= mix(1.0, vidO, 0.7);
   }
 #endif
@@ -2018,6 +2025,12 @@ void main() {
           const lak = mat === MATERIALY.lak || mat === MATERIALY.elox || mat === MATERIALY.lakMat;
           let povrch = mat === MATERIALY.drevo ? 2048 : mat === MATERIALY.zinok ? 4096
             : mat === MATERIALY.latka ? 8192 : lak ? 16384 : 0;
+          /* Tmavé odtiene laku tónovacia krivka stlačí takmer do čiernej:
+             antracit RAL 7016 (56, 62, 66) vychádzal na slnku (34, 38, 40) a
+             hnedá RAL 8017 bola o polovicu tmavšia než na fotkách realizácií.
+             Dorovnáva sa to tu, raz pri stavbe siete. Svetlé sa nemenia. */
+          const zdvih = lak && !f.decal
+            ? [0, 1, 2].map((k) => 1 + 1.05 * Math.exp(-farba[k] / 0.2)) : [1, 1, 1];
           let dlzka = 0, sirka = 0, os = 0;
           if (povrch === 16384 && w.length === 4 && !f.uv && !f.nv && !f.decal) {
             const a = vec3.sub(w[1], w[0]), b = vec3.sub(w[3], w[0]);
@@ -2037,7 +2050,7 @@ void main() {
               data[at] = p[0]; data[at + 1] = p[1]; data[at + 2] = p[2];
               data[at + 3] = nn[0]; data[at + 4] = nn[1]; data[at + 5] = nn[2];
               const od = mat.odraz === undefined ? 1 : mat.odraz;
-              data[at + 6] = farba[0] * od; data[at + 7] = farba[1] * od; data[at + 8] = farba[2] * od;
+              data[at + 6] = farba[0] * od * zdvih[0]; data[at + 7] = farba[1] * od * zdvih[1]; data[at + 8] = farba[2] * od * zdvih[2];
               data[at + 9] = mat.kov; data[at + 10] = mat.drsnost;
               /* Príznaky: 1 = podklad, 2 = jednostranná plocha. Sčítané. */
               data[at + 11] = farba[3];
