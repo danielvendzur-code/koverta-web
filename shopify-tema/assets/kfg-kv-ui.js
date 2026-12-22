@@ -1053,7 +1053,7 @@
       label.appendChild(ral);
       var val = label.querySelector('.sp-step__val');
       if (val) val.classList.add('kvx-hidden');
-      var ralZ = function (b) { var m = (b && b.getAttribute('title') || '').match(/RAL\s*\d{4}/); return m ? m[0].replace(/\s+/, ' ') : ''; };
+      var ralZ = function (b) { var m = (b && b.getAttribute('title') || '').match(/(?:RAL\s*\d{4}|DB\s*703)/); return m ? m[0].replace(/\s+/, ' ') : ''; };
       var vybrana = function () { return row.querySelector('[aria-pressed="true"]'); };
       var ukaz = function (b) { ral.textContent = ralZ(b || vybrana()); };
       row.addEventListener('mouseover', function (e) { var b = e.target.closest('.sp-colorchip'); if (b) ukaz(b); });
@@ -1293,7 +1293,7 @@
 
       /* Farba */
       var chip = root.querySelector('[data-sp-frame-colors] [aria-pressed="true"]');
-      var ral = chip ? ((chip.getAttribute('title') || '').match(/RAL\s*\d{4}/) || [''])[0] : '';
+      var ral = chip ? ((chip.getAttribute('title') || '').match(/(?:RAL\s*\d{4}|DB\s*703)/) || [''])[0] : '';
       var meno = txt('[data-sp-frame-val]') || (chip && chip.getAttribute('title')) || '';
       riadok('Farba', 'Farba', meno.replace(/\s*RAL\s*\d{4}/, ''), ral, farbaL.length ? cenaSkupiny(farbaL) : 'v cene');
 

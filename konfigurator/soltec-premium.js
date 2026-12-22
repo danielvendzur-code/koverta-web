@@ -987,7 +987,7 @@ function kvAdresa(kluc, zaloha) {
              objednáva aj to, na čom je konštrukcia vôbec vidieť, tak sa vyberá
              podľa kódu, nie podľa poradia v zozname. */
           frameColor: BIO.colors.find((c) => c.ral === 'RAL 7016') || BIO.colors[0],
-          louverColor: BIO.colors[0],
+          louverColor: BIO.colors.find((c) => c.ral === 'RAL 9016') || BIO.colors[0],
           roofFinish: 0,
           roofSkin: 0,          // krytina strechy G: 0 sklo, 1 zelená
           kvStrecha: 'trapez',  // Koverta záhradný: trapéz alebo sendvičový panel
@@ -2001,8 +2001,12 @@ function kvAdresa(kluc, zaloha) {
           if (maOdkvap() && model().roofKit === 'koverta') {
             lines.push({ k: 'Odkvap a zvod', v: null, sum: 0, vCene: true });
           }
-          if (!state.frameColor.std) lines.push({ k: 'Príplatok za farbu konštrukcie', v: BIO.surcharge.frame, sum: BIO.surcharge.frame });
-          if (!state.louverColor.std) lines.push({ k: 'Príplatok za farbu lamiel', v: BIO.surcharge.louver, sum: BIO.surcharge.louver });
+          [[state.frameColor, 'frame', 'konštrukcie'], [state.louverColor, 'louver', 'lamiel']].forEach(([c, kam, co]) => {
+            if (c.std) return;
+            const v = (BIO.surcharge && BIO.surcharge[kam]) || null;
+            if (v === null) open = true;
+            lines.push({ k: `Príplatok za farbu ${co} ${c.ral}`, v, sum: v || 0 });
+          });
           return { lines, total: lines.reduce((a, l) => a + l.sum, 0), open };
         };
 
@@ -6815,19 +6819,96 @@ function kvAdresa(kluc, zaloha) {
           });
         };
 
+        /* Celý vzorkovník RAL Classic: štyri číslice kódu a šesť znakov farby.
+           Odtieň na obrazovke je orientačný, záväzné je číslo. */
+        const RAL_VSETKY = '1000CDBA881001D0B0841002D2AA6D1003F9A8001004E49E001005CB8E001006E290001007E88C001011AF804F1012DDAF271013E3D9C61014DDC49A1015E6D2B51016F1DD381017F6A9501018FACA301019A48F7A1020A08F651021F6B6001023F7B5001024BA8F4C1026FFFF001027A77F0E1028FF9B001032E2A3001033F99A1C1034EB9C521035908370103680643F1037F092002000DD79072001BE4E202002C639272003FA842B2004E75B122005FF23002007FFA4212008F3752C2009E155012010D4652F2011EC7C252012DB6A5020139545272017FA44023000AB25243001A021283002A1232B30038D1D2C3004701F2930055E20283007402225300970373130117E292C3012CB8D7330139C322E3014D474793015E1A6AD3016AC40343017D3545F3018D141523020C1121C3022D56D563024F700003026FF00003027B420413028E725123031AC323B30327115213033B24C4340018A5A834002933D504003D15B8F4004691639400583639D400699257240074A203B40089046844009A389954010C6367840118773A140126B68805000384C7050011F476450022B2C7C50032A375650041D1F2A5005154889500741678D5008313C4850092E5978501013447C5011232C3F50123481B85013232D5350146C7C9850152874B250170E518D501821888F50191A578450200B4151502107737A50222F2A5A50234D668E50246A93B050252964785026102C546000327662600128713E600227623560034B573E60040E424360050F4336600640433B6007283424600835382E600926392F60103E753B601168825B601231403D6013797C5A601444433760153D403A6016026A526017468641601848A43F6019B7D9B16020354733602186A47C60223E3C326024008754602553753C6026005D52602781C0BB60282D5546602900724360320F85586033478A8460347FB0B260351B542C6036005D4C603725E712603800F70070007E8B9270018F999F7002817F6870037A7B6D70049EA0A170056B716F7006756F61700874664370095B62597010575D577011555D6170125961637013555548701551565C7016373F4370212E323470224B4D4670238184797024474A507026374447703093938870315D69707032B9B9A8703381897970349391767035CBD0CC70369A969770377C7F7E7038B4B8B070396B695F70409DA3A670428F969570434E54517044BDBDB2704591969A704682898E7047CFD0CF7048888175800088714280019C6B3080027B5141800380542F80048F4E3580076F4A2F80086F4F2880115A3A298012673831801449392D8015633A3480164C2F26801744322D80193F3A3A8022211F208023A65E2F802479553C8025755C4980284E3B2B8029773C279001EFEBDC9002DDDED49003F4F8F490042E303290050A0A0D9006A5A8A690078F8F8C9010F7F9EF9011292C2F9012FFFDE69016F7FBF590172A2D2F9018CFD3CD90229C9C9C90237E8182'
+          .match(/.{10}/g).map((r) => ({ ral: 'RAL ' + r.slice(0, 4), name: 'Vlastný odtieň', hex: '#' + r.slice(4).toLowerCase(), std: false }));
+        /* Farba podľa kódu: najprv z palety výrobku (tá vie názov aj či je
+           v cene), potom z celého vzorkovníka. */
+        const najdiFarbu = (ral) => (typeof ral === 'string'
+          && (BIO.colors.find((c) => c.ral === ral) || RAL_VSETKY.find((c) => c.ral === ral))) || null;
+
+        const chipFarby = (c, current) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'sp-colorchip';
+          b.setAttribute('aria-pressed', String(c.ral === current.ral));
+          b.setAttribute('title', `${c.name} ${c.ral}`);
+          b.innerHTML = `<span style="--sp-swatch:${c.hex}"></span><small>${c.ral.replace('RAL ', '').replace('DB ', 'DB')}</small>`;
+          return b;
+        };
+        /* Ľubovoľná farba RAL: číslo sa dá napísať alebo vybrať z odtieňov.
+           Skupiny sú prvá číslica kódu, tak ako vo vzorkovníku. */
+        const RAL_SKUPINY = [['1', 'Žlté'], ['2', 'Oranžové'], ['3', 'Červené'], ['4', 'Fialové'], ['5', 'Modré'], ['6', 'Zelené'], ['7', 'Sivé'], ['8', 'Hnedé'], ['9', 'Biele a čierne']];
+        const RAL_VZORKA = { 1: '1023', 2: '2004', 3: '3000', 4: '4005', 5: '5010', 6: '6018', 7: '7005', 8: '8003', 9: '9005' };
+        const buildInaFarba = (host, current, kam) => {
+          let box = host.querySelector(':scope > details');
+          const cena = BIO.surcharge && BIO.surcharge[kam];
+          if (!box) {
+            box = document.createElement('details');
+            box.className = 'sp-inefarby';
+            box.dataset.rodina = current.std ? '7' : current.ral.slice(4, 5);
+            box.open = !current.std;
+            box.innerHTML = `<summary><span>Ľubovoľná farba RAL</span> <b>${cena ? '+ ' + money.format(cena) + ' €' : 'na nacenenie'}</b></summary>`
+              + '<div class="sp-ral"><label class="sp-ral__pole"><span>Číslo RAL</span><input type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="napr. 5015"></label>'
+              + '<i class="sp-ral__vzorka" aria-hidden="true"></i><span class="sp-ral__stav" role="status"></span></div>'
+              + '<div class="sp-ral__skupiny" role="group" aria-label="Skupina odtieňov">'
+              + RAL_SKUPINY.map(([k, n]) => `<button type="button" data-rodina="${k}" title="${n}" aria-label="${n}" style="--sp-swatch:${najdiFarbu('RAL ' + RAL_VZORKA[k]).hex}"></button>`).join('')
+              + '</div><div class="sp-colorrow kvx-colors" role="group" aria-label="Odtiene RAL"></div>'
+              + '<p class="sp-side-note">Vyberte alebo napíšte ktorýkoľvek odtieň RAL. Farba na obrazovke je orientačná.</p>';
+            const pole = box.querySelector('input');
+            box.querySelector('.sp-ral__skupiny').addEventListener('click', (e) => {
+              const g = e.target.closest('[data-rodina]');
+              e.stopPropagation();
+              if (g) { box.dataset.rodina = g.dataset.rodina; box._kresli(); }
+            });
+            pole.addEventListener('input', (e) => {
+              e.stopPropagation();
+              pole.value = pole.value.replace(/\D/g, '').slice(0, 4);
+              const stav = box.querySelector('.sp-ral__stav');
+              stav.textContent = '';
+              if (/^[1-9]/.test(pole.value)) { box.dataset.rodina = pole.value[0]; box._kresli(); }
+              if (pole.value.length < 4) return;
+              const chip = box.querySelector(`[data-sp-ine-ral="RAL ${pole.value}"]`);
+              const zaklad = host.querySelector(`:scope > .sp-colorchip[title$="RAL ${pole.value}"]`);
+              if (chip) chip.click();
+              else if (zaklad) { zaklad.click(); stav.textContent = 'Je v cene'; }
+              else stav.textContent = 'Taký odtieň nie je';
+            });
+            host.appendChild(box);
+          }
+          box._kresli = () => {
+            const r = box.dataset.rodina;
+            box.querySelectorAll('[data-rodina]').forEach((g) => { if (g.dataset.rodina === r) g.setAttribute('aria-current', 'true'); else g.removeAttribute('aria-current'); });
+            const rad = box.querySelector('.sp-colorrow');
+            rad.textContent = '';
+            RAL_VSETKY.filter((c) => c.ral[4] === r).map((c) => najdiFarbu(c.ral)).filter((c) => !c.std).forEach((c) => {
+              const b = chipFarby(c, current);
+              b.dataset.spIneRal = c.ral;
+              b.dataset.spIneKam = kam;
+              rad.appendChild(b);
+            });
+          };
+          if (!current.std) box.dataset.rodina = current.ral.slice(4, 5);
+          const pole = box.querySelector('input');
+          if (document.activeElement !== pole) { pole.value = current.std ? '' : current.ral.slice(4); box.querySelector('.sp-ral__stav').textContent = ''; }
+          box.querySelector('.sp-ral__vzorka').style.background = current.std ? '' : current.hex;
+          box._kresli();
+        };
+
         const buildColors = (host, current, attr) => {
           if (!host) return;
-          host.textContent = '';
-          BIO.colors.forEach((c, i) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            b.className = 'sp-colorchip';
-            b.dataset[attr] = String(i);
-            b.setAttribute('aria-pressed', String(c.ral === current.ral));
-            b.setAttribute('title', `${c.name} ${c.ral}`);
-            b.innerHTML = `<span style="--sp-swatch:${c.hex}"></span><small>${c.ral.replace('RAL ', '')}</small>`;
-            host.appendChild(b);
+          host.querySelectorAll(':scope > .sp-colorchip').forEach((b) => b.remove());
+          /* V rade sú farby v cene. Pri Soltecu je to jeho základná paleta
+             v poradí z cenníka. Index ostáva poradím v dátach, aby platili
+             staršie odkazy s farbou. */
+          const box = host.querySelector(':scope > details');
+          BIO.colors.filter((c) => c.std).sort((a, b) => (a.rad || 0) - (b.rad || 0)).forEach((c) => {
+            const b = chipFarby(c, current);
+            b.dataset[attr] = String(BIO.colors.indexOf(c));
+            host.insertBefore(b, box);
           });
+          if (attr !== 'spBoxColor') buildInaFarba(host, current, attr === 'spLouverColor' ? 'louver' : 'frame');
         };
         const buildRoofFinishes = () => {
           let wrap = cfgRoot.querySelector('[data-sp-roof-colors-wrap]');
@@ -7935,6 +8016,9 @@ function kvAdresa(kluc, zaloha) {
                 && kvSteny().length >= kvMaxStien()) || !kvStenaSmie(state.activeSide))) return;
             state.sides[state.activeSide] = t.dataset.spSideOpt;
             state.sideOpen[state.activeSide] = 0;
+          } else if (t.dataset.spIneRal) {
+            const c = najdiFarbu(t.dataset.spIneRal);
+            if (c) { if (t.dataset.spIneKam === 'louver') state.louverColor = c; else state.frameColor = c; }
           } else if (t.dataset.spFrameColor) {
             state.frameColor = BIO.colors[Number(t.dataset.spFrameColor)];
           } else if (t.dataset.spRoofFinish) {
@@ -8566,7 +8650,7 @@ function kvAdresa(kluc, zaloha) {
           return opravJson(s);
         };
         const ralFarby = (c) => (c && c.ral) || null;
-        const farbaPodlaRal = (ral) => (typeof ral === 'string' && BIO.colors.find((c) => c.ral === ral)) || null;
+        const farbaPodlaRal = (ral) => najdiFarbu(ral);
         const zostavaData = () => ({
           v: ZOSTAVA_VERZIA, p: BIO.page || '', m: state.model, pl: state.placement,
           w: state.widthValue, l: state.lengthValue, h: state.height, ld: state.load,
@@ -8599,7 +8683,7 @@ function kvAdresa(kluc, zaloha) {
           const fc = farbaPodlaRal(d.fc); if (fc) state.frameColor = fc;
           const lc = farbaPodlaRal(d.lc); if (lc) state.louverColor = lc;
           if (d.bc === null) state.boxColor = null;
-          else { const bc = farbaPodlaRal(d.bc); if (bc) state.boxColor = bc; }
+          else { const bc = farbaPodlaRal(d.bc); if (bc) state.boxColor = bc.std ? bc : null; }
           const rf = cislo(d.rf, 0, ROOF_FINISHES.length - 1); if (rf !== null) state.roofFinish = Math.round(rf);
           const rs = cislo(d.rs, 0, ROOF_SKINS.length - 1); if (rs !== null) state.roofSkin = Math.round(rs);
           if (d.ks === 'panel' || d.ks === 'trapez') state.kvStrecha = d.ks;

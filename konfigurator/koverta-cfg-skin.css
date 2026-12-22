@@ -2587,3 +2587,24 @@ html.kvx #SoltecPremium .sp-steps:has(+ .kvx-viac:not([hidden])) {
   html.kvx #SoltecPremium .kvx-scenechip > svg { width: 16px; height: 16px; }
   html.kvx #SoltecPremium .kvx-uvod__group { font-size: 11px; }
 }
+
+/* Soltec: odtiene mimo základnej palety sú za príplatok, preto sú zabalené. */
+#SoltecPremium .sp-inefarby { grid-column: 1 / -1; width: 100%; margin-top: 4px; }
+#SoltecPremium .sp-inefarby > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 13px; font-weight: 600; cursor: pointer; }
+#SoltecPremium .sp-inefarby > summary b { margin-left: auto; font-weight: 600; white-space: nowrap; }
+#SoltecPremium .sp-inefarby > summary::-webkit-details-marker { display: none; }
+#SoltecPremium .sp-inefarby > summary::after { content: "+"; font-size: 18px; line-height: 1; }
+#SoltecPremium .sp-inefarby[open] > summary::after { content: "\2212"; }
+#SoltecPremium .sp-inefarby > summary:focus-visible { outline: 2px solid var(--kvx-ink, #12171a); outline-offset: 2px; border-radius: 6px; }
+html.kvx #SoltecPremium .kvx-colors .sp-colorchip small { white-space: nowrap; margin-top: 7px; }
+#SoltecPremium .sp-ral { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; }
+#SoltecPremium .sp-ral__pole { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; font-weight: 500; white-space: nowrap; }
+#SoltecPremium .sp-ral__pole input { width: 112px; height: 44px; margin: 0; padding: 0 12px; border: 1px solid rgba(18, 23, 26, .22); border-radius: 10px; background: #fff; color: #12171a; font: 500 16px/1 inherit; font-family: inherit; }
+#SoltecPremium .sp-ral__pole input:focus-visible { outline: 2px solid #12171a; outline-offset: 1px; }
+#SoltecPremium .sp-ral__vzorka { flex: none; width: 34px; height: 34px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(18, 23, 26, .16); }
+#SoltecPremium .sp-ral__stav { font-size: 12px; line-height: 1.25; }
+#SoltecPremium .sp-ral__skupiny { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; }
+#SoltecPremium .sp-ral__skupiny button { position: relative; min-width: 0; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 8px; background: var(--sp-swatch); box-shadow: inset 0 0 0 1px rgba(18, 23, 26, .12); cursor: pointer; }
+#SoltecPremium .sp-ral__skupiny button::after { content: ""; position: absolute; inset: -6px -3px; }
+#SoltecPremium .sp-ral__skupiny button[aria-current] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #12171a; }
+#SoltecPremium .sp-ral__skupiny button:focus-visible { outline: 2px solid #12171a; outline-offset: 4px; }

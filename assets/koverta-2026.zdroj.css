@@ -14925,11 +14925,11 @@ body.ma-kh-modal { overflow: hidden; }
    kombinácie (zvrchu / zospodu), preto je vzorka rozdelená uhlopriečne. */
 .k .kh-odtiene__nadpis { margin: clamp(22px, 2.4vw, 30px) 0 0; font-family: var(--k-head); font-size: 15px; font-weight: 700; color: var(--k-white); }
 .k .kh-odtiene__nadpis span { display: block; margin-top: 4px; font-family: inherit; font-size: 13px; font-weight: 500; color: rgba(255, 255, 255, 0.62); }
-.k .kh-vzor .kh-odtiene--7 { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.k .kh-vzor .kh-odtiene--8 { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .k .kh-vzor .kh-odtiene--duo { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .k .kh-odtiene--duo .kh-odtien i { background: linear-gradient(135deg, var(--odtien) 50%, var(--odtien2) 50%); }
 @media (max-width: 719px) {
-  .k .kh-vzor .kh-odtiene--7, .k .kh-vzor .kh-odtiene--duo { grid-template-columns: minmax(0, 1fr); }
+  .k .kh-vzor .kh-odtiene--8, .k .kh-vzor .kh-odtiene--duo { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Carport Soltec: modely a rozmery. Rad = model, karty = varianty bez boxu
