@@ -1898,7 +1898,7 @@ html.kvx #SoltecPremium .kvx-colors .sp-colorchip:focus-visible { outline: 2px s
 html.kvx #SoltecPremium .kvx-boky .sp-sides { grid-template-columns: 56px minmax(0, 1fr) 56px; grid-template-rows: auto auto auto; gap: 8px; max-width: none; margin: 4px 0 18px; align-items: stretch; justify-items: stretch; }
 html.kvx #SoltecPremium .kvx-boky .sp-sides__plan { position: relative; min-height: 150px; max-height: 210px; width: 100%; align-content: center; gap: 4px; border: 1.5px dashed rgba(18,23,26,.22); border-radius: 12px; background: #fff; color: var(--kvx-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 html.kvx #SoltecPremium .kvx-boky .sp-sides.kvx-vjazd .sp-sides__plan::after { content: "Vjazd ↓"; display: block; text-align: center; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: rgba(18,23,26,.42); }
-html.kvx #SoltecPremium .kvx-boky .sp-side-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; max-width: none; width: 100%; padding: 8px 4px; border: 1px solid var(--kvx-hair); border-radius: 12px; background: #fff; color: var(--kvx-ink); font: inherit; cursor: pointer; transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
+html.kvx #SoltecPremium .kvx-boky .sp-side-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; max-width: none; width: 100%; padding: 8px 2px; border: 1px solid var(--kvx-hair); border-radius: 12px; background: #fff; color: var(--kvx-ink); font: inherit; cursor: pointer; transition: background .2s, color .2s, border-color .2s, box-shadow .2s; }
 html.kvx #SoltecPremium .kvx-boky .sp-side-btn--rear, html.kvx #SoltecPremium .kvx-boky .sp-side-btn--front { min-height: 40px; }
 html.kvx #SoltecPremium .kvx-boky .sp-side-btn:hover { border-color: rgba(18,23,26,.4); }
 html.kvx #SoltecPremium .kvx-boky .sp-side-btn .kvx-sname { font-size: 13px; font-weight: 700; line-height: 1.2; }
@@ -2574,3 +2574,16 @@ html.kvx #SoltecPremium .kvx-iny[hidden], html.kvx #SoltecPremium .kvx-iny__f[hi
 html.kvx #SoltecPremium .kvx-iny .kvx-big { width: 4.2em; font-size: 22px; line-height: 30px; }
 /* Rozmer na mieru: namiesto čísla len text, menším písmom, aby sa zmestil. */
 html.kvx #SoltecPremium .kvx-odo > .kvx-odo__c:only-child { font-size: .56em; line-height: 1.4; letter-spacing: 0; white-space: nowrap; }
+
+/* Kým svieti „Viac nižšie“, spodok zoznamu pod ním plynulo mizne, aby sa
+   tlačidlo nebilo s textom volieb. */
+html.kvx #SoltecPremium .sp-steps:has(+ .kvx-viac:not([hidden])) {
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 64px), rgba(0,0,0,.12) calc(100% - 30px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 64px), rgba(0,0,0,.12) calc(100% - 30px), transparent);
+}
+@media (max-width: 989px) {
+  /* Nižší štítok scény: na telefóne zakrýval strechu modelu. */
+  html.kvx #SoltecPremium .kvx-scenechip { top: 8px; left: 8px; height: 34px; padding: 0 11px 0 10px; gap: 7px; font-size: 12.5px; }
+  html.kvx #SoltecPremium .kvx-scenechip > svg { width: 16px; height: 16px; }
+  html.kvx #SoltecPremium .kvx-uvod__group { font-size: 11px; }
+}

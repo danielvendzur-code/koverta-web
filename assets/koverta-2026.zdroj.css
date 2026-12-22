@@ -662,12 +662,13 @@
     width: min(92vw, 400px);
     padding: 24px;
     background: var(--k-white);
-    box-shadow: var(--k-shadow-lg);
+    /* Tieň až pri otvorení: zatvorená zásuvka stojí hneď za okrajom a jej
+       tieň by inak sivel na pravom okraji každej stránky. */
     overflow-y: auto;
     transform: translateX(100%);
-    transition: transform 320ms var(--k-ease-out);
+    transition: transform 320ms var(--k-ease-out), box-shadow 320ms var(--k-ease-out);
   }
-  .kv-drawer.is-open { transform: none; }
+  .kv-drawer.is-open { transform: none; box-shadow: var(--k-shadow-lg); }
   .kv-scrim {
     position: fixed; inset: 0; z-index: 50;
     background: rgba(18, 23, 26, 0.45);
@@ -12626,7 +12627,7 @@ body:not(.k-home) .k .kh-hero__chip strong {
   min-width:0; padding:13px 0; border-bottom:1px solid rgba(18,23,26,.13);
 }
 .k .k-kitchen-option img { width:108px; height:72px; object-fit:contain; border-radius:9px; background:#fff; }
-.k .k-kitchen-option span { display:block; margin-bottom:5px; color:#8a6500; font:750 10px/1.15 var(--k-head); letter-spacing:.08em; text-transform:uppercase; }
+.k .k-kitchen-option span { display:block; margin-bottom:5px; color:#8a6500; font:750 12px/1.15 var(--k-head); letter-spacing:.05em; text-transform:uppercase; }
 .k .k-kitchen-option h3 { margin:0 0 4px; font:750 19px/1.15 var(--k-head); letter-spacing:-.02em; }
 .k .k-kitchen-option p { margin:0; color:var(--k-grey); font-size:13px; line-height:1.4; }
 .k .k-kitchen-option > strong { padding-left:12px; color:var(--k-ink); font:750 14px/1.25 var(--k-head); white-space:nowrap; }
@@ -15088,8 +15089,11 @@ body.ma-kh-modal { overflow: hidden; }
 .k .kh-typy__karty--doplnky .kh-typy__karta img { max-height: 170px; }
 .k .kh-vzor { padding: 26px 28px; }
 .k .kh-farby__pas { font-size: 13.5px; }
+.k .kh-vzor .kh-farby__pas { color: rgba(255, 255, 255, 0.72); }
 .k .kh-odtiene__nadpis { font-size: 13px; }
-.k .kh-odtien i { width: 60px; height: 60px; }
+/* Iba na šírke: na telefóne je zo vzorkovníka zoznam s bodkou 34 px a
+   väčší krúžok by prekryl názov farby. */
+@media (min-width: 720px) { .k .kh-odtien i { width: 60px; height: 60px; } }
 .k .kh-odtien b { font-size: 12.5px; }
 .k .kh-odtien span { font-size: 11.5px; }
 /* Čo je v cene (všetky produktové stránky) a riadky tienenia: menšie čísla,
@@ -15377,6 +15381,23 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
   .k [data-k-faq] .kh-faq__item > summary ~ *,
   .k [data-k-faq] .kh-faq__item[open] > summary ~ * { padding-right: 0; }
 }
+
+/* Číslo, plus a odpoveď sa nelepia na okraj bielej karty. Odsadenie je
+   rovnaké zavreté aj otvorené, takže sa text pri otvorení nepohne. */
+.k [data-k-faq] .kh-faq__item > summary,
+.k [data-k-faq] .kh-faq__item[open]:not(.is-zatvara) > summary { padding-inline: 14px; }
+.k [data-k-faq] .kh-faq__item > summary ~ *,
+.k [data-k-faq] .kh-faq__item[open] > summary ~ * {
+  padding-left: calc(var(--k-faq-cislo) + var(--k-faq-medzera) + 14px);
+  padding-right: 56px;
+}
+@media (max-width: 599px) {
+  .k [data-k-faq] .kh-faq__item > summary ~ *,
+  .k [data-k-faq] .kh-faq__item[open] > summary ~ * { padding-right: 14px; }
+}
+
+/* Odkaz v odpovedi musí byť vidno ako odkaz. */
+.k .kh-faq__item p a { color: var(--k-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Rozmery: čipy sa ukážu hneď, bez postupného nábehu jeden po druhom. */
 .kh-size .kh-size__chip,

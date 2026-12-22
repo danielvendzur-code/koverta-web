@@ -129,7 +129,7 @@ body, .color-scheme-1, .color-scheme-2, .color-scheme-5 {
 :root {
   --font-body-family: Archivo, sans-serif; --font-body-style: normal;
   --font-body-weight: 400; --font-body-weight-bold: 700;
-  --font-heading-family: "Titillium Web", sans-serif; --font-heading-style: normal; --font-heading-weight: 400;
+  --font-heading-family: Archivo, "Archivo zaskok", sans-serif; --font-heading-style: normal; --font-heading-weight: 400;
   --font-body-scale: 1.0; --font-heading-scale: 1.0;
   --media-padding: px; --media-border-opacity: 0.05; --media-border-width: 1px; --media-radius: 8px;
   --media-shadow-opacity: 0.0; --media-shadow-horizontal-offset: 0px; --media-shadow-vertical-offset: 4px;
@@ -380,10 +380,10 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <!-- Latest shared configurator skin. Kept external so customer fixes can be
      deployed without regenerating the large embedded price catalogue. -->
 <!-- Štýl webu: konfigurátor je jeho stránka, nie samostatná appka. -->
-<link rel="stylesheet" href="../assets/koverta-2026.css?v=896e1b2d9c">
+<link rel="stylesheet" href="../assets/koverta-2026.css?v=450a94e10f">
 <link rel="stylesheet" href="./soltec-premium.css?v=90b2a19859">
 <!-- Vzhľad zhodný s webom. Iba kozmetika — logika a cenník ostávajú v súbore vyššie. -->
-<link rel="stylesheet" href="./koverta-cfg-skin.css?v=2f3c362983">
+<link rel="stylesheet" href="./koverta-cfg-skin.css?v=2d2e829828">
 <script>
 /* Nový vzhľad konfigurátora sa zapne hneď, aby pri načítaní neblikol starý.
    Keby sa vrstva vzhľadu (kv-ui.js) do 12 s nenačítala, vráti sa pôvodný. */
@@ -413,7 +413,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
     <div class="k-wrap kv-topbar__in">
       <ul class="kv-topbar__usps">
         <li><span class="kv-usp-vyroba">Koverta: vlastná výroba na Slovensku</span><span class="kv-usp-montaz">Výhradný zástupca Soltec na Slovensku</span></li>
-        <li>Nezáväzná cenová ponuka</li>
+        <li>Ponuka do 1 pracovného dňa</li>
         <li>Doprava a montáž v cene</li>
       </ul>
       <div class="kv-topbar__side">
@@ -813,7 +813,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 </div>
 </main>
 
-<script src="./cfg-pages.js?v=7ac408990a"></script>
+<script src="./cfg-pages.js?v=3ebac76b14"></script>
 <script>
 (function () {
   var PAGES = window.KV_PAGES || {};
@@ -912,7 +912,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 <script src="./scene-surface.js?v=5b130edc03"></script>
 <script src="./kv-render3d.js?v=220061f9c0"></script>
 <script src="./scene-life.js?v=439e41977e"></script>
-<script charset="utf-8" src="./soltec-premium.js?v=d498d147dd"></script>
+<script charset="utf-8" src="./soltec-premium.js?v=dd1f9b6bd3"></script>
 
 <!-- Doplnky ku konfigurátoru: zadanie rozmeru číslom, fullscreen bez scrollovania.
      Nadstavba nad runtime, nič v ňom neprepisuje. -->
@@ -920,7 +920,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
 
 <!-- Vzhľad konfigurátora 2026 (návrh Claude Design): hlavička panela, kroky,
      cenová lišta, nástroje nad 3D a okno scény. Logiku nemení. -->
-<script src="./kv-ui.js?v=5a49fe9944"></script>
+<script src="./kv-ui.js?v=1669de1911"></script>
 
 <!-- Rozmer z adresy. Tabuľky rozmerov na podstránkach viedli do e-shopu,
      ktorý končí. Teraz vedú sem a rovno s rozmerom: ?w= je šírka, ?l= je
@@ -1045,7 +1045,7 @@ h5, .h5 { font-size: calc(var(--font-heading-scale) * 1.3rem); }}
         <p>Slovenské prístrešky a pergoly navrhnuté, vyrobené a namontované na kľúč.</p>
       </div>
       <nav class="kf__nav" aria-label="Produkty"><strong>Riešenia</strong><a href="../pristresky-pre-auta/">Prístrešky pre autá</a><a href="../zahradne-pristresky/">Terasa a záhrada</a><a href="../tienenie/">Tienenie</a><a href="../bioklimaticke-pergoly/">Bioklimatické pergoly</a></nav>
-      <nav class="kf__nav" aria-label="Informácie"><strong>Informácie</strong><a href="../realizacie/">Realizácie</a><a href="../kontakt/">Kontakt</a><a href="../konfigurator/">3D konfigurátor</a><a href="../produkty/">Všetky produkty</a></nav>
+      <nav class="kf__nav" aria-label="Informácie"><strong>Informácie</strong><a href="../realizacie/">Realizácie</a><a href="../kontakt/">Kontakt</a><a href="../konfigurator/">3D konfigurátor</a><a href="../produkty/">Všetky produkty</a><a href="../stavebny-zakon/">Stavebný zákon 2027</a></nav>
       <div class="kf__contact"><strong>Kontakt</strong><a href="tel:+421948482266">+421 948 482 266</a><a href="mailto:obchod@koverta.sk">obchod@koverta.sk</a><div class="kf__social"><a href="https://www.facebook.com/KovertaSK">Facebook</a><a href="https://instagram.com/koverta.sk">Instagram</a></div></div>
     </div>
 

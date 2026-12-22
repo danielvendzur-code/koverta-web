@@ -382,7 +382,7 @@ def karta_viac():
             f'<span class="kh-karta__text"><strong class="kh-karta__nazov">{nazov}</strong>'
             f'<span class="kh-karta__meta">54 m² · 3 autá · 9 stĺpov</span>'
             f'<span class="kh-karta__cena"><small>od</small> {medzery(VIAC_AUT_OD)} €</span>'
-            f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>Odtieň podľa dohody</em></span>'
+            f'<span class="kh-karta__farby" aria-hidden="true">{FARBY_HTML}<em>14 farieb</em></span>'
             f'<span class="kh-karta__detail" aria-hidden="true">Cenová ponuka</span></span></a>'
             f'<a class="kh-karta__3d" href="../konfigurator/?page=koverta&amp;w=9000&amp;l=6000" '
             f'aria-label="Otvoriť {nazov} pre 3 autá v 3D konfigurátore" title="Otvoriť v 3D konfigurátore">3D</a></li>')

@@ -471,7 +471,7 @@ function kvAdresa(kluc, zaloha) {
           if (out('addons-price')) out('addons-price').textContent = `${money.format(addons.total)} €`;
           if (out('addons-desc')) out('addons-desc').textContent = addons.details.length ? addons.details.join(' · ') : 'Bez doplnkov z kalkulačky.';
           if (out('size')) out('size').textContent = `${money.format(width)} × ${money.format(length)} mm`;
-          if (out('area')) out('area').textContent = `${areaFormat.format(area)} m²`;
+          if (out('area')) out('area').textContent = `${areaFormat.format(area)} m²`;
           if (out('cars')) out('cars').textContent = model.cars;
           if (out('load')) out('load').textContent = loadLabel;
           if (out('roof')) out('roof').textContent = model.roof;
@@ -1942,7 +1942,7 @@ function kvAdresa(kluc, zaloha) {
           if (state.ceiling !== 'none' && ceilingOptions().length) {
             const cv = ceilingPrice();
             lines.push({
-              k: `Dekoratívny strop: ${state.ceiling === 'wood' ? 'drevené lamely' : 'ALU lamely'} · ${area1.format(ceilingArea())} m²`,
+              k: `Dekoratívny strop: ${state.ceiling === 'wood' ? 'drevené lamely' : 'ALU lamely'} · ${area1.format(ceilingArea())} m²`,
               v: cv, sum: cv || 0
             });
             if (cv === null) open = true;
@@ -6532,6 +6532,11 @@ function kvAdresa(kluc, zaloha) {
              ovládanie sa presunulo naň, takže miesto navyše už netreba
              nechávať. */
           const pad = Math.round(Math.min(VW, VH) * 0.035);
+          /* Na počítači leží pri spodku scény pás s pohľadmi (20 + 56 px).
+             Model sa preto stredí do priestoru nad ním, aby päta predného
+             stĺpa neskončila pod tlačidlami. Na telefóne cez spodok scény
+             presahuje zaoblený panel s krokmi (asi 18 px). */
+          const padDole = pad + Math.round((boxW >= 640 && boxH >= 480 ? 72 : 20) * VW / Math.max(1, boxW));
           let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
           // Fit a stable assembly envelope, including the full louver sweep.
           // Rotating blades must never zoom or recenter the whole structure.
@@ -6560,9 +6565,9 @@ function kvAdresa(kluc, zaloha) {
                 minY = Math.min(minY, q.y); maxY = Math.max(maxY, q.y);
               }));
           }
-          const scale = manualZoom * Math.min((VW - pad * 2) / Math.max(1, maxX - minX), (VH - pad * 2) / Math.max(1, maxY - minY));
+          const scale = manualZoom * Math.min((VW - pad * 2) / Math.max(1, maxX - minX), (VH - pad - padDole) / Math.max(1, maxY - minY));
           const ox = pad - minX * scale + ((VW - pad * 2) - (maxX - minX) * scale) / 2 + zoomPan.x*VW;
-          const oy = pad - minY * scale + ((VH - pad * 2) - (maxY - minY) * scale) / 2 + zoomPan.y*VH;
+          const oy = pad - minY * scale + ((VH - pad - padDole) - (maxY - minY) * scale) / 2 + zoomPan.y*VH;
 
           {
             let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
@@ -7333,7 +7338,7 @@ function kvAdresa(kluc, zaloha) {
             const co = ceilingOptions();
             const ci = co.findIndex((o) => o.key === state.ceiling);
             row('ceiling', state.ceiling !== 'none', 'Dekoratívny strop',
-              `Lamelový podhľad pod celou strechou, ${area1.format(ceilingArea())} m².`,
+              `Lamelový podhľad pod celou strechou, ${area1.format(ceilingArea())} m².`,
               () => addChips('Vyhotovenie',
                 co.map((o) => ({ t: o.label, s: `${money.format(Math.round(BIO.addons.ceiling[o.key] * ceilingArea()))} €` })),
                 ci < 0 ? 0 : ci, 'ceil'));
@@ -8029,7 +8034,7 @@ function kvAdresa(kluc, zaloha) {
               chosen.length ? `Strany: ${chosen.join('; ')}.` : 'Všetky strany otvorené.',
               state.box.on && boxPrice() ? `Zadný box: ${mm(boxPrice().w)} × ${mm(boxPrice().d)}, ${boxFinishLabel()}, ${(state.boxColor || state.frameColor).name} (${(state.boxColor || state.frameColor).ral}).` : '',
               state.ceiling !== 'none' && ceilingOptions().length
-                ? `Dekoratívny strop: ${state.ceiling === 'wood' ? 'drevené lamely' : 'ALU lamely'}, ${area1.format(ceilingArea())} m².` : '',
+                ? `Dekoratívny strop: ${state.ceiling === 'wood' ? 'drevené lamely' : 'ALU lamely'}, ${area1.format(ceilingArea())} m².` : '',
               state.ledSet.on
                 ? `LED osvetlenie: ${state.ledSet.qty} ks, ${{ warm: 'teplá biela', neutral: 'neutrálna', rgb: 'RGB' }[state.ledSet.type]}, ${mm(Number(['500', '1000', '1500'][state.ledSet.len]))}.` : '',
               sensorsOn.length ? `Senzory: ${sensorsOn.map((k) => sensorLabel[k] || k).join(', ')}.` : '',
