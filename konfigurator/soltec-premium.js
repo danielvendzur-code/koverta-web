@@ -6840,8 +6840,7 @@ function kvAdresa(kluc, zaloha) {
         /* Ľubovoľná farba RAL: zákazník napíše číslo odtieňa. Pri Soltecu je
            k tomu jeden rad bežných striedmych odtieňov; výrazné farby sa
            neukazujú (rozhodnutie majiteľa), napísať sa dajú všetky. */
-        const RAL_NAVRHY = BIO.surcharge && BIO.surcharge.frame
-          ? ['9005', '7021', '7024', '7039', '7035', '9010', '8014', '8019'] : [];
+        const RAL_NAVRHY = ['9005', '7021', '7024', '7039', '7035', '9010', '8014', '8019'];
         const buildInaFarba = (host, current, kam) => {
           let box = host.querySelector(':scope > details');
           const cena = BIO.surcharge && BIO.surcharge[kam];
@@ -6849,11 +6848,11 @@ function kvAdresa(kluc, zaloha) {
             box = document.createElement('details');
             box.className = 'sp-inefarby';
             box.open = !current.std;
-            box.innerHTML = `<summary><span>Ľubovoľná farba RAL</span> <b>${cena ? '+ ' + money.format(cena) + ' €' : 'na nacenenie'}</b></summary>`
+            box.innerHTML = `<summary><span>Ľubovoľná farba RAL</span> <b>+ ${money.format(cena)} €</b></summary>`
               + '<div class="sp-ral"><label class="sp-ral__pole"><span>Číslo RAL</span><input type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="napr. 7024"></label>'
               + '<i class="sp-ral__vzorka" aria-hidden="true"></i><span class="sp-ral__stav" role="status"></span></div>'
               + `<button type="button" hidden data-sp-ine-kam="${kam}"></button>`
-              + (RAL_NAVRHY.length ? '<div class="sp-colorrow kvx-colors" role="group" aria-label="Bežné odtiene RAL"></div>' : '')
+              + '<div class="sp-colorrow kvx-colors" role="group" aria-label="Bežné odtiene RAL"></div>'
               + '<p class="sp-side-note">Napíšte číslo odtieňa RAL. Farba na obrazovke je orientačná.</p>';
             const pole = box.querySelector('input');
             const pouzi = box.querySelector(':scope > button');
@@ -6909,7 +6908,9 @@ function kvAdresa(kluc, zaloha) {
             b.dataset[attr] = String(BIO.colors.indexOf(c));
             host.insertBefore(b, box);
           });
-          if (attr !== 'spBoxColor') buildInaFarba(host, current, attr === 'spLouverColor' ? 'louver' : 'frame');
+          /* Ľubovoľný odtieň sa ponúka len tam, kde má príplatok v cenníku
+             (Soltec). Koverta má svojich štrnásť farieb. */
+          if (attr !== 'spBoxColor' && BIO.surcharge && BIO.surcharge[attr === 'spLouverColor' ? 'louver' : 'frame']) buildInaFarba(host, current, attr === 'spLouverColor' ? 'louver' : 'frame');
         };
         const buildRoofFinishes = () => {
           let wrap = cfgRoot.querySelector('[data-sp-roof-colors-wrap]');
@@ -8651,7 +8652,8 @@ function kvAdresa(kluc, zaloha) {
           return opravJson(s);
         };
         const ralFarby = (c) => (c && c.ral) || null;
-        const farbaPodlaRal = (ral) => najdiFarbu(ral);
+        /* Koverta mimo svojej palety nič neponúka, ani cez uložený odkaz. */
+        const farbaPodlaRal = (ral) => { const c = najdiFarbu(ral); return c && (BIO.colors.includes(c) || (BIO.surcharge && BIO.surcharge.frame)) ? c : null; };
         const zostavaData = () => ({
           v: ZOSTAVA_VERZIA, p: BIO.page || '', m: state.model, pl: state.placement,
           w: state.widthValue, l: state.lengthValue, h: state.height, ld: state.load,

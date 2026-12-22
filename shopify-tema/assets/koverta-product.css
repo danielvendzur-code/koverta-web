@@ -210,7 +210,8 @@
 .ko-clanok img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--k-r); }
 .ko-clanok strong { font: 700 17px/1.25 var(--k-head); }
 .ko-text { max-width: 760px; font: 400 17px/1.65 var(--k-body); color: var(--k-ink); }
-.ko-text img { max-width: 100%; height: auto; border-radius: var(--k-r); }
+.ko-text img { display: block; max-width: 100%; height: auto; border-radius: var(--k-r); }
+.ko-text img + img { margin-top: 16px; }
 @media (max-width: 899px) {
   .ko .kp-top .k-wrap { padding-inline: var(--k-gut); padding-top: 18px; }
 }
