@@ -854,11 +854,19 @@ function kvAdresa(kluc, zaloha) {
         const KV_SLAT = { pitch: 125, vyska: 100, hrubka: 25, od: 150, po: 2400, zapust: 15, kusov: 16 };
         const KV_TONE = { drevo: '#a8845c', wpc: '#7c6a5c' };
         /* the tone of the board at a given height, the same on every face */
+        /* Materiál sa nesmie hádať z odtieňa. Červený, hnedý aj béžový lak je
+           „teplý" rovnako ako drevo a hliníkový stĺp potom dostal kresbu
+           dreva; biely rám zas prešiel ako strešný panel a stratil lesk aj
+           hrany. Kto farbu vyrobí, ten ju sem aj zapíše. */
+        const dreveneTony = new Set();
+        const lakoveTony = new Set();
         const boardTone = (k, hex) => {
           /* Larch varies board to board, but not as much as a random spread
              suggests - a wide swing reads as noise rather than timber. */
           const g = (grain(k) + grain(k + 97)) / 2;
-          return shade(hex || LARCH, (g - 0.5) * 0.22);
+          const ton = shade(hex || LARCH, (g - 0.5) * 0.22);
+          dreveneTony.add(ton);
+          return ton;
         };
 
         const shade = (hex, amt) => {
@@ -868,7 +876,9 @@ function kvAdresa(kluc, zaloha) {
             : (source.match(/[\d.]+/g) || [0, 0, 0]).slice(0, 3).map(Number);
           const mix = (c) => Math.round(amt > 0 ? c + (255 - c) * amt : c * (1 + amt));
           const r = mix(rgb[0] || 0), g = mix(rgb[1] || 0), b = mix(rgb[2] || 0);
-          return `rgb(${r},${g},${b})`;
+          const ton = `rgb(${r},${g},${b})`;
+          if (lakoveTony.has(source)) lakoveTony.add(ton);
+          return ton;
         };
 
         /* Výplne bokov sú Soltec cenník. Prístrešky Koverta majú vlastné —
@@ -2225,7 +2235,8 @@ function kvAdresa(kluc, zaloha) {
         /* Z akého materiálu je plocha. Geometria pozná farbu a pár príznakov;
            z nich sa dá druh povrchu určiť spoľahlivo, lebo v tejto scéne
            platí: priehľadné je sklo, veľmi svetlé je strešný plech alebo
-           podhľad, drevené odtiene sú drevo a zvyšok je prášková farba. */
+           podhľad a zvyšok je prášková farba. Drevo a natreté diely sa
+           hlásia samy (dreveneTony, lakoveTony), z odtieňa sa nehádajú. */
         const triedaMaterialu = (face) => {
           const M = window.KvRender3D.MATERIALY;
           if ((face.kulisa || face.stena) && face.mat3d && M[face.mat3d]) return M[face.mat3d];
@@ -2243,9 +2254,9 @@ function kvAdresa(kluc, zaloha) {
              0,55; prášková farba rámu býva pod 0,10. */
           const jas = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
           if (face.decal) return M.lak;
-          if (jas > 0.42) return M.panel;
-          /* Drevo má výrazne teplý odtieň — červená nad modrou o polovicu. */
-          if (c[0] > c[2] * 1.45 && jas > 0.04 && jas < 0.40) return M.drevo;
+          const natrete = lakoveTony.has(text);
+          if (dreveneTony.has(text) && !natrete) return M.drevo;
+          if (jas > 0.42 && !natrete) return M.panel;
           /* Na hliníku Soltecu je odraz okolia výraznejší než na oceli. */
           return model().kvGeom ? M.lak : M.elox;
         };
@@ -3042,6 +3053,7 @@ function kvAdresa(kluc, zaloha) {
           const L = lengthMM(), W = widthMM(), H = state.height;
           const frame = state.frameColor.hex, louv = state.louverColor.hex;
           const sideHex = (state.sideColor && state.sideColor.hex) || frame;
+          [frame, louv, sideHex, (state.boxColor || {}).hex].forEach((t) => { if (t) lakoveTony.add(String(t)); });
           const post = state.model.indexOf('240') === 0 || String(state.model).indexOf('240') > -1 ? 150 : 120;
           /* Výška obvodového profilu. Soltec ju má v kľúči modelu (170 alebo
              240), oceľová Koverta ju má v cenníku ako prievlak — na fotkách
@@ -6697,9 +6709,8 @@ function kvAdresa(kluc, zaloha) {
            ten rozmer vôbec dosiahne. Cenník nie je obdĺžnik: najdlhšie dĺžky
            má F170 publikované len pre užšie šírky, takže „dosiahne" znamená,
            že bunka v tabuľke existuje, nie že sa rozmer zmestí do maxima. */
-        const modelReach = (key) => {
+        const modelReach = (key, w = widthMM(), l = lengthMM()) => {
           const m = BIO.models[key];
-          const w = widthMM(), l = lengthMM();
           const zoznamL = m.lengths || [];
           const zoznamW = m.widths || null;
           const doL = zoznamL.length ? zoznamL[zoznamL.length - 1] : 0;
@@ -6729,6 +6740,44 @@ function kvAdresa(kluc, zaloha) {
             && l >= m.lengths[0]
             && (!m.maxArea || w * l <= m.maxArea * 1000000);
         };
+        /* Kým sa zákazník rozmeru nedotkol, na karte modelu stojí „od" a
+           najnižšia cena modelu. Ukázať cenu otváracieho rozmeru by tvrdilo,
+           že ho už niekto vybral. Po výbere rozmeru stojí cena pre ten rozmer. */
+        let rozmerVybrany = false, otvaraciRozmer = '';
+        /* Rozmer, ktorý si zákazník naozaj vybral. Model s pevnou šírkou
+           (SL240 má 6 m) si ho prispôsobí, ale nesmie ho prepísať: ceny na
+           kartách aj návrat k inému modelu idú z tohto rozmeru. */
+        const chceny = { w: 0, l: 0 };
+        const oznacRozmer = (isto, os) => {
+          if (isto || widthMM() + 'x' + lengthMM() !== otvaraciRozmer) rozmerVybrany = true;
+          if (os !== 'l') chceny.w = widthMM();
+          if (os !== 'w') chceny.l = lengthMM();
+        };
+        /* Na nový model sa rozmer prenesie na najbližší katalógový, ktorý
+           nie je menší — cena po kliknutí je potom tá istá ako na karte. */
+        const prenesRozmer = () => {
+          if (state.naMieru) return;
+          const m = model();
+          if (m.widths) state.widthValue = m.widths[dimensionBandIndex(m.widths, chceny.w)];
+          state.lengthValue = m.lengths[dimensionBandIndex(m.lengths, chceny.l)];
+        };
+        const cenaOd = (key) => {
+          let min = Infinity;
+          const prejdi = (x) => {
+            if (typeof x === 'number') { if (Number.isFinite(x) && x > 0 && x < min) min = x; }
+            else if (x && typeof x === 'object') Object.keys(x).forEach((k) => prejdi(x[k]));
+          };
+          prejdi(BIO.models[key].prices);
+          return Number.isFinite(min) ? min : null;
+        };
+        const cenaKarty = (key, r) => {
+          if (!rozmerVybrany) {
+            const od = cenaOd(key);
+            return od != null ? `od ${money.format(od)} €` : 'cena na dopyt';
+          }
+          return r.ok && r.cena != null ? `${money.format(r.cena)} €`
+            : r.ok ? 'cena na dopyt' : `max ${money.format(r.doW)} × ${money.format(r.doL)} mm`;
+        };
         const buildModels = () => {
           const host = q('[data-sp-models]');
           /* Pri jedinom modeli krok s výberom modelu na stránke nie je. */
@@ -6736,7 +6785,7 @@ function kvAdresa(kluc, zaloha) {
           host.textContent = '';
           BIO.order.forEach((key) => {
             const m = BIO.models[key];
-            const r = modelReach(key);
+            const r = modelReach(key, chceny.w || undefined, chceny.l || undefined);
             const b = document.createElement('button');
             b.type = 'button';
             b.dataset.spModel = key;
@@ -6745,10 +6794,8 @@ function kvAdresa(kluc, zaloha) {
                možnosť. Nie je zakázaný — dá sa naň prepnúť a rozmer sa stiahne —
                ale musí byť vidieť, že to rozmer zmenší, inak si ho zákazník
                vyberie ako lacnejší a nevšimne si, že dostal menší prístrešok. */
-            b.classList.toggle('is-short', !r.ok);
-            const cena = r.ok && r.cena != null
-              ? `${money.format(r.cena)} €`
-              : r.ok ? 'cena na dopyt' : `max ${money.format(r.doW)} × ${money.format(r.doL)} mm`;
+            b.classList.toggle('is-short', rozmerVybrany && !r.ok);
+            const cena = cenaKarty(key, r);
             b.innerHTML = `<strong>${m.label}</strong><small>${m.blurb}</small>`
               + `<span class="sp-modelgrid__cena">${cena}</span>`;
             host.appendChild(b);
@@ -6987,6 +7034,7 @@ function kvAdresa(kluc, zaloha) {
             if (state.naMieru) state.naMieru[kind === 'w' ? 'w' : 'l'] = null;
             if (kind === 'w') { state.widthValue = val; state.width = dimensionBandIndex(list, val); }
             else { state.lengthValue = val; state.length = dimensionBandIndex(list, val); }
+            oznacRozmer(true, kind);
           }
           clampToModel();
           scheduleRender();
@@ -7807,11 +7855,9 @@ function kvAdresa(kluc, zaloha) {
                pre rozmer, ktorý zákazník práve drží, nie pre nejaký iný. */
             const cenaEl = b.querySelector('.sp-modelgrid__cena');
             if (!cenaEl) return;
-            const r = modelReach(b.dataset.spModel);
-            b.classList.toggle('is-short', !r.ok);
-            cenaEl.textContent = r.ok && r.cena != null
-              ? `${money.format(r.cena)} €`
-              : r.ok ? 'cena na dopyt' : `max ${money.format(r.doW)} × ${money.format(r.doL)} mm`;
+            const r = modelReach(b.dataset.spModel, chceny.w || undefined, chceny.l || undefined);
+            b.classList.toggle('is-short', rozmerVybrany && !r.ok);
+            cenaEl.textContent = cenaKarty(b.dataset.spModel, r);
           });
           cfgRoot.querySelectorAll('[data-sp-place]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.spPlace === state.placement)));
           syncLouver();
@@ -7999,7 +8045,9 @@ function kvAdresa(kluc, zaloha) {
             state.model = novyModel;
             ['front', 'rear', 'left', 'right'].forEach((k) => { if (!kvStenaSmie(k)) state.sides[k] = 'open'; });
             refIdx = 0;
-            if (!t.dataset.spRoofSkin) openingSize();
+            /* Vybraný rozmer zostáva aj po zmene modelu — zákazník klikol na
+               cenu pre tento rozmer. Čo model nedosiahne, stiahne clampToModel. */
+            if (!t.dataset.spRoofSkin) { if (rozmerVybrany) prenesRozmer(); else openingSize(); }
             clampToModel();
             const allowedBoxFinishes = boxFinishOptions();
             if (!allowedBoxFinishes.some((item) => item.key === state.box.fin)) {
@@ -8204,6 +8252,7 @@ function kvAdresa(kluc, zaloha) {
           const w = ok(Number(d.w), 1000, 12000), l = ok(Number(d.l), 1000, 15000);
           state.naMieru = (w != null || l != null) ? { w, l } : null;
           clampToModel();
+          oznacRozmer(Boolean(state.naMieru));
           scheduleRender();
         });
         cfgRoot.addEventListener('input', (event) => {
@@ -8216,6 +8265,7 @@ function kvAdresa(kluc, zaloha) {
           else if (t.hasAttribute('data-sp-anchor')) state.anchor = t.value;
           else return;
           clampToModel();
+          if (t.hasAttribute('data-sp-w') || t.hasAttribute('data-sp-l')) oznacRozmer(event.isTrusted, t.hasAttribute('data-sp-w') ? 'w' : 'l');
           scheduleRender();
         });
 
@@ -8348,6 +8398,7 @@ function kvAdresa(kluc, zaloha) {
           clampToModel();
         };
         openingSize();
+        otvaraciRozmer = widthMM() + 'x' + lengthMM();
         // drag to orbit; the model can be inspected from above and from below
         let dragging = false, lastX = 0, lastY = 0;
         const orbitPointers = new Map();
@@ -8661,7 +8712,7 @@ function kvAdresa(kluc, zaloha) {
           fc: ralFarby(state.frameColor), lc: ralFarby(state.louverColor), bc: ralFarby(state.boxColor),
           rf: state.roofFinish, rs: state.roofSkin, ks: state.kvStrecha, s: state.sides, c: state.car, x: state.extras,
           a: state.anchor, b: state.box, ce: state.ceiling, ls: state.ledSet, sn: state.sensors, pk: state.picks,
-          nm: state.naMieru
+          nm: state.naMieru, rv: rozmerVybrany ? 1 : 0
         });
         const obnovZostavu = (d) => {
           if (!d || typeof d !== 'object' || d.v !== ZOSTAVA_VERZIA || (d.p && d.p !== (BIO.page || ''))) return false;
@@ -8681,6 +8732,7 @@ function kvAdresa(kluc, zaloha) {
             const nw = cislo(d.nm.w, 1000, 12000), nl = cislo(d.nm.l, 1000, 15000);
             state.naMieru = (nw !== null || nl !== null) ? { w: nw !== null ? Math.round(nw) : null, l: nl !== null ? Math.round(nl) : null } : null;
           }
+          if (d.rv === 1) rozmerVybrany = true;
           const ld = cislo(d.ld, 0, 50); if (ld !== null) state.load = Math.round(ld);
           const lt = cislo(d.lt, 0, 1); if (lt !== null) state.louverT = lt;
           const fc = farbaPodlaRal(d.fc); if (fc) state.frameColor = fc;
@@ -8774,7 +8826,7 @@ function kvAdresa(kluc, zaloha) {
         try {
           const z = new URLSearchParams(location.search).get('z');
           /* Odkaz nesmie obísť limity modelu. */
-          if (z && obnovZostavu(dekodujZostavu(z)) !== false) clampToModel();
+          if (z && obnovZostavu(dekodujZostavu(z)) !== false) { clampToModel(); oznacRozmer(rozmerVybrany); }
         } catch (e) {}
         buildModels();
         renderAll();

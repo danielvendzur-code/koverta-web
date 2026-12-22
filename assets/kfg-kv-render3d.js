@@ -970,8 +970,13 @@ void main() {
     float skvD = sin(vPoz.x * 0.00037 + 1.3) * sin(vPoz.y * 0.00029 + 0.4)
                + 0.5 * sin((vPoz.x + vPoz.y) * 0.00071);
     float lum = dot(cD, vec3(0.2126, 0.7152, 0.0722));
-    cD = mix(cD, vec3(lum), 0.55);
-    podkladFarba = cD * vec3(1.07, 1.04, 1.00) * (1.0 + skvD * 0.07);
+    cD = mix(cD, vec3(lum), 0.86);
+    /* Na fotkách dvorov je dlažba sivá a každý kameň má iný odtieň. Tón
+       kameňa je v textúre samej (jej zmenšená úroveň je priemer kameňa);
+       tu sa len rozdiel od priemeru plochy zosilní. */
+    float tonK = dot(pow(textureLod(uDlazbaTex, uvD, log2(float(textureSize(uDlazbaTex, 0).x)) - 5.0).rgb, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+    float tonP = dot(pow(textureLod(uDlazbaTex, uvD, 12.0).rgb, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+    podkladFarba = cD * vec3(1.17, 1.12, 1.03) * clamp(pow(tonK / max(tonP, 1e-3), 1.6), 0.6, 1.5) * (1.0 + skvD * 0.07);
     vec3 nmD = texture(uDlazbaN, uvD).xyz * 2.0 - 1.0;
     n = normalize(vec3(nmD.xy * 0.8, max(nmD.z, 0.2)));
     nGeo = n;
@@ -1241,12 +1246,26 @@ void main() {
      stĺpe zrkadlí obloha aj zospodu. */
   float podHorizont = smoothstep(-0.25, 0.02, rOhnuty.z);
   specIbl *= mix(0.32, 1.0, podHorizont);
+  /* Saténový lak odráža oblohu rozptýlene — hrana rámu je na fotkách sivá,
+     nie modrá. Čistá modrá oblohy z antracitu robila navy. */
+  if (drsnost > 0.42 && drsnost < 0.60 && !jePodklad && !jeKarta) {
+    const vec3 JAS = vec3(0.2126, 0.7152, 0.0722);
+    specIbl = mix(specIbl, vec3(dot(specIbl, JAS)), 0.7);
+    difIbl = mix(difIbl, difAlbedo * dot(ozar, JAS), 0.6);
+  }
 #ifdef PROSTREDIE
   /* Pod strechou vidí bod len časť oblohy — rozptýlené svetlo aj odraz
      oblohy sú tam slabšie. Podklad aj výrobok, steny aj dlažba. */
   if (uProstredie > 0.5) {
-    float vidO = 1.0 - zakrytieStrechou(vPoz, n) * 0.65;
+    float vidO = 1.0 - zakrytieStrechou(vPoz, n) * 0.40;
     difIbl *= vidO;
+    /* Na fotkách realizácií je tieň pod strechou sivý a dlažba v ňom ostáva
+       čitateľná: dopadá doň aj svetlo odrazené od dvora a fasády. Čisté
+       svetlo oblohy ho farbilo do fialova a skoro do čiernej. */
+    float vTieni = 1.0 - tien * smoothstep(0.0, 0.25, ndl);
+    float jasIbl = dot(difIbl, vec3(0.2126, 0.7152, 0.0722));
+    difIbl = mix(difIbl, vec3(1.03, 1.0, 0.96) * jasIbl * (difAlbedo / max(dot(difAlbedo, vec3(0.2126, 0.7152, 0.0722)), 1e-4)), 0.55 * vTieni);
+    difIbl *= 1.0 + 0.38 * vTieni;
     specIbl *= mix(1.0, vidO, 0.7);
   }
 #endif
@@ -1404,8 +1423,6 @@ vec3 pozZHlbky(vec2 uv, float d) {
   return k.xyz / k.w;
 }
 
-float sum(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-
 const vec3 JADRO[16] = vec3[16](
   vec3( 0.5381,  0.1856, 0.4319), vec3( 0.1379,  0.2486, 0.4430),
   vec3( 0.3371,  0.5679, 0.0057), vec3(-0.6999, -0.0451, 0.0019),
@@ -1438,7 +1455,13 @@ void main() {
 
   vec3 n = normalize(nv.xyz * 2.0 - 1.0);
 
-  float uhol = sum(vUV * uRozmer) * 6.2831853 + uFazaAO;
+  /* Smer jadra sa opakuje v mriežke 4 × 4, nie náhodne. Rozostrenie za
+     týmto priechodom takú mriežku spriemeruje úplne; po náhodnom šume mu
+     ostali fľaky, ktoré sa pri otáčaní hýbali po lemovaní. */
+  ivec2 dlazdica = ivec2(gl_FragCoord.xy) & 3;
+  int poradie = ((dlazdica.x ^ dlazdica.y) & 1) * 8 + (dlazdica.y & 1) * 4
+              + (((dlazdica.x ^ dlazdica.y) >> 1) & 1) * 2 + ((dlazdica.y >> 1) & 1);
+  float uhol = float(poradie) * 0.39269908 + uFazaAO;
   vec3 nahod = vec3(cos(uhol), sin(uhol), 0.0);
   vec3 t = normalize(nahod - n * dot(nahod, n));
   vec3 b = cross(n, t);
@@ -1461,7 +1484,9 @@ void main() {
        roztiahlo do fľakov. Teraz je viazaný na polomer vzorkovania aj na
        vzdialenosť od kamery, kde presnosť hĺbky prirodzene klesá. */
     float predsudok = max(uPolomer * 0.035, abs(p.z) * 0.0016);
-    zatienenie += (pv.z >= vzorka.z + predsudok ? 1.0 : 0.0) * rozsah;
+    /* Tieni len to, čo vystupuje pred rovinu plochy. Rovné lemovanie
+       pri šikmom pohľade inak zatieňovalo samo seba. */
+    zatienenie += (pv.z >= vzorka.z + predsudok && dot(pv - p, n) > predsudok ? 1.0 : 0.0) * rozsah;
   }
   oFarba = vec4(vec3(1.0 - (zatienenie * float(uKrokAO) / 16.0) * utlm), 1.0);
 }
@@ -2012,6 +2037,12 @@ void main() {
           const lak = mat === MATERIALY.lak || mat === MATERIALY.elox || mat === MATERIALY.lakMat;
           let povrch = mat === MATERIALY.drevo ? 2048 : mat === MATERIALY.zinok ? 4096
             : mat === MATERIALY.latka ? 8192 : lak ? 16384 : 0;
+          /* Tmavé odtiene laku tónovacia krivka stlačí takmer do čiernej:
+             antracit RAL 7016 (56, 62, 66) vychádzal na slnku (34, 38, 40) a
+             hnedá RAL 8017 bola o polovicu tmavšia než na fotkách realizácií.
+             Dorovnáva sa to tu, raz pri stavbe siete. Svetlé sa nemenia. */
+          const zdvih = lak && !f.decal
+            ? [0, 1, 2].map((k) => 1 + 1.05 * Math.exp(-farba[k] / 0.2)) : [1, 1, 1];
           let dlzka = 0, sirka = 0, os = 0;
           if (povrch === 16384 && w.length === 4 && !f.uv && !f.nv && !f.decal) {
             const a = vec3.sub(w[1], w[0]), b = vec3.sub(w[3], w[0]);
@@ -2031,7 +2062,7 @@ void main() {
               data[at] = p[0]; data[at + 1] = p[1]; data[at + 2] = p[2];
               data[at + 3] = nn[0]; data[at + 4] = nn[1]; data[at + 5] = nn[2];
               const od = mat.odraz === undefined ? 1 : mat.odraz;
-              data[at + 6] = farba[0] * od; data[at + 7] = farba[1] * od; data[at + 8] = farba[2] * od;
+              data[at + 6] = farba[0] * od * zdvih[0]; data[at + 7] = farba[1] * od * zdvih[1]; data[at + 8] = farba[2] * od * zdvih[2];
               data[at + 9] = mat.kov; data[at + 10] = mat.drsnost;
               /* Príznaky: 1 = podklad, 2 = jednostranná plocha. Sčítané. */
               data[at + 11] = farba[3];
