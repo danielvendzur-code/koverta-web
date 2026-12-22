@@ -70,6 +70,10 @@
       "typ": "stranka",
       "handle": "produkty"
     },
+    "stavebny-zakon": {
+      "typ": "stranka",
+      "handle": "stavebny-zakon"
+    },
     "pouzite-modely": {
       "typ": "stranka",
       "handle": "pouzite-modely",

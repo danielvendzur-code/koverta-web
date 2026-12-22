@@ -15396,6 +15396,9 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
   .k [data-k-faq] .kh-faq__item[open] > summary ~ * { padding-right: 14px; }
 }
 
+/* Odkaz v odpovedi musí byť vidno ako odkaz. */
+.k .kh-faq__item p a { color: var(--k-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
 /* Rozmery: čipy sa ukážu hneď, bez postupného nábehu jeden po druhom. */
 .kh-size .kh-size__chip,
 .kh-size.is-in .kh-size__chip { transform: none; transition-delay: 0s; }
