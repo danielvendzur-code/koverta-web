@@ -747,8 +747,7 @@
       var zony = null;
       if (page === 'koverta' && k === 'w') {
         zony = el('div', { class: 'kvx-rl__zony', 'aria-hidden': 'true' });
-        var autoIk = '<svg viewBox="0 0 20 17" aria-hidden="true"><path d="M2 12.5V9.5l2-4h8l3 4h1.5a1.5 1.5 0 0 1 1.5 1.5v1.5"/><circle cx="5.5" cy="13" r="1.6"/><circle cx="13.5" cy="13" r="1.6"/></svg>';
-        zony.innerHTML = '<span class="kvx-zona" data-z="1">' + autoIk + '<span>1 auto</span></span><span class="kvx-zona" data-z="2">' + autoIk + autoIk + '<span>2 autá</span></span>'
+        zony.innerHTML = '<span class="kvx-zona" data-z="1"><span>1 auto</span></span><span class="kvx-zona" data-z="2"><span>2 autá</span></span>'
           + (aktModel().kvTriAuta ? '<span class="kvx-zona" data-z="3"><span>3 autá</span></span>' : '');
         rl.classList.toggle('kvx-rl--zony3', Boolean(aktModel().kvTriAuta));
         rl.appendChild(zony);

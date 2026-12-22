@@ -1404,8 +1404,6 @@ vec3 pozZHlbky(vec2 uv, float d) {
   return k.xyz / k.w;
 }
 
-float sum(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-
 const vec3 JADRO[16] = vec3[16](
   vec3( 0.5381,  0.1856, 0.4319), vec3( 0.1379,  0.2486, 0.4430),
   vec3( 0.3371,  0.5679, 0.0057), vec3(-0.6999, -0.0451, 0.0019),
@@ -1438,7 +1436,13 @@ void main() {
 
   vec3 n = normalize(nv.xyz * 2.0 - 1.0);
 
-  float uhol = sum(vUV * uRozmer) * 6.2831853 + uFazaAO;
+  /* Smer jadra sa opakuje v mriežke 4 × 4, nie náhodne. Rozostrenie za
+     týmto priechodom takú mriežku spriemeruje úplne; po náhodnom šume mu
+     ostali fľaky, ktoré sa pri otáčaní hýbali po lemovaní. */
+  ivec2 dlazdica = ivec2(gl_FragCoord.xy) & 3;
+  int poradie = ((dlazdica.x ^ dlazdica.y) & 1) * 8 + (dlazdica.y & 1) * 4
+              + (((dlazdica.x ^ dlazdica.y) >> 1) & 1) * 2 + ((dlazdica.y >> 1) & 1);
+  float uhol = float(poradie) * 0.39269908 + uFazaAO;
   vec3 nahod = vec3(cos(uhol), sin(uhol), 0.0);
   vec3 t = normalize(nahod - n * dot(nahod, n));
   vec3 b = cross(n, t);
@@ -1461,7 +1465,9 @@ void main() {
        roztiahlo do fľakov. Teraz je viazaný na polomer vzorkovania aj na
        vzdialenosť od kamery, kde presnosť hĺbky prirodzene klesá. */
     float predsudok = max(uPolomer * 0.035, abs(p.z) * 0.0016);
-    zatienenie += (pv.z >= vzorka.z + predsudok ? 1.0 : 0.0) * rozsah;
+    /* Tieni len to, čo vystupuje pred rovinu plochy. Rovné lemovanie
+       pri šikmom pohľade inak zatieňovalo samo seba. */
+    zatienenie += (pv.z >= vzorka.z + predsudok && dot(pv - p, n) > predsudok ? 1.0 : 0.0) * rozsah;
   }
   oFarba = vec4(vec3(1.0 - (zatienenie * float(uKrokAO) / 16.0) * utlm), 1.0);
 }

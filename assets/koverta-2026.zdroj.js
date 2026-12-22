@@ -280,6 +280,145 @@ if (typeof window !== 'undefined' && !window.kvChat
 
   /* --- 1 · odhaľovanie ---------------------------------------------------- */
 
+  /* --- 1a · pohyb viazaný na scroll ----------------------------------------
+     Prvok sa začne objavovať v okamihu, keď ho vidno, a jeho stav určuje
+     poloha stránky, nie časovač. Fotografie a karty pritom stoja na mieste:
+     karta sa len objaví a fotografia sa rozjasní. Hýbe sa iba text.
+     Po dobehnutí sa triedy odoberú a prvok sa správa ako každý iný. */
+  function initPohyb(root) {
+    if (REDUCED.matches || !window.requestAnimationFrame || !(window.CSS && CSS.supports('width', 'clamp(1px, 2px, 3px)'))) return;
+    const html = document.documentElement;
+    const prvky = [];
+    const vzate = new Set();
+    const vyska = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+    const daj = (el, druh, draha) => {
+      if (vzate.has(el) || el.closest('.kh-hero, dialog, [role="dialog"], [aria-hidden="true"], [hidden]')) return;
+      vzate.add(el);
+      prvky.push({ el: el, druh: druh, draha: draha, v: 0, m: 0, y: 0, zapisane: -1 });
+    };
+    const fotka = (el) => el.querySelector('img:not([src$=".svg"]), video, iframe, canvas');
+    const sprav = (sel, fn) => root.querySelectorAll(sel).forEach(fn);
+
+    sprav('.k-h2', (h) => { if (!h.classList.contains('k-visually-hidden') && h.textContent.trim()) daj(h, 'nadpis', 0.42); });
+    sprav('.kh-kfg', (el) => daj(el, 'otvor', 0.62));
+    sprav('.kh-ponuka__kus, .kh-kfg__typ, .kh-work__item, .kh-mat__card, .kh-cat__item, .kh-size, .kh-cta__card, .kh-cta__aside', (el) => daj(el, 'karta', 0.38));
+    sprav('.kh-ponuka__foto, .kh-work__media, .kh-mat__media, .kh-kviz__foto, .kh-kfg__foto, .kh-cta__foto', (ram) => {
+      const img = ram.querySelector('img:not([src$=".svg"])');
+      if (img) daj(img, 'svetlo', 0.5);
+    });
+    sprav('.kh-ponuka__znacky, .kh-ponuka__nazov, .kh-ponuka__udaj, .kh-ponuka__pata, .kh-mat__title, .kh-mat__text, .kh-mat__pata', (el) => {
+      daj(el, 'text', 0.2);
+      el.style.setProperty('--d', '18px');
+    });
+    sprav('.k-rise, .k-reveal', (el) => {
+      if (vzate.has(el) || el.closest('.kh-fakty') || (el.parentElement && el.parentElement.closest('.k-rise, .k-reveal'))) return;
+      /* Čo nesie fotografiu, sa neposúva. */
+      daj(el, fotka(el) || el.matches('.kh-mapa__plocha') ? 'karta' : 'text', 0.36);
+    });
+    if (!prvky.length) return;
+
+    const zmeraj = () => prvky.forEach((o) => { if (o.v < 1) o.y = vyska(o.el); });
+    const slova = (h) => {
+      const w = [];
+      const rozdel = (uzol) => [].slice.call(uzol.childNodes).forEach((c) => {
+        if (c.nodeType === 3) {
+          const f = document.createDocumentFragment();
+          c.textContent.split(/(\s+)/).forEach((t) => {
+            if (!t) return;
+            if (/^\s+$/.test(t)) { f.appendChild(document.createTextNode(' ')); return; }
+            const x = document.createElement('span');
+            x.className = 'a2-slovo';
+            x.textContent = t;
+            w.push(x);
+            f.appendChild(x);
+          });
+          c.replaceWith(f);
+        } else if (c.nodeType === 1 && c.nodeName !== 'svg') rozdel(c);
+      });
+      rozdel(h);
+      w.forEach((x, i) => { x.style.setProperty('--i', i); x.style.setProperty('--n', w.length); });
+    };
+    const hotovo = (o) => {
+      o.v = 1;
+      if (o.druh === 'nadpis') o.el.querySelectorAll('.a2-slovo').forEach((x) => x.replaceWith(document.createTextNode(x.textContent)));
+      o.el.classList.remove('a2-' + o.druh);
+      o.el.style.removeProperty('--v');
+    };
+
+    /* Čo je pri otvorení v okne alebo nad ním, to sa neanimuje: človek to už
+       vidí. Zvyšok sa schová naraz, až po odmeraní. */
+    zmeraj();
+    const spodok0 = window.scrollY + window.innerHeight;
+    const cakaju = prvky.filter((o) => {
+      /* Zatvorené okno či záložka nemá výšku — otvoriť sa musí rovno viditeľné. */
+      const r = o.el.getBoundingClientRect();
+      const vOkne = o.y < spodok0 || r.height < 2;
+      if (vOkne) o.v = 1;
+      return !vOkne;
+    });
+    cakaju.forEach((o) => {
+      if (o.druh === 'nadpis') slova(o.el);
+      o.el.style.setProperty('--v', '0');
+      o.el.classList.add('a2-' + o.druh, 'is-in');
+    });
+    html.classList.add('k-pohyb');
+
+    let zive = cakaju, bezi = false, cas = 0, posledneY = -1, stoji = 0;
+    const vsetko = () => { zive.forEach(hotovo); zive = []; };
+    const krok = (teraz) => {
+      const dt = Math.min(64, Math.max(1, teraz - cas));
+      cas = teraz;
+      const y = window.scrollY, h = window.innerHeight;
+      if (y !== posledneY) { posledneY = y; stoji = 0; } else stoji += dt;
+      const dno = y + h >= html.scrollHeight - 4;
+      let vPohybe = false;
+      const hotove = [];
+      zive.forEach((o) => {
+        const d = y + h - o.y;
+        if (d <= 0) return;
+        let c = Math.min(1, d / (h * o.draha));
+        c = 1 - Math.pow(1 - c, 1.6);
+        /* Keď človek zastaví, rozbehnuté dobehne — nič neostane v polovici. */
+        if ((stoji > 90 && d > 4) || dno) c = 1;
+        c = Math.max(c, o.v);
+        o.m += (c - o.m) * (1 - Math.exp(-dt / (stoji > 90 ? 160 : 50)));
+        o.v += (Math.max(o.m, o.v) - o.v) * (1 - Math.exp(-dt / (stoji > 90 ? 120 : 40)));
+        if (o.v > 0.997) { hotove.push(o); return; }
+        vPohybe = true;
+        o.el.style.setProperty('--v', o.v.toFixed(4));
+      });
+      if (hotove.length) { hotove.forEach(hotovo); zive = zive.filter((o) => o.v < 1); }
+      if (zive.length && (vPohybe || stoji < 200)) window.requestAnimationFrame(bezpecne);
+      else bezi = false;
+    };
+    const bezpecne = (t) => { try { krok(t); } catch (e) { bezi = false; vsetko(); } };
+    const spust = () => {
+      if (bezi || !zive.length) return;
+      bezi = true;
+      cas = performance.now();
+      stoji = 0;
+      window.requestAnimationFrame(bezpecne);
+    };
+    /* Rozbalená otázka, filter či dotiahnutá fotka posunú všetko pod sebou. */
+    let mera = 0;
+    const znova = () => {
+      window.clearTimeout(mera);
+      mera = window.setTimeout(() => { if (zive.length) { zmeraj(); spust(); } }, 80);
+    };
+    window.addEventListener('scroll', spust, { passive: true });
+    window.addEventListener('resize', znova);
+    window.addEventListener('load', znova);
+    window.addEventListener('beforeprint', vsetko);
+    if ('ResizeObserver' in window) new ResizeObserver(znova).observe(document.body);
+    /* Klávesnica: na čom stojí zameranie, to musí byť vidieť hneď. */
+    document.addEventListener('focusin', (e) => {
+      const ide = zive.filter((o) => o.el.contains(e.target));
+      if (ide.length) { ide.forEach(hotovo); zive = zive.filter((o) => o.v < 1); }
+    });
+    if (REDUCED.addEventListener) REDUCED.addEventListener('change', () => { if (REDUCED.matches) vsetko(); });
+    spust();
+  }
+
   function initReveal(root) {
     let items = root.querySelectorAll('.k-rise, .k-reveal');
     if (!items.length) return;
@@ -292,7 +431,7 @@ if (typeof window !== 'undefined' && !window.kvChat
        odkrylo aj toto, nadpis sa najprv ukázal celý, potom ho rozdelenie na
        písmená schovalo a nabehol znova — na podstránkach to bolo vidieť ako
        záblesk (pokyn majiteľa, 20. 12. 2026). */
-    items = [].slice.call(items).filter((el) => !(el.matches('[data-k-headline]') && el.closest('[data-k-hero-box]')));
+    items = [].slice.call(items).filter((el) => !el.classList.contains('is-in') && !(el.matches('[data-k-headline]') && el.closest('[data-k-hero-box]')));
 
     let ozvalSa = false;
     /* Odkrytie je jednosmerné. Predtým mu druhý pozorovateľ triedu pri
@@ -2526,6 +2665,10 @@ if (typeof window !== 'undefined' && !window.kvChat
     let ceka = false;
     /* Vykresľovaná hodnota preletu a príznak, že sa má dobiehať ďalej. */
     let mojP = null;
+    let medzP = null;
+    let hladY = null;
+    let midY = 0;
+    let casY = 0;
     let bezi = false;
     let posledny = 0;
     const hladko = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2615,10 +2758,11 @@ if (typeof window !== 'undefined' && !window.kvChat
         const teraz = performance.now();
         const dt = posledny ? Math.min(64, teraz - posledny) : 16;
         posledny = teraz;
-        if (mojP === null) mojP = p;
-        const rozdiel = p - mojP;
-        if (Math.abs(rozdiel) < 0.0006) mojP = p;
-        else { mojP += rozdiel * (1 - Math.exp(-dt / 110)); bezi = true; }
+        if (mojP === null) { mojP = p; medzP = p; }
+        medzP += (p - medzP) * (1 - Math.exp(-dt / 85));
+        const rozdiel = medzP - mojP;
+        if (Math.abs(p - mojP) < 0.0006) { mojP = p; medzP = p; }
+        else { mojP += rozdiel * (1 - Math.exp(-dt / 85)); bezi = true; }
         p = mojP;
       }
       /* Kým nie je načítaná každá z troch kópií, prelet nebeží: fotografie
@@ -2631,9 +2775,15 @@ if (typeof window !== 'undefined' && !window.kvChat
          mierne stúpajú a nikdy sa neotočia späť. Akékoľvek zrýchlenie v
          strede by ich na chvíľu poslalo nadol a to je presne to knísanie,
          ktoré na predchádzajúcej podobe rušilo. */
-      const e = p;
+      const A = 0.16;
+      const e = p < A ? p * p / (2 * A * (1 - A)) : p > 1 - A ? 1 - (1 - p) * (1 - p) / (2 * A * (1 - A)) : (p - A / 2) / (1 - A);
 
       const letí = p > 0.001 && p < 0.999;
+      const sy = window.scrollY, tt = performance.now(), dts = Math.min(64, Math.max(0, tt - (casY || tt)));
+      casY = tt;
+      if (!letí || hladY === null) hladY = midY = sy;
+      else { const f = 1 - Math.exp(-dts / 70); midY += (sy - midY) * f; hladY += (midY - hladY) * f; if (Math.abs(sy - hladY) > 0.3) bezi = true; }
+      const vyhlad = Math.max(-140, Math.min(140, sy - hladY));
 
       /* Najprv sa všetko odmeria a až potom sa všetko zapíše. Keď sa čítanie
          a zápis striedali v jednom cykle, prehliadač musel po každom zápise
@@ -2701,24 +2851,23 @@ if (typeof window !== 'undefined' && !window.kvChat
         /* Fotografie vyrážajú s odstupom. Dve z pravého stĺpca kroku stoja
            pod sebou a v recenziách majú stáť vedľa seba; keď leteli naraz,
            spodná prešla cez hornú. Spodná preto počká, kým horná odíde. */
-        const odstup = [0, 0.04, 0.3][i] || 0;
-        const ei = orez((e - odstup) / (1 - odstup));
-        /* Vodorovne sa fotografie rozídu hneď na začiatku (ease-out), zvislo
-           idú rovnomerne. Dve fotografie, ktoré v kroku stoja pod sebou, majú
-           v recenziách stáť vedľa seba — keby sa najprv dvíhali, spodná by
-           prešla cez hornú. Zvislý pohyb ostáva rovnomerný, takže sa na
-           obrazovke nikdy neotočia späť. */
-        const ex = 1 - (1 - ei) * (1 - ei);
+        /* Najprv sa fotografie rozídu do strán a zmenia veľkosť, zvislo idú
+           rovnomerne. Tretia sa drží pod druhou, kým jej neuvoľní miesto,
+           a až potom sa s ňou zarovná: nikdy sa neprekryjú. */
+        const q = orez(e / 0.6), ex = q * q * (3 - 2 * q);
         const x = medzi(z.left, d.left, ex);
-        const y = medzi(z.top, d.top, ei);
-        /* Veľkosť sa mení pozvoľna (smoothstep), poloha rovnomerne. Malé
-           fotografie z pravého stĺpca kroku sa pri rovnomernom zväčšovaní
-           rozrástli skôr, než sa od seba vzdialili — chvíľu sa prekrývali
-           a vyčnievali za okraj karty. Takto najprv odídu a až potom
-           narastú do veľkosti karty recenzie. */
-        const ev = ei * ei * (3 - 2 * ei);
-        const sir = medzi(z.width, d.width, ev);
-        const vys = medzi(z.height, d.height, ev);
+        const sir = medzi(z.width, d.width, ex);
+        const vys = medzi(z.height, d.height, ex);
+        let y = medzi(z.top, d.top, e);
+        if (i === 2) {
+          const zz = merania[1].z, dd = merania[1].d;
+          const q2 = orez((e - 0.56) / 0.44), s2 = q2 * q2 * (3 - 2 * q2);
+          const medzera = z.top - zz.top - zz.height;
+          y = medzi(zz.top, dd.top, e) + (medzi(zz.height, dd.height, ex) + medzera) * (1 - s2) + (d.top - dd.top) * s2;
+        }
+        /* Uprostred letu fotografie nesledujú každý skok kolieska: ich poloha
+           na obrazovke sa vyhladí, na oboch koncoch sedí presne. */
+        y += vyhlad * Math.min(1, 5 * p * (1 - p)); 
         const m = Math.max(sir / k.w, vys / k.h);
         const ox = (k.w - sir / m) / 2;
         const oy = (k.h - vys / m) / 2;
@@ -3272,6 +3421,12 @@ if (typeof window !== 'undefined' && !window.kvChat
       '<p class="kh-modal__kontext" hidden></p><div class="kh-modal__telo"></div>' +
       '<p class="kh-modal__tel">Radšej zavoláte? <a href="tel:+421948482266">+421 948 482 266</a></p></section>';
     const kopia = karta.cloneNode(true);
+    /* Karta na stránke môže byť práve pred nábehom; kópia v okne musí byť
+       viditeľná hneď. */
+    [kopia].concat([].slice.call(kopia.querySelectorAll('*'))).forEach((x) => {
+      x.classList.remove('a2-nadpis', 'a2-text', 'a2-karta', 'a2-svetlo', 'a2-otvor');
+      if (x.style) x.style.removeProperty('--v');
+    });
     kopia.querySelectorAll('[id]').forEach((x) => { x.id = x.id + '-okno'; });
     const hlavaKopie = kopia.querySelector('.kh-cta__head');
     if (hlavaKopie) hlavaKopie.remove();
@@ -4725,7 +4880,7 @@ if (typeof window !== 'undefined' && !window.kvChat
       if (img.complete && !img.naturalWidth) nahrad();
     });
   }
-  const HNED = [initFotoNahrada, initReveal, initHeadline, initAnchors, initVideo];
+  const HNED = [initFotoNahrada, initPohyb, initReveal, initHeadline, initAnchors, initVideo];
   const POTOM = [initRail, initFilters, initFaq, initTyp, initProcess, initShots,
                  initMatTabs, initVyberRozmeru, initSelect, initSubory, initScrub, initPrelet,
                  initDopyt, initDopytModal, predvyplnHladane, initMapa, initLupa, initVrstvy, initSlucka, initKviz, initBrandDialog, initTyp2];

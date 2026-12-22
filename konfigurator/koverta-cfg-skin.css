@@ -1848,8 +1848,7 @@ html.kvx #SoltecPremium .kvx-zona { position: absolute; bottom: 0; height: 18px;
 html.kvx #SoltecPremium .kvx-zona[data-z="1"] { left: 0; width: calc(var(--kvx-ph, .55) * 100% - 4px); }
 html.kvx #SoltecPremium .kvx-zona[data-z="2"] { left: calc(var(--kvx-ph, .55) * 100% + 4px); right: 0; }
 html.kvx #SoltecPremium .kvx-zona.is-on { color: var(--kvx-ink); border-color: var(--kvx-ink); }
-html.kvx #SoltecPremium .kvx-zona svg { width: 18px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; }
-html.kvx #SoltecPremium .kvx-zona span { margin-left: 3px; line-height: 15px; }
+html.kvx #SoltecPremium .kvx-zona span { line-height: 15px; }
 html.kvx #SoltecPremium .kvx-scale { display: flex !important; justify-content: space-between; margin: -4px 0 0; padding: 0; font-size: 11px; font-weight: 600; color: var(--kvx-muted); }
 html.kvx #SoltecPremium .kvx-rozmer .sp-field:not(.kvx-field--seg) .kvx-scale { display: none !important; }
 html.kvx #SoltecPremium[data-sp-page="carport"] .kvx-rozmer .kvx-scale,
@@ -2564,7 +2563,6 @@ html.kvx #SoltecPremium .kvx-rl--ix .kvx-ix { display: block; z-index: 4; }
 html.kvx #SoltecPremium .kvx-rl--ix input[type="range"]:not(.kvx-ix) { opacity: 0; pointer-events: none; }
 /* Pri troch pásoch sa „2 autá“ a „3 autá“ takmer dotýkali — ikony áut
    pri 2 autách ustúpia textu (pokyn majiteľa: nie natlačené). */
-html.kvx #SoltecPremium .kvx-rl--zony3 .kvx-zona[data-z="2"] svg { display: none; }
 
 /* Odkaz „Iný rozmer? Zadajte ho“ pod rozmerom: otvorí šírku a dĺžku v mm.
    Ostáva viditeľný aj pri rozmere na mieru (pokyn majiteľa, 20. 12. 2026). */
