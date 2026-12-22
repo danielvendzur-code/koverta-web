@@ -970,8 +970,13 @@ void main() {
     float skvD = sin(vPoz.x * 0.00037 + 1.3) * sin(vPoz.y * 0.00029 + 0.4)
                + 0.5 * sin((vPoz.x + vPoz.y) * 0.00071);
     float lum = dot(cD, vec3(0.2126, 0.7152, 0.0722));
-    cD = mix(cD, vec3(lum), 0.55);
-    podkladFarba = cD * vec3(1.07, 1.04, 1.00) * (1.0 + skvD * 0.07);
+    cD = mix(cD, vec3(lum), 0.86);
+    /* Na fotkách dvorov je dlažba sivá a každý kameň má iný odtieň. Tón
+       kameňa je v textúre samej (jej zmenšená úroveň je priemer kameňa);
+       tu sa len rozdiel od priemeru plochy zosilní. */
+    float tonK = dot(pow(textureLod(uDlazbaTex, uvD, log2(float(textureSize(uDlazbaTex, 0).x)) - 5.0).rgb, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+    float tonP = dot(pow(textureLod(uDlazbaTex, uvD, 12.0).rgb, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+    podkladFarba = cD * vec3(1.17, 1.12, 1.03) * clamp(pow(tonK / max(tonP, 1e-3), 1.6), 0.6, 1.5) * (1.0 + skvD * 0.07);
     vec3 nmD = texture(uDlazbaN, uvD).xyz * 2.0 - 1.0;
     n = normalize(vec3(nmD.xy * 0.8, max(nmD.z, 0.2)));
     nGeo = n;
@@ -1241,6 +1246,13 @@ void main() {
      stĺpe zrkadlí obloha aj zospodu. */
   float podHorizont = smoothstep(-0.25, 0.02, rOhnuty.z);
   specIbl *= mix(0.32, 1.0, podHorizont);
+  /* Saténový lak odráža oblohu rozptýlene — hrana rámu je na fotkách sivá,
+     nie modrá. Čistá modrá oblohy z antracitu robila navy. */
+  if (drsnost > 0.42 && drsnost < 0.60 && !jePodklad && !jeKarta) {
+    const vec3 JAS = vec3(0.2126, 0.7152, 0.0722);
+    specIbl = mix(specIbl, vec3(dot(specIbl, JAS)), 0.7);
+    difIbl = mix(difIbl, difAlbedo * dot(ozar, JAS), 0.6);
+  }
 #ifdef PROSTREDIE
   /* Pod strechou vidí bod len časť oblohy — rozptýlené svetlo aj odraz
      oblohy sú tam slabšie. Podklad aj výrobok, steny aj dlažba. */
@@ -1250,7 +1262,7 @@ void main() {
     /* Na fotkách realizácií je tieň pod strechou sivý a dlažba v ňom ostáva
        čitateľná: dopadá doň aj svetlo odrazené od dvora a fasády. Čisté
        svetlo oblohy ho farbilo do fialova a skoro do čiernej. */
-    float vTieni = 1.0 - tien;
+    float vTieni = 1.0 - tien * smoothstep(0.0, 0.25, ndl);
     float jasIbl = dot(difIbl, vec3(0.2126, 0.7152, 0.0722));
     difIbl = mix(difIbl, vec3(1.03, 1.0, 0.96) * jasIbl * (difAlbedo / max(dot(difAlbedo, vec3(0.2126, 0.7152, 0.0722)), 1e-4)), 0.55 * vTieni);
     difIbl *= 1.0 + 0.38 * vTieni;

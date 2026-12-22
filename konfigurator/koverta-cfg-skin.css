@@ -2117,15 +2117,23 @@ html.kvx .kvx-sf__ok a { font-weight: 600; color: var(--kvx-ink); }
    hore na pevnom mieste: keď zmizne „Odosielame…“ a pribudne poďakovanie,
    mení sa len to, čo je pod ňou — prístrešok sa nepohne. */
 html.kvx .kvx-sf__stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: clamp(28px, 7svh, 72px) 32px 28px; text-align: center; animation: kxIn .3s ease both; }
-html.kvx .kvx-sf__scena { position: relative; width: min(600px, 100%, calc((100svh - 300px) * 1.14)); max-width: 100%; }
+html.kvx .kvx-sf__scena { position: relative; width: min(500px, 100%, calc((100svh - 350px) * 1.14)); max-width: 100%; }
 html.kvx .kvx-sf__scena .b-scene { display: block; width: 100%; height: auto; overflow: visible; }
 html.kvx .kvx-sf .b-shadow { animation: kxFade .3s ease both; }
-html.kvx .kvx-sf .b-post { stroke-dasharray: 80; stroke-dashoffset: 80; animation: kxDraw .34s calc(var(--d) * .8 + .08s) cubic-bezier(.22,.9,.3,1) forwards; }
+/* Stĺpy sú hranaté profily, zdvihnú sa z pätiek. Auto príde z cesty a
+   kolesá sa odvaľujú: tri a pol otáčky na dráhu 249 jednotiek. */
+html.kvx .kvx-sf .b-stlp { transform-box: fill-box; transform-origin: 50% 100%; animation: kxStlp .42s calc(var(--d) * .8 + .08s) cubic-bezier(.22,.9,.3,1) both; }
 html.kvx .kvx-sf .b-plate { transform-box: fill-box; transform-origin: center; animation: kxPlate .3s calc(var(--d) * .8) cubic-bezier(.2,.9,.3,1.2) both; }
 html.kvx .kvx-sf .b-zvod { stroke-dasharray: 80; stroke-dashoffset: 80; animation: kxDraw .32s 1s cubic-bezier(.3,0,.2,1) forwards; }
 html.kvx .kvx-sf .b-roof { animation: kxRoof .5s .34s cubic-bezier(.2,.85,.25,1.08) both; }
-html.kvx .kvx-sf .b-slats line { opacity: 0; animation: kxOn .16s calc(var(--d) * .75) ease forwards; }
-html.kvx .kvx-sf .b-car { animation: kxCar .75s .8s cubic-bezier(.16,.85,.3,1) both; }
+html.kvx .kvx-sf .b-reb { opacity: 0; animation: kxOn .2s calc(var(--d) * .95) ease forwards; }
+html.kvx .kvx-sf .cr { fill: rgba(18,23,26,.07); }
+html.kvx .kvx-sf .b-reb line { stroke: rgba(18,23,26,.3); stroke-width: .7; }
+html.kvx .kvx-sf .b-hrana { opacity: 0; }
+html.kvx .kvx-sf__stage.done .b-hrana { animation: kxOn .6s 1.2s ease forwards; }
+html.kvx .kvx-sf__stage.done .b-zvod2 { stroke-dashoffset: 0; animation: kxZvod .6s 1.2s ease forwards; }
+html.kvx .kvx-sf .b-car { animation: kxPrichod 1.35s .85s cubic-bezier(.16,.72,.24,1) both; }
+html.kvx .kvx-sf .b-kol { transform-box: fill-box; transform-origin: center; animation: kxKol 1.35s .85s cubic-bezier(.16,.72,.24,1) both; }
 html.kvx .kvx-sf__cap { margin: 18px 0 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; animation: kxIn .34s .17s ease both; }
 html.kvx .kvx-sf__stage.done .kvx-sf__cap { display: none; }
 html.kvx .kvx-sf__pruh { display: block; width: 140px; height: 3px; margin: 14px auto 0; border-radius: 3px; background: rgba(18,23,26,.08); overflow: hidden; }
@@ -2154,7 +2162,10 @@ html.kvx .kvx-sf__hotovo { height: 52px; padding: 0 38px; font-size: 15.5px; }
 @keyframes kxDraw { to { stroke-dashoffset: 0; } }
 @keyframes kxRoof { from { opacity: 0; transform: translateY(-42px); } 45% { opacity: 1; } }
 @keyframes kxOn { to { opacity: 1; } }
-@keyframes kxCar { from { transform: translate(var(--cx), var(--cy)); opacity: 0; } 12% { opacity: 1; } }
+@keyframes kxPrichod { from { transform: translate(-216px, 124.7px); opacity: 0; } 14% { opacity: 1; } }
+@keyframes kxKol { from { transform: rotate(-1260deg); } }
+@keyframes kxStlp { from { transform: scaleY(0); opacity: 0; } 15% { opacity: 1; } }
+@keyframes kxZvod { to { stroke: #4A5258; } }
 @keyframes kxGrow { from { grid-template-rows: 0fr; } }
 @keyframes kxDisc { from { transform: scale(0); } }
 @keyframes kxRing { 0% { opacity: 0; transform: scale(1); } 1% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
@@ -2173,19 +2184,20 @@ html.kvx .kvx-sf__hotovo { height: 52px; padding: 0 38px; font-size: 15.5px; }
   html.kvx .kvx-sf__form { padding: 22px 18px calc(34px + env(safe-area-inset-bottom)); }
   html.kvx .kvx-sf__pola { grid-template-columns: 1fr; }
   html.kvx .kvx-sf__stage { padding: clamp(20px, 5svh, 48px) 14px calc(30px + env(safe-area-inset-bottom, 0px)); }
-  html.kvx .kvx-sf__scena { width: min(100%, 440px, calc((94svh - 300px) * 1.14)); }
+  html.kvx .kvx-sf__scena { width: min(100%, 440px, calc((94svh - 330px) * 1.14)); }
   html.kvx .kvx-sf__znak .sf-mark { width: 74px; height: 74px; }
   html.kvx .kvx-sf__dik { font-size: 30px; }
 }
 @media (max-width: 640px) and (max-height: 700px) {
-  html.kvx .kvx-sf__scena { width: min(100%, 440px, calc((94svh - 360px) * 1.14)); }
+  html.kvx .kvx-sf__scena { width: min(100%, 440px, calc((94svh - 380px) * 1.14)); }
   html.kvx .kvx-sf__dik { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html.kvx .kvx-sf, html.kvx .kvx-sf__card { transition: none; }
   html.kvx .kvx-sf__stage.done .cf { fill: var(--f); }
   html.kvx .kvx-sf__stage *, html.kvx .kvx-sf__stage { animation: none !important; stroke-dashoffset: 0 !important; }
-  html.kvx .kvx-sf__stage .b-slats line, html.kvx .kvx-sf__stage .sf-ring { opacity: 1; }
+  html.kvx .kvx-sf__stage .b-reb, html.kvx .kvx-sf__stage.done .b-hrana { opacity: 1; }
+  html.kvx .kvx-sf__stage.done .b-zvod2 { stroke: #4A5258; }
   html.kvx .kvx-sf__stage .sf-ring { opacity: 0; }
 }
 

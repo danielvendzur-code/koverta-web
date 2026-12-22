@@ -433,6 +433,9 @@
         quad([P(b, za, -ost), P(b, za, 0), P(b, zb, 0), P(b, zb, -ost)], OMIETKA, [-1, 0, 0], 'omietka', { cull: false });
         quad([P(a, zb, 0), P(b, zb, 0), P(b, zb, -ost), P(a, zb, -ost)], OMIETKA, [0, 0, -1], 'omietka', { cull: false });
         if (za > 0) quad([P(a, za, -ost), P(b, za, -ost), P(b, za, 0), P(a, za, 0)], '#cfccc6', [0, 0, 1], 'omietka', { cull: false });
+        /* Prah. Dlažba končí pri fasáde a v hĺbke ostenia bol pred dverami
+           pás trávy. */
+        if (za <= 0) kvader(pridaj('#a9a7a2', 'omietka', true), [a, yF - ost, 0], [b, yF + 40, 22]);
         const r = 70;
         if (druh === 'dvere') {
           quad([P(a, za, -ost), P(b, za, -ost), P(b, zb, -ost), P(a, zb, -ost)], RAM, nF, 'lak');
