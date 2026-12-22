@@ -15438,24 +15438,21 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
 }
 
 
-/* --- Pohyb viazaný na scroll (initPohyb v koverta-2026.js) -----------------
-   `--v` ide od 0 po 1 podľa polohy stránky. Karta aj fotografia stoja, hýbe
-   sa len text. Po dobehnutí skript triedy odoberie. */
-.k-pohyb .a2-nadpis .a2-slovo {
-  --t: clamp(0, calc(var(--v, 1) * (1 + var(--n) * .16) - var(--i) * .16), 1);
-  display: inline-block;
-  transform: translate3d(0, calc((1 - var(--t)) * 105%), 0);
-  clip-path: inset(-15% -6% calc((1 - var(--t)) * 105% - 18% * var(--t)) -6%);
-}
-.k-pohyb.k-js .k .a2-nadpis { opacity: 1; transform: none; transition: none; }
-.k-pohyb.k-js .k .a2-text { transform: translate3d(0, calc((1 - var(--v)) * var(--d, 30px)), 0) !important; opacity: clamp(0, calc(var(--v) * 1.6), 1) !important; transition: none !important; }
-.k-pohyb.k-js .k .a2-karta { transform: none !important; opacity: clamp(0, calc(var(--v) * 4), 1) !important; transition: none !important; }
-.k-pohyb.k-js .k .a2-svetlo { transform: none !important; filter: brightness(calc(.55 + var(--v) * .45)) saturate(calc(.35 + var(--v) * .65)) !important; transition: none !important; }
-.k-pohyb .a2-otvor { clip-path: inset(0 calc((1 - var(--v)) * 4.5%) 0 calc((1 - var(--v)) * 4.5%) round calc((1 - var(--v)) * 36px)); }
+/* --- Nábeh pri scrolle (initPohyb v koverta-2026.js) -----------------------
+   Prvok čaká neviditeľný pod oknom; nábeh aj jeho koniec riadi skript.
+   Vlastné prechody sú počas čakania vypnuté, inak by sa miešali do nábehu. */
+.k-js .k .a2-caka { opacity: 0 !important; transform: none !important; transition: none !important; }
 @media print, (prefers-reduced-motion: reduce) {
-  .k-pohyb .a2-slovo, .k-pohyb .a2-otvor { transform: none !important; clip-path: none !important; }
-  .k-pohyb.k-js .k .a2-text, .k-pohyb.k-js .k .a2-karta, .k-pohyb.k-js .k .a2-svetlo { transform: none !important; opacity: 1 !important; filter: none !important; }
+  .k-js .k .a2-caka { opacity: 1 !important; }
 }
 /* Zoznam krokov bol lepivý a tlačidlo „Otvoriť konfigurátor" pod ním sa
    zasúvalo pod piaty krok. */
 .k .kh-proc__aside .kh-proc__list { position: static; }
+
+/* Výška hlavičky známa už pri prvej snímke. Skript ju zmeral až po načítaní
+   a dovtedy platili staré odhady (117/77/65 px), takže úvod s nadpisom
+   poskočil o 4 až 34 px. Odmerané na 320 – 1500 px; skript hodnotu ďalej
+   spresňuje zápisom na <html>, ktorý má prednosť. */
+html { --kv-hlava: 61px; }
+@media (min-width: 760px) { html { --kv-hlava: 111px; } }
+@media (min-width: 1024px) { html { --kv-hlava: 103px; } }
