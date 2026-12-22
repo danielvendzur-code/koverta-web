@@ -706,7 +706,15 @@
     var q;
     try { q = new URLSearchParams(location.search); } catch (e) { return; }
     var vybrana = document.querySelector(ROOT + ' [data-sp-frame-color][aria-pressed="true"]');
-    if (!vybrana) return;
+    if (!vybrana) {
+      /* Vlastný odtieň RAL nemá poradie v palete; nesie ho zápis zostavy.
+         Staré `farba` by ho po obnovení stránky prepísalo. */
+      if (!document.querySelector(ROOT + ' [data-sp-ine-kam="frame"][aria-pressed="true"]')) return;
+      if (!q.has('farba') && !q.has('ral')) return;
+      q.delete('farba'); q.delete('ral');
+      try { history.replaceState(history.state, '', location.pathname + '?' + q.toString()); } catch (e) {}
+      return;
+    }
     var index = vybrana.getAttribute('data-sp-frame-color');
     if (q.get('farba') === index && !q.has('ral')) return;
     q.set('farba', index);
@@ -802,7 +810,7 @@
       if (typeof window.kvMeraj === 'function') window.kvMeraj('konfigurator_zdielat');
       return;
     }
-    if (e.target.closest && e.target.closest(ROOT + ' [data-sp-frame-color]')) window.setTimeout(farbaDoAdresy, 50);
+    if (e.target.closest && e.target.closest(ROOT + ' [data-sp-frame-color], ' + ROOT + ' [data-sp-ine-kam="frame"]')) window.setTimeout(farbaDoAdresy, 50);
   });
 
   function start() {
