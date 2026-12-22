@@ -1514,6 +1514,7 @@ if (typeof window !== 'undefined' && !window.kvChat
               href: /^(https?:|mailto:|tel:|\/)/.test(it.u) ? it.u : koren() + it.u,
               img: it.o,
               kind: it.k,
+              hlavne: it.z ? ' ' + it.z + ' ' : '',
               hay: it.h + ' ' + norm(it.t + ' ' + it.p)
             };
           });
@@ -1608,6 +1609,8 @@ if (typeof window !== 'undefined' && !window.kvChat
       else if (!dlhe && !silne && sedi * 2 < skupiny.length) return 0;
       sk -= chyba * 3;
       if (sk <= 0) return 0;
+      /* Slová, na ktoré je táto stránka odpoveďou („pergola“, „cena“). */
+      if (it.hlavne) for (let i = 0; i < skupiny.length; i++) if (it.hlavne.indexOf(' ' + skupiny[i][0] + ' ') > -1) sk += i ? 6 : 24;
       if (it.nt === dopyt) sk += 20;
       else if (it.nt.indexOf(dopyt) === 0) sk += 8;
       else if (it.nt.indexOf(dopyt) > -1) sk += 4;
@@ -1647,7 +1650,7 @@ if (typeof window !== 'undefined' && !window.kvChat
 
       if (!slova.length) {
         empty.hidden = false;
-        empty.textContent = 'Napíšte, čo hľadáte, napríklad „pergola", „ZIP roleta" alebo „prístrešok pre dve autá".';
+        empty.textContent = 'Napíšte, čo hľadáte, napríklad „pergola“, „ZIP roleta“ alebo „prístrešok pre dve autá“.';
         hlas.textContent = '';
         return;
       }
@@ -1664,6 +1667,10 @@ if (typeof window !== 'undefined' && !window.kvChat
         return rad;
       });
 
+      /* „9x6“ bez ďalšieho slova hľadá rozmer. Obchodné podmienky ani kontakt
+         doň nepatria len preto, že je v nich číslica; konfigurátor áno, tam
+         sa dá vyskladať aj rozmer mimo ponuky. */
+      const ibaRozmer = !!hladanyRozmer && !slova.some(function (w) { return w.length > 2 && /[a-z]/.test(w); });
       const vsetky = zdroj()
         .map(function (it) {
           let sc = skore(it, skupiny, nq);
@@ -1674,7 +1681,7 @@ if (typeof window !== 'undefined' && !window.kvChat
               if (a[0] === b[0] && a[1] === b[1]) sc = Math.max(sc, 1) + 40;
               else if (a[0] === b[1] && a[1] === b[0]) sc = Math.max(sc, 1) + 30;
               else sc *= 0.25;
-            }
+            } else if (ibaRozmer) sc = it.kind === 'Stránka' && /konfigurator\/?$/.test(it.href) ? 12 : 0;
           }
           return { it: it, score: sc };
         })
@@ -1693,7 +1700,12 @@ if (typeof window !== 'undefined' && !window.kvChat
       const kolko = {};
       const prve = [];
       const zvysok = [];
+      const nazvy = {};
       vsetky.forEach(function (r) {
+        /* Tá istá otázka je na viacerých stránkach; stačí raz. */
+        const nazov = norm(r.it.title);
+        if (nazvy[nazov]) return;
+        nazvy[nazov] = 1;
         const s = strana(r);
         kolko[s] = (kolko[s] || 0) + 1;
         (kolko[s] <= 2 ? prve : zvysok).push(r);

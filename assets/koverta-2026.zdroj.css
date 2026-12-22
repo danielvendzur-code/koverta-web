@@ -2446,6 +2446,7 @@ a.kh-cta__row:hover { color: var(--k-amber); padding-left: 6px; box-shadow: none
   font-weight: 700;
   text-decoration: none;
 }
+@media (max-width: 480px) { .k .kv-search__bar input::placeholder, .kv-header .kv-search__bar input::placeholder { font-size: 15px; letter-spacing: 0; } }
 .kv-search__shop[hidden], .kv-header .kv-search__shop[hidden] { display: none; }
 .kv-search__shop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 
