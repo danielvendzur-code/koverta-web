@@ -2121,17 +2121,18 @@ html.kvx .kvx-sf__scena { position: relative; width: min(500px, 100%, calc((100s
 html.kvx .kvx-sf__scena .b-scene { display: block; width: 100%; height: auto; overflow: visible; }
 html.kvx .kvx-sf .b-shadow { animation: kxFade .3s ease both; }
 /* Stĺpy sú hranaté profily, zdvihnú sa z pätiek. Auto príde z cesty a
-   kolesá sa odvaľujú: tri a pol otáčky na dráhu 249 jednotiek. */
+   kolesá sa odvaľujú: 3,7 otáčky na dráhu 249 jednotiek. */
 html.kvx .kvx-sf .b-stlp { transform-box: fill-box; transform-origin: 50% 100%; animation: kxStlp .42s calc(var(--d) * .8 + .08s) cubic-bezier(.22,.9,.3,1) both; }
 html.kvx .kvx-sf .b-plate { transform-box: fill-box; transform-origin: center; animation: kxPlate .3s calc(var(--d) * .8) cubic-bezier(.2,.9,.3,1.2) both; }
-html.kvx .kvx-sf .b-zvod { stroke-dasharray: 80; stroke-dashoffset: 80; animation: kxDraw .32s 1s cubic-bezier(.3,0,.2,1) forwards; }
 html.kvx .kvx-sf .b-roof { animation: kxRoof .5s .34s cubic-bezier(.2,.85,.25,1.08) both; }
 html.kvx .kvx-sf .b-reb { opacity: 0; animation: kxOn .2s calc(var(--d) * .95) ease forwards; }
-html.kvx .kvx-sf .cr { fill: rgba(18,23,26,.07); }
 html.kvx .kvx-sf .b-reb line { stroke: rgba(18,23,26,.3); stroke-width: .7; }
-html.kvx .kvx-sf .b-hrana { opacity: 0; }
-html.kvx .kvx-sf__stage.done .b-hrana { animation: kxOn .6s 1.2s ease forwards; }
-html.kvx .kvx-sf__stage.done .b-zvod2 { stroke-dashoffset: 0; animation: kxZvod .6s 1.2s ease forwards; }
+html.kvx .kvx-sf .b-tien { fill: rgba(18,23,26,0); }
+html.kvx .kvx-sf__stage.done .b-tien { animation: kxTien .7s 1.15s ease forwards; }
+/* Pri zastavení sa rozsvietia zadné svetlá a ostanú svietiť, karoséria
+   sa jemne prihupne. */
+html.kvx .kvx-sf .b-brzda { fill: #E0392D; opacity: 0; animation: kxOn .22s 1.5s ease forwards; }
+html.kvx .kvx-sf .b-kar { animation: kxKar .6s 1.72s ease-out both; }
 html.kvx .kvx-sf .b-car { animation: kxPrichod 1.35s .85s cubic-bezier(.16,.72,.24,1) both; }
 html.kvx .kvx-sf .b-kol { transform-box: fill-box; transform-origin: center; animation: kxKol 1.35s .85s cubic-bezier(.16,.72,.24,1) both; }
 html.kvx .kvx-sf__cap { margin: 18px 0 0; font-size: 18px; line-height: 24px; font-weight: 600; letter-spacing: -0.015em; animation: kxIn .34s .17s ease both; }
@@ -2146,7 +2147,7 @@ html.kvx .kvx-sf__znak .sf-mark { width: 96px; height: 96px; filter: drop-shadow
 html.kvx .kvx-sf__znak .sf-disc { transform-origin: 52px 52px; animation: kxDisc .38s .6s cubic-bezier(.2,.9,.3,1.3) both; }
 html.kvx .kvx-sf__znak .sf-ring { transform-origin: 52px 52px; opacity: 0; animation: kxRing .8s 1.3s ease-out both; }
 html.kvx .kvx-sf__znak .sf-mpath { stroke-dasharray: 120; animation: kxMarkIn .4s .32s cubic-bezier(.6,0,.3,1) both, kxMorph .55s .8s cubic-bezier(.65,0,.25,1.25) both; }
-html.kvx .kvx-sf__stage.done .cf { animation: kxFill .6s 1.2s ease forwards; }
+html.kvx .kvx-sf__stage.done .cf { animation: kxFill .7s 1.15s ease forwards; }
 html.kvx .kvx-sf__grow { display: none; }
 html.kvx .kvx-sf__stage.done .kvx-sf__grow { display: grid; grid-template-rows: 1fr; animation: kxGrow .7s .25s cubic-bezier(.65,0,.25,1) both; }
 html.kvx .kvx-sf__growin { overflow: hidden; display: flex; flex-direction: column; align-items: center; }
@@ -2163,14 +2164,15 @@ html.kvx .kvx-sf__hotovo { height: 52px; padding: 0 38px; font-size: 15.5px; }
 @keyframes kxRoof { from { opacity: 0; transform: translateY(-42px); } 45% { opacity: 1; } }
 @keyframes kxOn { to { opacity: 1; } }
 @keyframes kxPrichod { from { transform: translate(-216px, 124.7px); opacity: 0; } 14% { opacity: 1; } }
-@keyframes kxKol { from { transform: rotate(-1260deg); } }
+@keyframes kxKol { from { transform: rotate(-1320deg); } }
 @keyframes kxStlp { from { transform: scaleY(0); opacity: 0; } 15% { opacity: 1; } }
-@keyframes kxZvod { to { stroke: #4A5258; } }
 @keyframes kxGrow { from { grid-template-rows: 0fr; } }
 @keyframes kxDisc { from { transform: scale(0); } }
 @keyframes kxRing { 0% { opacity: 0; transform: scale(1); } 1% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes kxMarkIn { from { stroke-dashoffset: 120; d: path("M70 30 L34 30 L34 74 L70 74"); } to { stroke-dashoffset: 0; d: path("M70 30 L34 30 L34 74 L70 74"); } }
 @keyframes kxMorph { from { d: path("M70 30 L34 30 L34 74 L70 74"); } to { d: path("M34 54 L46 66 L72 39 L72 39"); } }
+@keyframes kxTien { to { fill: rgba(18,23,26,.16); } }
+@keyframes kxKar { 30% { transform: translate(.5px, 1px); } 65% { transform: translate(0, -.4px); } }
 @keyframes kxFill { to { fill: var(--f); } }
 @keyframes kxPlate { from { opacity: 0; transform: scale(.4); } }
 /* Safari nevie animovať tvar cesty — fajka sa ukáže hotová. */
@@ -2195,9 +2197,10 @@ html.kvx .kvx-sf__hotovo { height: 52px; padding: 0 38px; font-size: 15.5px; }
 @media (prefers-reduced-motion: reduce) {
   html.kvx .kvx-sf, html.kvx .kvx-sf__card { transition: none; }
   html.kvx .kvx-sf__stage.done .cf { fill: var(--f); }
+  html.kvx .kvx-sf__stage.done .b-tien { fill: rgba(18,23,26,.16); }
+  html.kvx .kvx-sf__stage .b-brzda { opacity: 1; }
   html.kvx .kvx-sf__stage *, html.kvx .kvx-sf__stage { animation: none !important; stroke-dashoffset: 0 !important; }
-  html.kvx .kvx-sf__stage .b-reb, html.kvx .kvx-sf__stage.done .b-hrana { opacity: 1; }
-  html.kvx .kvx-sf__stage.done .b-zvod2 { stroke: #4A5258; }
+  html.kvx .kvx-sf__stage .b-reb { opacity: 1; }
   html.kvx .kvx-sf__stage .sf-ring { opacity: 0; }
 }
 
