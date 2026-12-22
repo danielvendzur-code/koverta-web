@@ -6837,63 +6837,64 @@ function kvAdresa(kluc, zaloha) {
           b.innerHTML = `<span style="--sp-swatch:${c.hex}"></span><small>${c.ral.replace('RAL ', '').replace('DB ', 'DB')}</small>`;
           return b;
         };
-        /* Ľubovoľná farba RAL: číslo sa dá napísať alebo vybrať z odtieňov.
-           Skupiny sú prvá číslica kódu, tak ako vo vzorkovníku. */
-        const RAL_SKUPINY = [['1', 'Žlté'], ['2', 'Oranžové'], ['3', 'Červené'], ['4', 'Fialové'], ['5', 'Modré'], ['6', 'Zelené'], ['7', 'Sivé'], ['8', 'Hnedé'], ['9', 'Biele a čierne']];
-        const RAL_VZORKA = { 1: '1023', 2: '2004', 3: '3000', 4: '4005', 5: '5010', 6: '6018', 7: '7005', 8: '8003', 9: '9005' };
+        /* Ľubovoľná farba RAL: zákazník napíše číslo odtieňa. Pri Soltecu je
+           k tomu jeden rad bežných striedmych odtieňov; výrazné farby sa
+           neukazujú (rozhodnutie majiteľa), napísať sa dajú všetky. */
+        const RAL_NAVRHY = BIO.surcharge && BIO.surcharge.frame
+          ? ['9005', '7021', '7024', '7039', '7035', '9010', '8014', '8019'] : [];
         const buildInaFarba = (host, current, kam) => {
           let box = host.querySelector(':scope > details');
           const cena = BIO.surcharge && BIO.surcharge[kam];
           if (!box) {
             box = document.createElement('details');
             box.className = 'sp-inefarby';
-            box.dataset.rodina = current.std ? '7' : current.ral.slice(4, 5);
             box.open = !current.std;
             box.innerHTML = `<summary><span>Ľubovoľná farba RAL</span> <b>${cena ? '+ ' + money.format(cena) + ' €' : 'na nacenenie'}</b></summary>`
-              + '<div class="sp-ral"><label class="sp-ral__pole"><span>Číslo RAL</span><input type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="napr. 5015"></label>'
+              + '<div class="sp-ral"><label class="sp-ral__pole"><span>Číslo RAL</span><input type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="napr. 7024"></label>'
               + '<i class="sp-ral__vzorka" aria-hidden="true"></i><span class="sp-ral__stav" role="status"></span></div>'
-              + '<div class="sp-ral__skupiny" role="group" aria-label="Skupina odtieňov">'
-              + RAL_SKUPINY.map(([k, n]) => `<button type="button" data-rodina="${k}" title="${n}" aria-label="${n}" style="--sp-swatch:${najdiFarbu('RAL ' + RAL_VZORKA[k]).hex}"></button>`).join('')
-              + '</div><div class="sp-colorrow kvx-colors" role="group" aria-label="Odtiene RAL"></div>'
-              + '<p class="sp-side-note">Vyberte alebo napíšte ktorýkoľvek odtieň RAL. Farba na obrazovke je orientačná.</p>';
+              + `<button type="button" hidden data-sp-ine-kam="${kam}"></button>`
+              + (RAL_NAVRHY.length ? '<div class="sp-colorrow kvx-colors" role="group" aria-label="Bežné odtiene RAL"></div>' : '')
+              + '<p class="sp-side-note">Napíšte číslo odtieňa RAL. Farba na obrazovke je orientačná.</p>';
             const pole = box.querySelector('input');
-            box.querySelector('.sp-ral__skupiny').addEventListener('click', (e) => {
-              const g = e.target.closest('[data-rodina]');
-              e.stopPropagation();
-              if (g) { box.dataset.rodina = g.dataset.rodina; box._kresli(); }
-            });
+            const pouzi = box.querySelector(':scope > button');
             pole.addEventListener('input', (e) => {
               e.stopPropagation();
               pole.value = pole.value.replace(/\D/g, '').slice(0, 4);
               const stav = box.querySelector('.sp-ral__stav');
               stav.textContent = '';
-              if (/^[1-9]/.test(pole.value)) { box.dataset.rodina = pole.value[0]; box._kresli(); }
               if (pole.value.length < 4) return;
-              const chip = box.querySelector(`[data-sp-ine-ral="RAL ${pole.value}"]`);
-              const zaklad = host.querySelector(`:scope > .sp-colorchip[title$="RAL ${pole.value}"]`);
-              if (chip) chip.click();
-              else if (zaklad) { zaklad.click(); stav.textContent = 'Je v cene'; }
-              else stav.textContent = 'Taký odtieň nie je';
+              const c = najdiFarbu('RAL ' + pole.value);
+              if (!c) { stav.textContent = 'Taký odtieň nie je'; return; }
+              if (c.std) {
+                host.querySelector(`:scope > .sp-colorchip[title$="${c.ral}"]`).click();
+                stav.textContent = 'Je v cene';
+                return;
+              }
+              pouzi.dataset.spIneRal = c.ral;
+              pouzi.click();
             });
             host.appendChild(box);
           }
-          box._kresli = () => {
-            const r = box.dataset.rodina;
-            box.querySelectorAll('[data-rodina]').forEach((g) => { if (g.dataset.rodina === r) g.setAttribute('aria-current', 'true'); else g.removeAttribute('aria-current'); });
-            const rad = box.querySelector('.sp-colorrow');
+          /* Skryté tlačidlo nesie zvolený odtieň, aby ho súhrn aj zápis do
+             adresy čítali rovnako ako každú inú vybranú vzorku. */
+          const pouzi = box.querySelector(':scope > button');
+          pouzi.setAttribute('aria-pressed', String(!current.std));
+          pouzi.title = current.std ? '' : `${current.name} ${current.ral}`;
+          const rad = box.querySelector('.sp-colorrow');
+          if (rad) {
             rad.textContent = '';
-            RAL_VSETKY.filter((c) => c.ral[4] === r).map((c) => najdiFarbu(c.ral)).filter((c) => !c.std).forEach((c) => {
+            RAL_NAVRHY.map((k) => najdiFarbu('RAL ' + k)).forEach((c) => {
               const b = chipFarby(c, current);
               b.dataset.spIneRal = c.ral;
               b.dataset.spIneKam = kam;
               rad.appendChild(b);
             });
-          };
-          if (!current.std) box.dataset.rodina = current.ral.slice(4, 5);
+          }
           const pole = box.querySelector('input');
           if (document.activeElement !== pole) { pole.value = current.std ? '' : current.ral.slice(4); box.querySelector('.sp-ral__stav').textContent = ''; }
-          box.querySelector('.sp-ral__vzorka').style.background = current.std ? '' : current.hex;
-          box._kresli();
+          const vzorka = box.querySelector('.sp-ral__vzorka');
+          vzorka.hidden = current.std === true;
+          vzorka.style.background = current.std ? '' : current.hex;
         };
 
         const buildColors = (host, current, attr) => {
