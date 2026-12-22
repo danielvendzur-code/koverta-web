@@ -10,7 +10,14 @@
   var SVG = 'http://www.w3.org/2000/svg';
   /* Adresa pri načítaní: uložená zostava (z=) alebo rozmer z odkazu (w=, l=)
      znamená, že prístrešok je už vybraný — úvodný krok sa preskočí. */
+  /* Adresa, s ktorou zákazník prišiel. Na pomalšom telefóne stihne konfigurátor
+     dopísať rozmer do adresy skôr, než sa spustí tento súbor, a úvodný výber
+     prístrešku by sa preskočil. Preto sa číta pôvodná adresa načítania. */
   var START_Q = location.search;
+  try {
+    var nacitanie = performance.getEntriesByType('navigation')[0];
+    if (nacitanie && nacitanie.name) START_Q = new URL(nacitanie.name).search;
+  } catch (e) {}
 
   function el(tag, attrs, html) {
     var e = document.createElement(tag);
