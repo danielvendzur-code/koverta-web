@@ -2636,3 +2636,6 @@ html.kvx #SoltecPremium .kvx-mimo { color: #a3261b; font-weight: 600; }
   html.kvx #SoltecPremium .kvx-tools .kvx-move__sep { display: none; }
   html.kvx #SoltecPremium .sp-stage:has(.kvx-move:not([hidden])) .kvx-hint { bottom: 142px; }
 }
+
+/* Posuvníky: zvislý ťah prstom roluje panel, do boku mení hodnotu. */
+html.kvx #SoltecPremium .sp-panel input[type="range"] { touch-action: pan-y; }

@@ -639,6 +639,61 @@
       root.dispatchEvent(new CustomEvent('sp:namieru', { detail: { w: naMieru.w, l: naMieru.l } }));
     };
 
+    /* Obnovená zostava (odkaz, obnovenie stránky) alebo „začať odznova“:
+       rozmer na mieru prevezme aj toto pole. Dovtedy o ňom nevedelo a pri
+       ďalšej zmene druhý rozmer prepísalo na cenníkový. */
+    var prevezmi = function () {
+      var o = root.closest('[data-sp-mieru-obnova]') || root.querySelector('[data-sp-mieru-obnova]');
+      if (!o) return;
+      var c = o.getAttribute('data-sp-mieru-obnova').split('x');
+      naMieru.w = Number(c[0]) || null;
+      naMieru.l = Number(c[1]) || null;
+      polia.forEach(function (p) { p.obnov(); });
+    };
+
+    /* Dotyk: posuvník reaguje len na posúvanie do boku. Kto roluje nadol
+       a prst mu padne na čiarky, tomu sa rozmer ani cena nezmenia. Platí pre
+       všetky posuvníky v paneli; ťuknutie na čiarku ďalej funguje. */
+    var dotyk = null, vlastna = false;
+    var jePosuvnik = function (t) { return t && t.matches && t.matches('input[type="range"]') && root.contains(t); };
+    var oznamZmenu = function (t) {
+      vlastna = true;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      t.dispatchEvent(new Event('change', { bubbles: true }));
+      vlastna = false;
+    };
+    window.addEventListener('pointerdown', function (e) {
+      dotyk = e.pointerType === 'touch' && e.isPrimary && jePosuvnik(e.target)
+        ? { t: e.target, x: e.clientX, y: e.clientY, bola: e.target.value, chce: null, smer: '' } : null;
+    }, true);
+    window.addEventListener('pointermove', function (e) {
+      if (!dotyk || dotyk.smer || e.target !== dotyk.t) return;
+      var dx = Math.abs(e.clientX - dotyk.x), dy = Math.abs(e.clientY - dotyk.y);
+      if (Math.max(dx, dy) < 6) return;
+      dotyk.smer = dx > dy ? 'bok' : 'zvisle';
+      if (dotyk.smer === 'bok' && dotyk.chce != null) { dotyk.t.value = dotyk.chce; oznamZmenu(dotyk.t); }
+    }, true);
+    ['input', 'change'].forEach(function (u) {
+      window.addEventListener(u, function (e) {
+        if (!dotyk || vlastna || e.target !== dotyk.t || dotyk.smer === 'bok') return;
+        e.stopImmediatePropagation();
+        if (dotyk.t.value !== dotyk.bola) dotyk.chce = dotyk.t.value;
+        dotyk.t.value = dotyk.bola;
+      }, true);
+    });
+    window.addEventListener('pointerup', function (e) {
+      if (!dotyk || e.target !== dotyk.t) return;
+      var d = dotyk;
+      if (!d.smer && d.chce != null) { d.t.value = d.chce; oznamZmenu(d.t); d.smer = 'bok'; }
+      setTimeout(function () { if (dotyk === d) dotyk = null; }, 60);
+    }, true);
+    window.addEventListener('pointercancel', function (e) {
+      if (!dotyk || e.target !== dotyk.t) return;
+      var d = dotyk;
+      if (d.smer !== 'bok') { d.smer = 'zvisle'; d.t.value = d.bola; }
+      setTimeout(function () { if (dotyk === d) dotyk = null; }, 60);
+    }, true);
+
     var polia = [];
     ['w', 'l'].forEach(function (k) {
       var slider = root.querySelector('input[data-sp-' + k + ']');
@@ -1013,6 +1068,9 @@
       polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov, nastav: nastav, big: big, skontroluj: skontroluj, nazov: nazov, snap: snap, najblizsi: najblizsi });
       obnov();
     });
+
+    prevezmi();
+    new MutationObserver(prevezmi).observe(root, { attributes: true, subtree: true, attributeFilter: ['data-sp-mieru-obnova'] });
 
     /* Porovnanie prístreškov (oceľ ↔ hliník): rozmer ide so zákazníkom a pri
        návrate sa obnoví jeho pôvodná zostava. Dovtedy prepnutie zo 6 × 6 m

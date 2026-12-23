@@ -8511,6 +8511,7 @@ function kvAdresa(kluc, zaloha) {
            entry in the price list makes the product look like a bike shelter. */
         const openingSize = () => {
           state.naMieru = null;
+          cfgRoot.setAttribute('data-sp-mieru-obnova', '');
           const m = model();
           if (m.widths) {
             const wanted = m.widths.findIndex((v) => v >= 2500);
@@ -8864,6 +8865,8 @@ function kvAdresa(kluc, zaloha) {
           if (d.nm && typeof d.nm === 'object') {
             const nw = cislo(d.nm.w, 1000, 12000), nl = cislo(d.nm.l, 1000, 15000);
             state.naMieru = (nw !== null || nl !== null) ? { w: nw !== null ? Math.round(nw) : null, l: nl !== null ? Math.round(nl) : null } : null;
+            /* Pre pole s číslom (kv-ui.js): vie, že rozmer je na mieru aj po obnovení. */
+            cfgRoot.setAttribute('data-sp-mieru-obnova', state.naMieru ? (state.naMieru.w || '') + 'x' + (state.naMieru.l || '') : '');
           }
           if (d.rv === 1) rozmerVybrany = true;
           const ld = cislo(d.ld, 0, 50); if (ld !== null) state.load = Math.round(ld);
