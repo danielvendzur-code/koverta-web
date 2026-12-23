@@ -117,7 +117,7 @@
     content.appendChild(contentWrap);
     main.appendChild(content);
 
-    const base = 'https://koverta.sk/cdn/shop/files/';
+    const base = 'https://danielvendzur-code.github.io/koverta-web/assets/';
     const photos = garden ? [
       ['koverta-zahradny-pristresok-bratislava-hero-w1600.webp', 'Záhradný prístrešok Koverta nad terasou'],
       ['koverta-zahradny-pristresok-bratislava-detail.jpg', 'Detail konštrukcie záhradného prístrešku'],

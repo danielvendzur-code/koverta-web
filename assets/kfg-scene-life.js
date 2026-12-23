@@ -40,6 +40,8 @@ function kvAdresa(kluc, zaloha) {
       kusySvetiel:(k)=>k.biele?(k.troj>8?[4,62,67,73]:[4,255,255,255]):k.troj===8?'uvb':null },
     sport: { file:'porsche-911.bin.gz', bounds:[0,-1005,0,4519,1005,1285],
       label:'Porsche 911', short:'športové',
+      /* Predloha je zrkadlovo prevrátená: nápis na zadku sa čítal odzadu. */
+      zrkadlo:true,
       /* Kryt svetlometu (152 trojuholníkov) dostane súradnice ako pri Mini,
          len so štyrmi bodmi denného svietenia namiesto prstenca. */
       kusySvetiel:(k)=>k.biele&&k.troj===152?'uv4':null },
@@ -115,6 +117,12 @@ function kvAdresa(kluc, zaloha) {
         data=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       }
       if (!data.byteLength || data.byteLength % 48) throw Error('Neplatný model.');
+      if(models[key].zrkadlo){
+        const V=new DataView(data),B=new Uint8Array(data);
+        for(let o=0;o+16<=B.length;o+=16){V.setInt16(o+2,-V.getInt16(o+2,true),true);V.setInt16(o+8,-V.getInt16(o+8,true),true);}
+        /* Prevrátením sa otočí aj poradie vrcholov, preto sa dva vymenia. */
+        for(let o=0;o+48<=B.length;o+=48){const x=B.slice(o+16,o+32);B.copyWithin(o+16,o+32,o+48);B.set(x,o+32);}
+      }
       (models[key].prefarbi||[]).forEach(([m,r,g,b,m2,r2,g2,b2])=>{
         const B=new Uint8Array(data);
         for(let i=12;i<B.length;i+=16)if(B[i+3]===m&&B[i]===r&&B[i+1]===g&&B[i+2]===b){B[i]=r2;B[i+1]=g2;B[i+2]=b2;B[i+3]=m2;}
@@ -938,7 +946,7 @@ function kvAdresa(kluc, zaloha) {
            v textúre, si takto svetlá a tmavé miesta ponechá a lak sa aj tak
            dá prefarbiť. Sto dvadsať osem znamená "bez zmeny". */
         `precision highp float;${SPAT_TON}varying vec3 normal;varying vec3 color;varying float kind;varying vec3 world;
-        uniform vec3 eye;uniform vec3 paint;uniform float paintVar;uniform float overcast;uniform float alpha;
+        uniform vec3 eye;uniform vec2 spin;uniform vec3 paint;uniform float paintVar;uniform float overcast;uniform float alpha;
         uniform sampler2D sky;uniform float skyOn;uniform float skyRot;uniform float skyGain;uniform float skyV;uniform vec3 sunDir;uniform float sunOn;uniform vec3 extent;uniform float roofZ;uniform float jeAuto;
         uniform sampler2D shadowMap;uniform mat4 shadowMat;uniform float shadowOn;uniform float shadowTexel;
         /* Tieň slnka z tej istej tieňovej mapy, akú má konštrukcia: auto pod
@@ -970,7 +978,10 @@ function kvAdresa(kluc, zaloha) {
           } else obr=mix(vec3(.66,.68,.70),vec3(.93,.94,.95),smoothstep(0.,.55,d.z));
           float hore=max(d.z,.02),dole=max(-d.z,.02);
           float s=podStrechou(world.xy+d.xy*(roofZ-world.z)/hore,120.+rozmaz*60.)*smoothstep(.0,.06,d.z);
-          obr=mix(obr,vec3(.27,.28,.29)*(.8+.2*smoothstep(.1,.9,d.z)),s*step(world.z,roofZ));
+          /* Spodok strechy je svetlý plech s vlnami — v skle a na kapote ich vidno. */
+          vec2 sb=world.xy+d.xy*(roofZ-world.z)/hore;
+          vec3 podhlad=vec3(.37,.38,.395)*(.80+.20*smoothstep(.1,.9,d.z))*(1.+.10*sin(sb.y*.0251)*(1.-smoothstep(0.,2.,rozmaz)));
+          obr=mix(obr,podhlad,s*step(world.z,roofZ));
           vec2 zemBod=world.xy+d.xy*world.z/dole;
           vec3 zem=skyOn>.5?vec3(.33,.33,.31):vec3(.64,.65,.66);
           zem*=1.-.68*podStrechou(zemBod,500.);
@@ -1006,12 +1017,12 @@ function kvAdresa(kluc, zaloha) {
                na okraji, lak nad ním zrkadlí ako sklo (4 % spredu, viac
                z ostrého uhla) a slnko v ňom má malý ostrý odlesk. */
             base=paint*mix(1.,color.r*2.,paintVar);
-            result=base*l*(.86+.26*nv)+base*.55*svit*pow(nh,22.);
-            result=odraz(result,okolie(r,1.5),vec3(.024+.80*f5)*zatien);
-            result+=.75*svit*pow(nh,420.);
+            result=base*l*(.80+.38*nv*nv)+base*.34*svit*pow(nh,14.);
+            result=odraz(result,okolie(r,.8),vec3(.042+.86*f5)*zatien);
+            result+=.70*svit*pow(nh,520.);
           } else if(kind<2.5){
             /* Sklo: tmavý interiér, zreteľný odraz okolia. */
-            result=odraz(vec3(.055,.062,.068)*(.7+.5*l)*(.75+.7*smoothstep(1350.,850.,world.z)),okolie(r,0.),vec3(.06+.85*f5));
+            result=odraz(vec3(.040,.048,.054)*(.7+.5*l)*(.70+1.1*smoothstep(1350.,850.,world.z)),okolie(r,0.),vec3(.095+.88*f5));
             /* Rovné okno má jednu normálu, silný odlesk by ho rozžiaril celé. */
             result+=.12*svit*pow(nh,500.);
           } else if(kind<3.5){
@@ -1027,23 +1038,38 @@ function kvAdresa(kluc, zaloha) {
             result+=.7*svit*pow(nh,300.);
           }
           if(kind>6.5&&kind<7.5){
-            /* Okrúhly svetlomet: chrómový reflektor s jemnými lamelami,
-               v strede šošovka, okolo nej prstenec denného svietenia. */
+            /* Okrúhly svetlomet: pod čírym krytom je tmavé puzdro a v jeho
+               hĺbke šošovka. Vnútro sa voči krytu posúva podľa smeru pohľadu,
+               takže pri otáčaní naozaj leží hlbšie, nie na povrchu. */
             vec2 q=color.rg*2.-1.;float d=length(q);
-            vec3 reflektor=mix(vec3(.20,.21,.23),vec3(.80,.82,.85),smoothstep(-.7,.9,q.y+.35*sin(q.x*3.)))*(.93+.07*sin(q.x*42.));
-            vec3 vnutro=reflektor*(.62+.38*l);
             if(color.b>.4){
-              vnutro*=.55+.45*smoothstep(.40,.62,d);
-              float so=1.-smoothstep(.36,.40,d);
-              vnutro=mix(vnutro,mix(vec3(.05,.06,.075),vec3(.62,.68,.76),smoothstep(.30,.0,length(q-vec2(-.10,.13)))),so);
-              vnutro=mix(vnutro,vec3(.80,.82,.84),smoothstep(.37,.40,d)*(1.-smoothstep(.43,.46,d)));
-              /* 911: štyri body okolo šošovky. Mini: súvislý prstenec. */
-              vec2 st=abs(q)-vec2(.46,.40);
-              float den=color.b<.9?1.-smoothstep(.13,.17,length(st)):smoothstep(.76,.79,d)*(1.-smoothstep(.87,.90,d));
-              vnutro=mix(vnutro,vec3(.97,.98,1.),den);
+              bool body=color.b<.9;
+              vec3 dopredu=vec3(-spin.x,-spin.y,0.),bokom=vec3(-spin.y,spin.x,0.);
+              vec2 sklon=vec2(dot(v,bokom),v.z)/max(.45,dot(v,dopredu));
+              vec2 h=q-sklon*.20,hs=q-sklon*.30;float dh=length(h),ds=length(hs);
+              float zhora=smoothstep(-.9,.9,h.y);
+              /* puzdro: čierne, k okraju svetlejšie, s jemnými krúžkami */
+              vec3 vnutro=mix(vec3(.060,.064,.070),vec3(.185,.195,.21),smoothstep(.45,1.,dh)*zhora)*(.94+.06*sin(dh*70.));
+              if(!body)vnutro=mix(vnutro,mix(vec3(.13,.14,.15),vec3(.40,.42,.45),zhora),smoothstep(.50,.62,dh)*(1.-smoothstep(.66,.74,dh)));
+              /* šošovka: kovový prstenec, tmavé sklo, modrastý okraj, odlesk */
+              float R=body?.34:.40;
+              vec3 krk=mix(vec3(.16,.17,.18),vec3(.74,.76,.79),smoothstep(-.35,.40,h.y));
+              vnutro=mix(vnutro,krk,smoothstep(R+.09,R+.05,dh));
+              vec3 oko=mix(vec3(.018,.022,.030),vec3(.10,.15,.23),smoothstep(R*.35,R,ds)*(.45+.55*smoothstep(R,-R,hs.y)));
+              oko+=vec3(.70,.76,.84)*smoothstep(R*.42,R*.10,length(hs-vec2(-.30,.40)*R))*(body?.85:.50);
+              oko+=vec3(.26,.31,.38)*smoothstep(R*.55,R*.2,length((hs-vec2(.12,-.50)*R)*vec2(.55,1.4)));
+              vnutro=mix(vnutro,oko,smoothstep(R+.02,R-.02,dh));
+              vnutro*=.72+.28*l;
+              /* denné svietenie: 911 štyri body, Mini tenký súvislý prstenec */
+              float vz=body?length(max(abs(abs(q)-vec2(.52,.42))-vec2(.055,.030),0.))-.035:abs(d-.835)-.040;
+              vnutro+=vec3(.55,.62,.72)*exp(-max(vz,0.)*13.)*.34;
+              vnutro=mix(vnutro,vec3(.98,.99,1.),smoothstep(.022,-.012,vz));
+              vnutro*=1.-.72*smoothstep(.925,.995,d);
+              result=odraz(min(vnutro,1.),okolie(r,0.),vec3(.045+.80*f5));
+            } else {
+              vec3 reflektor=mix(vec3(.12,.13,.14),vec3(.78,.80,.83),smoothstep(-.7,.9,q.y+.35*sin(q.x*3.)))*(.93+.07*sin(q.x*42.));
+              result=odraz(reflektor*(.62+.38*l)*(1.-.6*smoothstep(.90,1.,d)),okolie(r,0.),vec3(.05+.80*f5));
             }
-            vnutro*=1.-.55*smoothstep(.93,1.,d);
-            result=odraz(vnutro,okolie(r,0.),vec3(.05+.80*f5));
             result+=.7*svit*pow(nh,300.);
           }
           if(kind>4.5&&kind<5.5){float weave=sin(world.x*1.8)*sin(world.y*1.7+world.z*1.6);result=base*l*(.99+.01*weave);}
