@@ -939,7 +939,7 @@ function kvAdresa(kluc, zaloha) {
            dá prefarbiť. Sto dvadsať osem znamená "bez zmeny". */
         `precision highp float;${SPAT_TON}varying vec3 normal;varying vec3 color;varying float kind;varying vec3 world;
         uniform vec3 eye;uniform vec3 paint;uniform float paintVar;uniform float overcast;uniform float alpha;
-        uniform sampler2D sky;uniform float skyOn;uniform float skyRot;uniform float skyGain;uniform float skyV;uniform vec3 sunDir;uniform float sunOn;uniform vec3 extent;uniform float roofZ;
+        uniform sampler2D sky;uniform float skyOn;uniform float skyRot;uniform float skyGain;uniform float skyV;uniform vec3 sunDir;uniform float sunOn;uniform vec3 extent;uniform float roofZ;uniform float jeAuto;
         uniform sampler2D shadowMap;uniform mat4 shadowMat;uniform float shadowOn;uniform float shadowTexel;
         /* Tieň slnka z tej istej tieňovej mapy, akú má konštrukcia: auto pod
            strechou je v jej tieni, rovnako ako dlažba vedľa neho. Posun po
@@ -986,11 +986,19 @@ function kvAdresa(kluc, zaloha) {
           float nv=max(0.,dot(n,v)),nh=max(0.,dot(n,normalize(key+v)));
           float f5=pow(1.-nv,5.),svit=sh*(1.-overcast*.65);
           /* Pri zemi a na spodku karosérie je menej svetla z okolia. */
-          float zatien=mix(1.,.55+.45*smoothstep(40.,620.,world.z),step(.5,1.-step(4.5,kind)));
+          float zatien=mix(1.,.55+.45*smoothstep(40.,620.,world.z),jeAuto);
           l*=zatien;
           vec3 base=color,result;
           vec3 r=reflect(-v,n);
-          if(kind<.5){
+          if(jeAuto<.5){
+            /* Posedenie: jednoduché materiály, sklo a kov pohára len jemne. */
+            float spec=kind<.5?.03:kind<1.5?.32:kind<2.5?.55:.4,ostr=kind<.5?20.:kind<1.5?65.:kind<2.5?100.:45.;
+            result=base*l;
+            if(kind>.5&&kind<3.5){bool see=kind>1.5&&kind<2.5;float f4=pow(1.-nv,4.);
+              vec3 e=mix(see?vec3(.08,.09,.11):vec3(.20,.21,.23),vec3(.44,.48,.53),smoothstep(-.12,.7,r.z));
+              result=mix(result,e,(see?.30:.11)+f4*(see?.22:.12));}
+            result+=spec*sh*pow(nh,ostr)*(1.-overcast*.65);
+          } else if(kind<.5){
             /* Guma a plast: matné, len s jemným svetlým okrajom. */
             result=base*l+.05*svit*pow(nh,18.)+f5*.05;
           } else if(kind<1.5){
@@ -1345,6 +1353,7 @@ function kvAdresa(kluc, zaloha) {
         }
         gl.uniform3f(U(p,'offset'),item.x,item.y,item.z);
         gl.uniform2f(U(p,'spin'),Math.cos(item.rotation||0),Math.sin(item.rotation||0));
+        gl.uniform1f(U(p,'jeAuto'),CARS.includes(item.key)?1:0);
         gl.uniform1f(U(p,'paintVar'),models[item.key]&&models[item.key].rozptylLaku!==undefined?models[item.key].rozptylLaku:1);
         gl.drawArrays(gl.TRIANGLES,0,m.count);
       }

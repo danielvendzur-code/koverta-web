@@ -405,7 +405,7 @@ function validateAccessoryContacts(snap, label) {
       assert(ledSnap.extras['kv-led'] === 1, `${device}: LED state missing`);
       assert(withLed.markup !== beforeLed.markup,
         `${device}: LED selection did not change the physical SVG render`);
-      assert(withLed.materials.some(fill => /f5e8c5/i.test(fill)),
+      assert(withLed.materials.some(fill => /fbfaf4/i.test(fill)),
         `${device}: LED diffuser surface is missing from the rendered SVG`);
 
       /* Preserve visual evidence for manual QA in the workflow artifact. */

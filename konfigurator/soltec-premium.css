@@ -397,7 +397,7 @@
     #SoltecPremium .sp-xrow.is-on .sp-xrow__t b { font-weight: 500; }
     #SoltecPremium .sp-xrow.is-on .sp-xrow__t small { color: var(--sp-ink); }
     #SoltecPremium .sp-stepper--sm output { min-width: 3.2rem; text-align: center; font-variant-numeric: tabular-nums; }
-    #SoltecPremium .sp-xlist { max-height: 42rem; overflow-y: auto; overscroll-behavior: contain; padding-right: .3rem; }
+    #SoltecPremium .sp-xlist { padding-right: .3rem; }
     #SoltecPremium .sp-stepper--sm { flex: 0 0 auto; }
     #SoltecPremium .sp-stepper--sm button { min-width: 4.4rem; min-height: 4.4rem; }
 
