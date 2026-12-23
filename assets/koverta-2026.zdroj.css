@@ -2414,7 +2414,7 @@ a.kh-cta__row:hover { color: var(--k-amber); padding-left: 6px; box-shadow: none
 .k .kv-search__close:hover { background: rgba(18, 23, 26, 0.07); }
 .kv-search__close svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
 
-.kv-search__results { display: grid; gap: 2px; max-height: min(52vh, 420px); overflow-y: auto; }
+.kv-search__results { display: grid; gap: 2px; max-height: min(52vh, 420px); overflow-y: auto; overscroll-behavior: contain; }
 .kv-search__hit {
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
@@ -7772,7 +7772,6 @@ footer.kf { background: var(--k-ink); color: #fff; }
   padding: 0;
   list-style: none;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 .kh-mapa__zoznam li { margin: 0; }
 .kh-mapa__zoznam li::before { content: none; }
@@ -11892,7 +11891,6 @@ main.k img[src*="soltec-tienenie-lamely-velka-luka"] { object-position: 52% 42%;
   .k .kh-karta:hover { border-color:rgba(18,23,26,.4); }
   .k .kh-karta:hover .kh-karta__b,
   .k .kh-karta:focus-within .kh-karta__b { opacity:1; }
-  .k .kh-karta:hover .kh-karta__foto img { transform:scale(1.02); }
 }
 @media (prefers-reduced-motion:reduce) {
   .k .kh-karta, .k .kh-karta__foto img { transition:none; }
@@ -14135,7 +14133,6 @@ body.ma-kh-modal { overflow: hidden; }
 }
 .kr-page .kr-gallery__grid figure { min-height: 370px; margin: 0; overflow: hidden; background: #283033; }
 .kr-page .kr-gallery__grid img { width: 100%; height: 100%; object-fit: cover; transition: transform .6s var(--k-ease-out); }
-.kr-page .kr-gallery__grid figure:hover img { transform: scale(1.025); }
 .kr-page .kr-related { padding: clamp(54px,7vw,90px) 0; background: #f4f2ec; }
 .kr-page .kr-related .kv-related { margin-top: 22px; }
 @media (max-width: 900px) {
@@ -15462,3 +15459,20 @@ html:not(:has([data-kv-znacka="soltec"])) .kv-usp-montaz { display: none; }
 html { --kv-hlava: 61px; }
 @media (min-width: 760px) { html { --kv-hlava: 111px; } }
 @media (min-width: 1024px) { html { --kv-hlava: 103px; } }
+
+/* Zoznam obcí pri mape: najprv krátky (initMapa), aby nezachytil scroll. */
+.k .kh-mapa__zoznam.je-kratky { max-height: none; overflow: visible; }
+.kh-mapa__zoznam.je-kratky > li:nth-child(n+8):not(.kh-mapa__viac) { display: none; }
+@media (max-width: 899px) { .kh-mapa__zoznam.je-kratky > li:nth-child(n+6):not(.kh-mapa__viac) { display: none; } }
+.k .kh-mapa__viac button {
+  width: 100%; min-height: 48px; padding: 10px 0; border: 0; background: none; color: var(--k-ink); text-align: left;
+  font: 700 15px/1.3 var(--k-head); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+
+/* Okno dopytu na malej obrazovke: hlava s krížikom ostáva hore. */
+@media (max-width: 619px), (max-height: 700px) {
+  .kh-modal__hlava { position: sticky; top: 0; z-index: 4; padding-bottom: 12px; background: var(--k-white); }
+}
+
+/* Stránky bez spodného pásu (kontakt, ďakujeme): bez miesta, ktoré preň ostalo. */
+html.kv-bez-pasu body { padding-bottom: 0 !important; }

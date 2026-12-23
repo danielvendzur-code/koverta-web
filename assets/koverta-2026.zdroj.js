@@ -323,16 +323,30 @@ if (typeof window !== 'undefined' && !window.kvChat
     cakaju.forEach((el) => el.classList.add('is-in', 'a2-caka'));
 
     const ukaz = (el) => { cakaju.delete(el); io.unobserve(el); el.classList.remove('a2-caka'); };
+    /* Bez nábehu: aj vlastný prechod prvku (.k-rise) sa preskočí. */
+    const hned = (el) => {
+      el.style.transition = 'none';
+      ukaz(el);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.style.removeProperty('transition')));
+    };
     const NABEH = {
-      nadpis: [[{ opacity: 0, transform: 'translate3d(0,28px,0)' }, { opacity: 1, transform: 'none' }], 1000],
-      text: [[{ opacity: 0, transform: 'translate3d(0,20px,0)' }, { opacity: 1, transform: 'none' }], 900],
-      karta: [[{ opacity: 0 }, { opacity: 1 }], 800]
+      nadpis: [[{ opacity: 0, transform: 'translate3d(0,18px,0)' }, { opacity: 1, transform: 'none' }], 420],
+      text: [[{ opacity: 0, transform: 'translate3d(0,14px,0)' }, { opacity: 1, transform: 'none' }], 380],
+      karta: [[{ opacity: 0 }, { opacity: 1 }], 340]
     };
     const nabeh = (el, i) => {
       const n = NABEH[prvky.get(el)];
-      el.animate(n[0], { duration: n[1], delay: Math.min(i, 4) * 80, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
+      el.animate(n[0], { duration: n[1], delay: Math.min(i, 4) * 40, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'backwards' });
       ukaz(el);
     };
+    /* Rýchlosť scrollu v px/ms, meraná len zo scrollY. */
+    let rychlost = 0, predY = window.scrollY, predT = performance.now();
+    window.addEventListener('scroll', () => {
+      const t = performance.now(), y = window.scrollY;
+      if (t - predT < 8) return;
+      rychlost = Math.abs(y - predY) / (t - predT);
+      predY = y; predT = t;
+    }, { passive: true });
     const io = new IntersectionObserver((zaznamy) => {
       const prisli = [];
       zaznamy.forEach((z) => {
@@ -343,8 +357,13 @@ if (typeof window !== 'undefined' && !window.kvChat
       });
       /* Čo prišlo naraz, nabehne zľava doprava s malým odstupom. */
       prisli.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
-      prisli.forEach((z, i) => nabeh(z.target, i));
-    }, { rootMargin: '0px 0px -5% 0px', threshold: 0 });
+      /* Pri rýchlom scrolle sa nenabieha: obsah je hneď čitateľný. */
+      const rychlo = rychlost > 1.6;
+      prisli.forEach((z, i) => {
+        if (rychlo || z.boundingClientRect.top < window.innerHeight * 0.7) hned(z.target);
+        else nabeh(z.target, i);
+      });
+    }, { rootMargin: '0px 0px 6% 0px', threshold: 0 });
     cakaju.forEach((el) => io.observe(el));
 
     const vsetko = () => Array.from(cakaju).forEach(ukaz);
@@ -1872,6 +1891,22 @@ if (typeof window !== 'undefined' && !window.kvChat
       hits[active].focus();
     };
 
+    /* Pod otvoreným hľadaním stránka stojí: posúvajú sa len výsledky. */
+    let dotykY = 0;
+    const drz = (e, dy) => {
+      const kam = list.scrollHeight - list.clientHeight;
+      const moze = list.contains(e.target) && (dy > 0 ? list.scrollTop < kam - 1 : list.scrollTop > 0);
+      if (!moze && e.cancelable) e.preventDefault();
+    };
+    panel.addEventListener('wheel', (e) => { if (!e.ctrlKey) drz(e, e.deltaY); }, { passive: false });
+    panel.addEventListener('touchstart', (e) => { dotykY = e.touches[0].clientY; }, { passive: true });
+    panel.addEventListener('touchmove', (e) => {
+      if (e.touches.length > 1) return;
+      const y = e.touches[0].clientY;
+      drz(e, dotykY - y);
+      dotykY = y;
+    }, { passive: false });
+
     trigger.addEventListener('click', () => (panel.hidden ? open() : close()));
     input.addEventListener('input', () => render(input.value));
     panel.addEventListener('keydown', (e) => {
@@ -2013,6 +2048,26 @@ if (typeof window !== 'undefined' && !window.kvChat
     };
   }
 
+  /* Kliknutá otázka ostáva pod prstom: keď sa nad ňou zatvára iná
+     odpoveď, stránka sa v každom snímku posunie o rovnaký kus. Dovtedy
+     otázka vyskočila nad okraj okna. Vlastný posun návštevníka má prednosť. */
+  function faqDrz(prvok, kde, cas) {
+    const koniec = performance.now() + cas;
+    let stop = false;
+    const zrus = () => { stop = true; };
+    const udalosti = ['wheel', 'touchmove', 'keydown'];
+    udalosti.forEach((u) => window.addEventListener(u, zrus, { passive: true, once: true }));
+    const krok = () => {
+      if (!stop) {
+        const o = prvok.getBoundingClientRect().top - kde;
+        if (Math.abs(o) > 0.5) window.scrollBy({ top: o, behavior: 'instant' });
+      }
+      if (!stop && performance.now() < koniec) requestAnimationFrame(krok);
+      else udalosti.forEach((u) => window.removeEventListener(u, zrus));
+    };
+    krok();
+  }
+
   function faqOtvor(d, hybat) { faqPrepni(d, true, hybat); }
   function faqZavri(d, hybat) { faqPrepni(d, false, hybat); }
 
@@ -2030,8 +2085,10 @@ if (typeof window !== 'undefined' && !window.kvChat
           if (bolo) {
             faqZavri(d, hybat);
           } else {
+            const kde = sum.getBoundingClientRect().top;
             items.forEach((x) => { if (x !== d && x.open && x.__kFaqCiel !== false) faqZavri(x, hybat); });
             faqOtvor(d, hybat);
+            faqDrz(sum, kde, hybat ? FAQ_CAS + 60 : 0);
           }
         });
       });
@@ -3984,7 +4041,50 @@ if (typeof window !== 'undefined' && !window.kvChat
         ? 'bratislava'
         : karty[0].dataset.kMapaKarta;
       ukaz(predvoleny);
+
+      /* Zoznam má vyše sto obcí a v okienku zachytil posúvanie stránky.
+         Najprv je krátky a celý viditeľný, zvyšok otvorí tlačidlo. */
+      const zoznam = plocha.querySelector('.kh-mapa__zoznam');
+      const pocet = zoznam ? zoznam.children.length : 0;
+      if (pocet > 8) {
+        const riadok = document.createElement('li');
+        riadok.className = 'kh-mapa__viac';
+        const viac = document.createElement('button');
+        viac.type = 'button';
+        viac.textContent = 'Zobraziť všetky (' + pocet + ')';
+        viac.addEventListener('click', () => {
+          zoznam.classList.remove('je-kratky');
+          const prvy = zoznam.children[window.matchMedia('(max-width: 899px)').matches ? 5 : 7];
+          riadok.remove();
+          const tl = prvy && prvy.querySelector('button');
+          if (tl) tl.focus({ preventScroll: true });
+        });
+        riadok.appendChild(viac);
+        zoznam.appendChild(riadok);
+        zoznam.classList.add('je-kratky');
+      }
     });
+  }
+
+  /* --- Katalóg: konfigurátor pre vybraný počet áut --------------------------
+     Kto si v katalógu vyberie „Pre 2 autá“, tomu sa konfigurátor otvorí na
+     najmenšom rozmere pre dve autá a nie na prístrešku pre jedno. */
+  function initKatalogAut(root) {
+    const vyber = root.querySelector('#kat-a'), hlbka = root.querySelector('#kat-l');
+    if (!vyber) return;
+    const odkazy = [...document.querySelectorAll('a[href*="konfigurator"][href*="page=koverta"]')]
+      .filter((a) => !/[?&]w=/.test(a.getAttribute('href')) && !a.closest('.kh-karta'))
+      .map((a) => [a, a.getAttribute('href')]);
+    const nastav = () => {
+      const auta = vyber.value, l = hlbka && hlbka.value !== '0' && auta !== '3' ? hlbka.value : '';
+      const karta = auta === '0' ? null
+        : root.querySelector('.kh-karta[data-a="' + auta + '"]' + (l ? '[data-l="' + l + '"]' : '') + ' a[href*="w="]');
+      const q = karta && /[?&](w=\d+&l=\d+)/.exec(karta.getAttribute('href'));
+      odkazy.forEach(([a, povodny]) => a.setAttribute('href', q ? povodny + '&' + q[1] : povodny));
+    };
+    vyber.addEventListener('change', nastav);
+    if (hlbka) hlbka.addEventListener('change', nastav);
+    nastav();
   }
 
   /* --- Výber rozmeru ako v e-shope ----------------------------------------
@@ -4265,6 +4365,8 @@ if (typeof window !== 'undefined' && !window.kvChat
        ho stránka vôbec nemá. Skrytie len posúva vlastnú vrstvu pásu, takže
        pod ním nič neposkočí. */
     const bezPasu = /kontakt|dakujeme/.test(window.location.pathname);
+    /* Kde pás nie je, nesmie po ňom ostať prázdny pruh pod pätičkou. */
+    if (bezPasu) doc.documentElement.classList.add('kv-bez-pasu');
     const vyhodnot = () => {
       if (!jeMobil()) { skryty = false; nastavHeroDok(false); return; }
       if (bezPasu) { skryty = true; nastavHeroDok(true); return; }
@@ -4856,7 +4958,7 @@ if (typeof window !== 'undefined' && !window.kvChat
   const HNED = [initFotoNahrada, initPohyb, initReveal, initHeadline, initAnchors, initVideo];
   const POTOM = [initRail, initFilters, initFaq, initTyp, initProcess, initShots,
                  initMatTabs, initVyberRozmeru, initSelect, initSubory, initScrub, initPrelet,
-                 initDopyt, initDopytModal, predvyplnHladane, initMapa, initLupa, initVrstvy, initSlucka, initKviz, initBrandDialog, initTyp2];
+                 initDopyt, initDopytModal, predvyplnHladane, initMapa, initKatalogAut, initLupa, initVrstvy, initSlucka, initKviz, initBrandDialog, initTyp2];
 
   const davkuj = (ulohy) => {
     let i = 0;

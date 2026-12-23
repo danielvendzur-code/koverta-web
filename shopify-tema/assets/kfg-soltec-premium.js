@@ -4178,17 +4178,6 @@ function kvAdresa(kluc, zaloha) {
               /* Kotevná pätka je v modeli Koverta 250 × 250 mm a od zeme
                  vybieha 550 mm hore ako objímka okolo stĺpa. Kreslí sa doska
                  aj tá objímka, lebo na fotkách je vidieť oboje. */
-              /* Vonkajšie kotvenie Soltec (cenník str. 100): platňa 250 × 250 mm,
-                 štyri skrutky M16 v rozstupe 200 mm (stĺp 120) alebo 190 mm
-                 (stĺp 150). Kreslí sa, len keď si ho zákazník vyberie. */
-              if (!BIO.basePlates && state.anchor && state.anchor !== 'none') {
-                const cx = px + pd / 2, cy = py + pw / 2, roz = (post === 150 ? 190 : 200) / 2;
-                const kov = state.anchor === 'coated' ? frame : state.anchor === 'inox' ? '#cfd3d5' : '#b9bfc2';
-                boxFaces(cx - 125, cy - 125, 0, 250, 250, 10, kov, [], SHAFT, 0, false, true, state.anchor === 'coated' ? undefined : 'zinc');
-                [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach((k) => {
-                  skrutkuj(cx + k[0] * roz, cy + k[1] * roz, 10, 'z', '#8d9498', 12, 1, 6);
-                });
-              }
               if (BIO.basePlates) {
                 const pl = Number(model().plate) || Math.round(Math.max(pd, pw) * 1.6);
                 const pth = Math.max(8, Math.round(pl * 0.05));
@@ -4686,13 +4675,10 @@ function kvAdresa(kluc, zaloha) {
                      bočnej stene sa v axonometrii premietali ako šikmé linky
                      a pôsobili ako vzor na látke. Ostáva rovná priesvitná
                      plocha, cez ktorú presvitá konštrukcia za ňou. */
-                  /* Screen s priepustnosťou 3 – 6 % (cenník str. 73): matná
-                     tkanina, cez ktorú sa okolie len tuší. K svetlému rámu
-                     patrí svetlá tkanina, k tmavému tmavosivá. */
-                  const rgbR = window.KvRender3D ? window.KvRender3D.rozlozFarbu(frame) : [0, 0, 0];
-                  const svetly = 0.2126 * rgbR[0] + 0.7152 * rgbR[1] + 0.0722 * rgbR[2] > 0.35;
-                  pane(gt, 1 - gt, barZ + barH, zTop, back, svetly ? 'rgba(206,202,193,.95)' : 'rgba(80,85,89,.978)',
-                       { raw: true, seamless: true, material: 'latka' });
+                  /* Tkanina ZIP podľa našich realizácií (Lučenec, Vieska nad
+                     Žitavou): aj k antracitovému rámu je svetlosivá, matná
+                     a zvonka nepriehľadná. */
+                  pane(gt, 1 - gt, barZ + barH, zTop, back, 'rgb(152,153,154)', { raw: true, seamless: true, material: 'latka' });
                 }
                 memb(gt, 1 - gt, barZ, barZ + barH, back - 14, back + 16, shade(sideHex, -0.42), endsX, SHAFT);
               } else if (leaves) {

@@ -322,6 +322,15 @@
       window.addEventListener('resize', viacPlan, { passive: true });
       new MutationObserver(viacPlan).observe(scrollBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
       if (window.ResizeObserver) new ResizeObserver(viacPlan).observe(scrollBox);
+      /* Koliesko nad tlačidlom, cenou či krokmi posúva zoznam v paneli, kým
+         je kam. Dovtedy sa hýbala celá stránka a panel stál. */
+      panel.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || !e.deltaY || scrollBox.contains(e.target)) return;
+        var kam = scrollBox.scrollHeight - scrollBox.clientHeight, y = scrollBox.scrollTop;
+        if (kam < 2 || (e.deltaY > 0 ? y >= kam - 1 : y <= 0)) return;
+        e.preventDefault();
+        scrollBox.scrollTop = y + e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? scrollBox.clientHeight : 1);
+      }, { passive: false });
       viac.addEventListener('click', function () {
         scrollBox.scrollBy({ top: Math.round(scrollBox.clientHeight * 0.7), behavior: REDUCED.matches ? 'auto' : 'smooth' });
       });
@@ -589,6 +598,17 @@
      Hĺbka má to isté pole ako šírka. Napísaný rozmer mimo
      katalógu sa pošle konfigurátoru ako rozmer na mieru (udalosť sp:namieru). */
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  /* Napísaný rozmer: „3,2“ alebo „4 m“ sú metre, inak milimetre. */
+  function cisloRozmeru(t) {
+    var m = /^\s*(\d{1,2})(?:[.,](\d{1,3}))?\s*m?\s*$/i.exec(String(t || ''));
+    return m && Number(m[1]) <= 20 ? Math.round(parseFloat(m[1] + '.' + (m[2] || '0')) * 1000) : cislo(t);
+  }
+  /* Rovnaké hranice prijíma konfigurátor (soltec-premium.js, sp:namieru). */
+  var MEDZE = { w: [1000, 12000], l: [1000, 15000] };
+  window.kvRozmerZPola = function (t, k) {
+    var n = cisloRozmeru(t);
+    return n != null && n >= MEDZE[k][0] && n <= MEDZE[k][1] ? n : null;
+  };
   function cislo(t) { var d = String(t || '').replace(/[^\d]/g, ''); return d ? parseInt(d, 10) : null; }
 
   function rozmer(root, page, cenaPopis) {
@@ -931,9 +951,20 @@
         }
         setTimeout(obnov, 30);
       };
+      /* Rozmer mimo možností sa nesmie tváriť ako prijatý: číslo sa vráti
+         a pod poľom ostane, čo sa dá zadať. */
+      var mimo = el('p', { class: 'kvx-mieru kvx-mimo', role: 'status', hidden: '' });
+      field.appendChild(mimo);
+      var skontroluj = function (text) {
+        var n = window.kvRozmerZPola(text, k), zle = n == null && cislo(text) != null;
+        mimo.hidden = !zle;
+        if (zle) mimo.textContent = 'Zadajte rozmer od ' + fmt(MEDZE[k][0]) + ' do ' + fmt(MEDZE[k][1]) + ' mm.';
+        return n;
+      };
+      slider.addEventListener('input', function () { mimo.hidden = true; });
       var potvrd = function () {
-        var n = cislo(big.value);
-        if (n == null || n < 500) { obnov(); big.value = fmt(cislo(out && out.textContent) || Number(slider.value)); return; }
+        var n = skontroluj(big.value);
+        if (n == null) { obnov(); big.value = fmt(cislo(out && out.textContent) || Number(slider.value)); return; }
         nastav(n);
         big.value = fmt(n);
       };
@@ -979,7 +1010,7 @@
         new MutationObserver(obnovPevnu).observe(pevnyObal, { attributes: true, attributeFilter: ['hidden'] });
         obnovPevnu();
       }
-      polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov, nastav: nastav, big: big, nazov: nazov, snap: snap, najblizsi: najblizsi });
+      polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov, nastav: nastav, big: big, skontroluj: skontroluj, nazov: nazov, snap: snap, najblizsi: najblizsi });
       obnov();
     });
 
@@ -1045,10 +1076,11 @@
         lab.appendChild(inp);
         lab.appendChild(el('span', { class: 'kvx-big__unit', text: 'mm' }));
         var potvrdIny = function () {
-          var mm = cislo(inp.value);
-          if (mm == null || mm < 500) { inp.value = ''; return; }
           if (pl.big.readOnly) return;
+          var mm = pl.skontroluj(inp.value);
+          if (mm == null) { inp.value = pl.big.value; return; }
           pl.nastav(mm);
+          inp.value = fmt(mm);
         };
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); potvrdIny(); } });
         inp.addEventListener('change', potvrdIny);

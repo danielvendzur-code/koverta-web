@@ -2621,3 +2621,18 @@ html.kvx #SoltecPremium .kvx-colors .sp-colorchip small { white-space: nowrap; m
 #SoltecPremium .sp-ral__vzorka { flex: none; width: 34px; height: 34px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(18, 23, 26, .16); }
 #SoltecPremium .sp-ral__stav { font-size: 12px; line-height: 1.25; }
 #SoltecPremium .sp-ral__vzorka[hidden] { display: none; }
+
+/* Zadaný rozmer mimo možností výroby. */
+html.kvx #SoltecPremium .kvx-mimo { color: #a3261b; font-weight: 600; }
+
+/* Menší počítač a tablet na šírku: lišta pod 3D je so „Zavrieť všetko /
+   Otvoriť všetko“ širšia než náhľad a krajné tlačidlá boli odrezané.
+   Vtedy sa zalomí do dvoch riadkov. */
+@media (min-width: 990px) and (max-width: 1279px) {
+  html.kvx #SoltecPremium .kvx-tools {
+    left: 12px; right: 12px; width: fit-content; max-width: min(calc(100% - 24px), 566px); height: auto; margin-inline: auto;
+    transform: none; flex-wrap: wrap; justify-content: center; border-radius: 28px;
+  }
+  html.kvx #SoltecPremium .kvx-tools .kvx-move__sep { display: none; }
+  html.kvx #SoltecPremium .sp-stage:has(.kvx-move:not([hidden])) .kvx-hint { bottom: 142px; }
+}
