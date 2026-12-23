@@ -357,8 +357,9 @@ async function revealControl(page, selector) {
     assert(payload.body.includes('na nacenenie'), 'Payload omits quote-only state from selected unpriced configuration');
     assert(payload.body.includes('Lamely, drevo'), 'Payload omits selected side wall');
     assert(payload.body.includes('LED'), 'Payload omits selected sourced accessory');
-    assert(payload.body.includes('Farba konštrukcie:') && payload.body.includes('(cenový dopad na nacenenie)'),
-      'Payload incorrectly implies a verified zero color surcharge');
+    // 14 odtieňov RAL má Koverta bez príplatku (uvádza to aj web), v dopyte musí byť kód farby.
+    assert(/Farba konštrukcie: .*RAL \d{4} \(v cene\)\./.test(payload.body),
+      'Payload omits the RAL code or the included-in-price colour note');
     assert(payload.body.includes('vrátane DPH, dopravy aj montáže'), 'Payload omits verified VAT/transport/installation scope');
     assert(payload.body.includes('Položky označené „na nacenenie“ potvrdíme v ponuke.'),
       'Payload omits quote-only disclaimer');
