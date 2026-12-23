@@ -34,9 +34,15 @@ function kvAdresa(kluc, zaloha) {
       /* Kryty zrkadiel boli v modeli svetlosivý chróm (materiál 3, farba
          176/182/188) a na aute svietili ako dve biele kocky. Na M3 sú vo
          farbe karosérie: dostanú lak (materiál 1) a jeho podklad 128. */
-      prefarbi:[[3,176,182,188,1,128,128,128]] },
+      prefarbi:[[3,176,182,188,1,128,128,128]],
+      /* Svetlomet: veľký kus je číry kryt nad tmavým vnútrom, úzky pás
+         v ňom je denné svietenie. V predlohe majú obe rovnakú bielu. */
+      kusySvetiel:(k)=>k.biele?(k.troj>8?[4,62,67,73]:[4,255,255,255]):k.troj===8?'uvb':null },
     sport: { file:'porsche-911.bin.gz', bounds:[0,-1005,0,4519,1005,1285],
-      label:'Porsche 911', short:'športové' },
+      label:'Porsche 911', short:'športové',
+      /* Kryt svetlometu (152 trojuholníkov) dostane súradnice ako pri Mini,
+         len so štyrmi bodmi denného svietenia namiesto prstenca. */
+      kusySvetiel:(k)=>k.biele&&k.troj===152?'uv4':null },
     city: { file:'mini-cooper.bin.gz', bounds:[0,-1001,0,3876,1001,1474],
       label:'Mini Cooper', short:'malé auto',
       /* Okolo svetlometov má predloha z textúry zapečené červenohnedé
@@ -44,6 +50,16 @@ function kvAdresa(kluc, zaloha) {
          (prvých 16 % dĺžky) sa také vrcholy prefarbia na neutrálnu sivú
          rovnakého jasu. */
       bezCervenejVpredu:true,
+      /* Okrúhle svetlá dostanú vlastné súradnice (materiál 7), z nich shader
+         nakreslí reflektor, šošovku a prstenec. Červené kusy okolo zadného
+         svetla sú presah textúry mimo rámčeka: patrí tam lak. */
+      kusySvetiel:(k)=>k.biele?'uv':(k.y>800||k.z1>980)?[1,128,128,128]:'uvz',
+      /* Chróm a disky sú v textúre len sivá farba; pneumatiky hnedé. */
+      kovZoSivej:true,
+      /* Rámik svetla je v textúre zubatý: trojuholníky okolo majú farbu na
+         pol cesty medzi chrómom a tieňom. [os y, os z, x od, x do, polomer
+         rámika]: vnútri je chróm, za ním lak. */
+      ramikySvetiel:[[657,750,150,470,116,230],[690,835,3480,3740,0,175]],
       /* Lak Mini má vo vrcholoch zapečené tiene z textúry (činiteľ 80 až
          176). Na veľkých trojuholníkoch kapoty z nich boli škvrny; polovica
          rozptylu ostane, aby lak nestratil plastickosť. */
@@ -60,6 +76,35 @@ function kvAdresa(kluc, zaloha) {
   /* Len pre nahrávanie videa (SP_TEST.otocAuta): auto na danom mieste stojí
      zadkom dopredu, ako keď niekto cúvne pod prístrešok. V ponuke to nie je. */
   const otocene=()=>{try{return Array.isArray(window.KV_OTOC_AUTA)?window.KV_OTOC_AUTA:[];}catch(e){return [];}};
+  /* Svetlá modelu po súvislých kusoch. Pravidlo modelu kusu buď priradí
+     materiál a farbu, alebo mu nechá zapísať súradnice (-1 až 1 cez obrys). */
+  function upravSvetla(data,pravidlo) {
+    const V=new DataView(data),B=new Uint8Array(data),rod=new Map(),kusy=new Map();
+    const bod=o=>V.getInt16(o,true)+','+V.getInt16(o+2,true)+','+V.getInt16(o+4,true);
+    const koren=k=>{while(rod.has(k)&&rod.get(k)!==k)k=rod.get(k);return k;};
+    const troj=[];
+    for(let o=0;o+48<=B.length;o+=48)if(B[o+15]===4){
+      troj.push(o);const a=bod(o);if(!rod.has(a))rod.set(a,a);
+      for(const q of [o+16,o+32]){const k=bod(q);if(!rod.has(k))rod.set(k,k);rod.set(koren(k),koren(a));}
+    }
+    for(const o of troj){const k=koren(bod(o));if(!kusy.has(k))kusy.set(k,[]);kusy.get(k).push(o);}
+    for(const zoznam of kusy.values()){
+      let y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
+      for(const o of zoznam)for(const q of [o,o+16,o+32]){
+        const y=V.getInt16(q+2,true),z=V.getInt16(q+4,true);
+        y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z);}
+      const co=pravidlo({troj:zoznam.length,biele:B[zoznam[0]+13]>150,y:Math.max(Math.abs(y0),Math.abs(y1)),z1});
+      if(!co)continue;
+      for(const o of zoznam)for(const q of [o,o+16,o+32]){
+        if(typeof co==='string'){
+          B[q+12]=Math.round((V.getInt16(q+2,true)-y0)/Math.max(1,y1-y0)*255);
+          B[q+13]=Math.round((V.getInt16(q+4,true)-z0)/Math.max(1,z1-z0)*255);
+          B[q+14]=co==='uvb'?255:co==='uv4'?128:co==='uv'&&z1-z0>160?255:0;B[q+15]=co==='uvz'||co==='uvb'?8:7;
+          if(co==='uvb'&&y1<0)B[q+12]=255-B[q+12];
+        } else {B[q+15]=co[0];B[q+12]=co[1];B[q+13]=co[2];B[q+14]=co[3];}
+      }
+    }
+  }
   function load(key) {
     if (!assets.has(key)) assets.set(key, fetch(new URL(models[key].file+'?v=20260915-cars-6',base)).then(r => {
       if (!r.ok) throw Error('Model sa nepodarilo načítať.'); return r.arrayBuffer();
@@ -74,6 +119,25 @@ function kvAdresa(kluc, zaloha) {
         const B=new Uint8Array(data);
         for(let i=12;i<B.length;i+=16)if(B[i+3]===m&&B[i]===r&&B[i+1]===g&&B[i+2]===b){B[i]=r2;B[i+1]=g2;B[i+2]=b2;B[i+3]=m2;}
       });
+      if(models[key].kusySvetiel)upravSvetla(data,models[key].kusySvetiel);
+      if(models[key].kovZoSivej){
+        const B=new Uint8Array(data),V=new DataView(data);
+        for(const [cy,cz,x0,x1,r0,r1] of models[key].ramikySvetiel)for(let o=0;o+48<=B.length;o+=48){
+          if(B[o+15]!==0)continue;
+          const os=k=>(V.getInt16(o+k,true)+V.getInt16(o+16+k,true)+V.getInt16(o+32+k,true))/3,x=os(0);
+          if(x<x0||x>x1)continue;
+          const d=Math.hypot(Math.abs(os(2))-cy,os(4)-cz);if(d>r1)continue;
+          const jas=Math.min(B[o+12],B[o+28],B[o+44]);
+          const lak=r0?d>r0:jas<108;
+          for(const q of [o,o+16,o+32]){B[q+12]=B[q+13]=B[q+14]=lak?128:205;B[q+15]=lak?1:3;}
+        }
+        for(let i=12;i<B.length;i+=16){
+          if(B[i+3]!==0)continue;
+          const a=B[i],b=B[i+1],c=B[i+2],hi=Math.max(a,b,c),lo=Math.min(a,b,c);
+          if(lo>=100&&hi-lo<10){B[i]=B[i+1]=B[i+2]=196;B[i+3]=3;}
+          else if(hi<90){const y=Math.max(13,Math.round(lo*.75));B[i]=B[i+1]=y;B[i+2]=y+1;}
+        }
+      }
       /* Hladké normály: vrcholy na tom istom mieste a s tým istým materiálom
          dostanú priemer normál susedov, ktoré s nimi zvierajú menej než 35°.
          Ploché trojuholníky karosérie (BMW je z polovice „low poly") sa
@@ -97,9 +161,9 @@ function kvAdresa(kluc, zaloha) {
       if(models[key].bezCervenejVpredu){
         const B=new Uint8Array(data),V=new DataView(data),lim=models[key].bounds[3]*0.16;
         for(let i=0;i+16<=B.length;i+=16){
-          if(B[i+15]!==0||V.getInt16(i,true)>lim)continue;
+          if(B[i+15]!==0)continue;
           const r=B[i+12],g=B[i+13],b=B[i+14];
-          if(r>g+25&&r>b+25){const y=Math.round(r*.3+g*.59+b*.11);B[i+12]=y;B[i+13]=y;B[i+14]=y;}
+          if(r>g+25&&r>b+25){const y=V.getInt16(i,true)>lim?16:Math.round(r*.3+g*.59+b*.11);B[i+12]=y;B[i+13]=y;B[i+14]=y;}
         }
       }
       return data;
@@ -875,80 +939,138 @@ function kvAdresa(kluc, zaloha) {
            dá prefarbiť. Sto dvadsať osem znamená "bez zmeny". */
         `precision highp float;${SPAT_TON}varying vec3 normal;varying vec3 color;varying float kind;varying vec3 world;
         uniform vec3 eye;uniform vec3 paint;uniform float paintVar;uniform float overcast;uniform float alpha;
-        uniform sampler2D sky;uniform float skyOn;uniform float skyRot;uniform float skyGain;uniform float skyV;uniform vec3 sunDir;uniform float sunOn;
+        uniform sampler2D sky;uniform float skyOn;uniform float skyRot;uniform float skyGain;uniform float skyV;uniform vec3 sunDir;uniform float sunOn;uniform vec3 extent;uniform float roofZ;uniform float jeAuto;
         uniform sampler2D shadowMap;uniform mat4 shadowMat;uniform float shadowOn;uniform float shadowTexel;
         /* Tieň slnka z tej istej tieňovej mapy, akú má konštrukcia: auto pod
            strechou je v jej tieni, rovnako ako dlažba vedľa neho. Posun po
-           normále a 25 vzoriek dajú mäkký okraj bez samotienenia. */
+           normále a 16 vzoriek dá mäkký okraj bez samotienenia. */
         float tienAuta(vec3 n){
           if(shadowOn<.5)return 1.;
           vec4 q=shadowMat*vec4(world+n*35.,1.);vec3 s=q.xyz/q.w*.5+.5;
           if(s.x<0.||s.x>1.||s.y<0.||s.y>1.||s.z>1.)return 1.;
           float sum=0.;
-          for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j++){
-            float d=texture2D(shadowMap,s.xy+vec2(float(i),float(j))*shadowTexel*1.3).r;
+          for(int i=0;i<4;i++)for(int j=0;j<4;j++){
+            float d=texture2D(shadowMap,s.xy+(vec2(float(i),float(j))-1.5)*shadowTexel*1.75).r;
             sum+=(s.z-0.0004<=d)?1.:0.;}
-          return sum/25.;
+          return sum/16.;
         }
-        /* Okolie reálnej scény: tá istá mapa oblohy, akú má konštrukcia,
-           prevedená na farbu obrazovky. Pod horizontom je zem a tráva.
-           Bez mapy (štúdio) ostáva pôvodný sivý prechod. */
-        vec3 okolie(vec3 d,float rozmaz,bool see){
-          vec3 stare=mix(vec3(see?.08:.20,see?.09:.21,see?.11:.23),vec3(.44,.48,.53),smoothstep(-.12,.7,d.z));
-          if(skyOn<.5)return stare;
-          float u=atan(d.y,d.x)*.15915494+.5+skyRot;float w=min(acos(clamp(max(d.z,.03),-1.,1.))*.31830989/max(skyV,.05),1.);
-          vec3 e=texture2D(sky,vec2(u,w),rozmaz).rgb;vec3 y=pow(clamp(e,0.,.9995),vec3(2.2));
-          vec3 h=min(y/(1.-y)*skyGain,vec3(6.));vec3 obr=pow(h/(1.+h),vec3(1./2.2));
-          vec3 zem=vec3(.16,.19,.13);
-          return mix(obr,zem,smoothstep(.02,-.10,d.z));
+        /* Čo sa v aute odráža. Lúč odrazu sa pretne so strechou prístrešku
+           a so zemou: hore je tmavý spodok strechy, za jej hranou jasné
+           okolie, dole dlažba, pod strechou v tieni. Vďaka tomu odraz pri
+           otáčaní po karosérii putuje ako naozaj. V reálnej scéne je okolím
+           tá istá mapa oblohy, akú má konštrukcia, v štúdiu svetlá stena. */
+        float podStrechou(vec2 q,float mak){
+          vec2 a=smoothstep(vec2(-mak),vec2(mak),q)*(1.-smoothstep(extent.xy-mak,extent.xy+mak,q));return a.x*a.y;}
+        vec3 okolie(vec3 d,float rozmaz){
+          vec3 obr;
+          if(skyOn>.5){
+            float u=atan(d.y,d.x)*.15915494+.5+skyRot;float w=min(acos(clamp(max(d.z,.03),-1.,1.))*.31830989/max(skyV,.05),1.);
+            vec3 y=pow(clamp(texture2D(sky,vec2(u,w),rozmaz).rgb,0.,.9995),vec3(2.2));
+            vec3 h=min(y/(1.-y)*skyGain,vec3(6.));obr=pow(h/(1.+h),vec3(1./2.2));
+          } else obr=mix(vec3(.66,.68,.70),vec3(.93,.94,.95),smoothstep(0.,.55,d.z));
+          float hore=max(d.z,.02),dole=max(-d.z,.02);
+          float s=podStrechou(world.xy+d.xy*(roofZ-world.z)/hore,120.+rozmaz*60.)*smoothstep(.0,.06,d.z);
+          obr=mix(obr,vec3(.27,.28,.29)*(.8+.2*smoothstep(.1,.9,d.z)),s*step(world.z,roofZ));
+          vec2 zemBod=world.xy+d.xy*world.z/dole;
+          vec3 zem=skyOn>.5?vec3(.33,.33,.31):vec3(.64,.65,.66);
+          zem*=1.-.68*podStrechou(zemBod,500.);
+          return mix(obr,zem,smoothstep(.03,-.03,d.z));
         }
+        /* Miešanie odrazu v lineárnom svetle (približne druhá mocnina). */
+        vec3 odraz(vec3 pod,vec3 e,vec3 f){return sqrt(max(pod*pod*(1.-f)+e*e*f,0.));}
         void main(){vec3 n=normalize(normal);vec3 v=normalize(eye-world);if(dot(n,v)<0.)n=-n;
           vec3 key=sunOn>.5?normalize(sunDir):normalize(vec3(-.25,.62,.74)),fill=normalize(vec3(.86,-.1,.50));
           float sh=sunOn>.5?tienAuta(n):1.;
           float kd=max(0.,dot(n,key))*sh;float l=.36+.56*kd+.22*max(0.,dot(n,fill))+.34*max(0.,-n.z)+.13*max(0.,n.z);
           l=mix(l,.64+.27*max(0.,n.z)+.16*max(0.,-n.z),overcast);
-          vec3 base=color;float spec=.03;float gloss=20.;
-          if(kind>.5&&kind<1.5){base=paint*mix(1.,color.r*2.,paintVar);spec=.32;gloss=65.;}
-          if(kind>1.5&&kind<2.5){spec=.55;gloss=100.;}
-          if(kind>2.5&&kind<3.5){spec=.4;gloss=45.;}
-          vec3 result=base*l;
-          float fres=pow(1.-max(0.,dot(n,v)),4.);
-          /* Odraz berie tmavú oblohu: vybavenie stojí pod strechou, nie na
-             lúke. Kým sklo zrkadlilo jasnú oblohu, čítalo sa ako plech. */
-          /* Lak nie je zrkadlo. Kým sa odraz miešal takto silno a spodná
-             obloha bola takmer čierna, každá zvislá plocha karosérie stmavla
-             pri okraji do čierna a strecha auta vyzerala ako tmavá kupola
-             nasadená na svetlé telo. Sklo si silný odraz ponecháva. */
-          if(kind>.5&&kind<3.5){vec3 r=reflect(-v,n);
-            bool see=kind>1.5&&kind<2.5;
-            vec3 env=okolie(r,see?0.:(kind<1.5?4.:3.),see);
-            result=mix(result,env,(see?.30:.11)+fres*(see?.22:.12));}
-          result+=spec*sh*pow(max(0.,dot(n,normalize(key+v))),gloss)*(1.-overcast*.65);
-          /* Lak auta má dve vrstvy: pigment a nad ním číry lak. Bez tej druhej
-             sa karoséria lesknúť nezačne — ostane matná ako plast. Ostrý úzky
-             odlesk plus jemné presvetlenie hrán je presne to, čo z plochy robí
-             lakovaný plech. */
-          if(kind>.5&&kind<1.5)result+=(.20*sh*pow(max(0.,dot(n,normalize(key+v))),240.)+fres*.07)*(1.-overcast*.55);
-          /* Svetlá. Doteraz plochá biela a červená farba — na fotke auta je
-             to najslabšie miesto. Svetlomet je číry kryt nad chrómovým
-             reflektorom: tmavší, chladný, s ostrým odleskom a odrazom
-             okolia; denné svietenie mu dá jemný chladný svit. Zadné svetlo
-             je hlboká červená pod lesklým krytom s ľahkým vlastným svitom.
-             Vlastný svit je slabý (deň), aby svetlo nevyzeralo ako žiarovka. */
-          if(kind>3.5&&kind<4.5){
+          float nv=max(0.,dot(n,v)),nh=max(0.,dot(n,normalize(key+v)));
+          float f5=pow(1.-nv,5.),svit=sh*(1.-overcast*.65);
+          /* Pri zemi a na spodku karosérie je menej svetla z okolia. */
+          float zatien=mix(1.,.55+.45*smoothstep(40.,620.,world.z),jeAuto);
+          l*=zatien;
+          vec3 base=color,result;
+          vec3 r=reflect(-v,n);
+          if(jeAuto<.5){
+            /* Posedenie: jednoduché materiály, sklo a kov pohára len jemne. */
+            float spec=kind<.5?.03:kind<1.5?.32:kind<2.5?.55:.4,ostr=kind<.5?20.:kind<1.5?65.:kind<2.5?100.:45.;
+            result=base*l;
+            if(kind>.5&&kind<3.5){bool see=kind>1.5&&kind<2.5;float f4=pow(1.-nv,4.);
+              vec3 e=mix(see?vec3(.08,.09,.11):vec3(.20,.21,.23),vec3(.44,.48,.53),smoothstep(-.12,.7,r.z));
+              result=mix(result,e,(see?.30:.11)+f4*(see?.22:.12));}
+            result+=spec*sh*pow(nh,ostr)*(1.-overcast*.65);
+          } else if(kind<.5){
+            /* Guma a plast: matné, len s jemným svetlým okrajom. */
+            result=base*l+.05*svit*pow(nh,18.)+f5*.05;
+          } else if(kind<1.5){
+            /* Metalíza pod čírym lakom: pigment je zoči-voči svetlejší než
+               na okraji, lak nad ním zrkadlí ako sklo (4 % spredu, viac
+               z ostrého uhla) a slnko v ňom má malý ostrý odlesk. */
+            base=paint*mix(1.,color.r*2.,paintVar);
+            result=base*l*(.86+.26*nv)+base*.55*svit*pow(nh,22.);
+            result=odraz(result,okolie(r,1.5),vec3(.024+.80*f5)*zatien);
+            result+=.75*svit*pow(nh,420.);
+          } else if(kind<2.5){
+            /* Sklo: tmavý interiér, zreteľný odraz okolia. */
+            result=odraz(vec3(.055,.062,.068)*(.7+.5*l)*(.75+.7*smoothstep(1350.,850.,world.z)),okolie(r,0.),vec3(.06+.85*f5));
+            /* Rovné okno má jednu normálu, silný odlesk by ho rozžiaril celé. */
+            result+=.12*svit*pow(nh,500.);
+          } else if(kind<3.5){
+            /* Chróm a hliníkové disky: farbu dáva takmer celú odraz. */
+            result=odraz(base*l*.62,base*okolie(r,3.),vec3(.52+.40*f5)*zatien);
+            result+=.4*svit*pow(nh,70.);
+          } else if(kind<4.5){
+            /* Svetlá: červené je hlboké pod lesklým krytom, biele podľa
+               farby kusa tmavý kryt alebo jasné denné svietenie. */
             bool cervene=base.r>base.g*1.8;
-            vec3 r=reflect(-v,n);
-            float fr=.05+.95*pow(1.-max(0.,dot(n,v)),5.);
-            vec3 kryt=okolie(r,0.,true);
-            vec3 vnutro=cervene
-              ? base*vec3(.62,.30,.30)*(.55+.45*l)+vec3(.30,.02,.02)
-              : mix(vec3(.16,.17,.19),base,.42)*(.62+.38*l)+vec3(.10,.11,.12);
-            result=mix(vnutro,kryt,clamp(fr*.85+.08,0.,1.));
-            result+=(cervene?.45:.6)*sh*pow(max(0.,dot(n,normalize(key+v))),cervene?160.:260.)*(1.-overcast*.7);
+            vec3 vnutro=cervene?vec3(.42,.018,.026)*(.55+.55*l)+vec3(.16,.0,.004)*nv:base*(base.g>.985?.60+.42*l:.42+.34*l);
+            result=odraz(vnutro,okolie(r,0.),vec3((cervene||base.g>.985?.02:.06)+.80*f5));
+            result+=.7*svit*pow(nh,300.);
+          }
+          if(kind>6.5&&kind<7.5){
+            /* Okrúhly svetlomet: chrómový reflektor s jemnými lamelami,
+               v strede šošovka, okolo nej prstenec denného svietenia. */
+            vec2 q=color.rg*2.-1.;float d=length(q);
+            vec3 reflektor=mix(vec3(.20,.21,.23),vec3(.80,.82,.85),smoothstep(-.7,.9,q.y+.35*sin(q.x*3.)))*(.93+.07*sin(q.x*42.));
+            vec3 vnutro=reflektor*(.62+.38*l);
+            if(color.b>.4){
+              vnutro*=.55+.45*smoothstep(.40,.62,d);
+              float so=1.-smoothstep(.36,.40,d);
+              vnutro=mix(vnutro,mix(vec3(.05,.06,.075),vec3(.62,.68,.76),smoothstep(.30,.0,length(q-vec2(-.10,.13)))),so);
+              vnutro=mix(vnutro,vec3(.80,.82,.84),smoothstep(.37,.40,d)*(1.-smoothstep(.43,.46,d)));
+              /* 911: štyri body okolo šošovky. Mini: súvislý prstenec. */
+              vec2 st=abs(q)-vec2(.46,.40);
+              float den=color.b<.9?1.-smoothstep(.13,.17,length(st)):smoothstep(.76,.79,d)*(1.-smoothstep(.87,.90,d));
+              vnutro=mix(vnutro,vec3(.97,.98,1.),den);
+            }
+            vnutro*=1.-.55*smoothstep(.93,1.,d);
+            result=odraz(vnutro,okolie(r,0.),vec3(.05+.80*f5));
+            result+=.7*svit*pow(nh,300.);
           }
           if(kind>4.5&&kind<5.5){float weave=sin(world.x*1.8)*sin(world.y*1.7+world.z*1.6);result=base*l*(.99+.01*weave);}
-          if(kind>5.5){float grain=sin(world.x*.075+sin(world.y*.31)*.8);result=base*l*(.97+.03*grain);}
-          gl_FragColor=vec4(spatTon(clamp(result,0.,1.)),alpha);}`);
+          if(kind>7.5){
+            /* Zadné svetlo: tmavočervený kryt s jemným rastrom, pod ním
+               svietiaca svetlovodná linka. Mini má linku po obvode a v strede
+               číry pás cúvačky, BMW ju má po spodnej hrane. */
+            vec2 q=color.rg*2.-1.;
+            vec3 vnutro=vec3(.30,.012,.02)*(.6+.5*l)*(.88+.12*sin(q.x*30.)*sin(q.y*30.));
+            float svetlo;
+            if(color.b>.5){
+              svetlo=smoothstep(.05,.13,color.g)*(1.-smoothstep(.24,.36,color.g));
+              svetlo=max(svetlo,.8*smoothstep(.70,.76,color.r)*(1.-smoothstep(.84,.90,color.r)));
+            } else {
+              float o=pow(pow(abs(q.x),3.5)+pow(abs(q.y),3.5),1./3.5);
+              svetlo=smoothstep(.62,.68,o)*(1.-smoothstep(.80,.86,o));
+              float cuv=(1.-smoothstep(.13,.17,abs(q.y+.08)))*(1.-smoothstep(.46,.52,abs(q.x)));
+              vnutro=mix(vnutro,vec3(.62,.60,.60)*(.6+.4*l),cuv);
+            }
+            vnutro=mix(vnutro,vec3(.90,.10,.09),svetlo);
+            result=odraz(vnutro,okolie(r,0.),vec3(.035+.75*f5));
+            result+=.7*svit*pow(nh,300.);
+          }
+          if(kind>5.5&&kind<6.5){float grain=sin(world.x*.075+sin(world.y*.31)*.8);result=base*l*(.97+.03*grain);}
+          /* Nad .93 by spätné tónovanie dalo obrovské hodnoty a okolo odlesku
+             by žiarila farebná aura. */
+          gl_FragColor=vec4(spatTon(clamp(result,0.,.93)),alpha);}`);
       /* Dážď. Každá kvapka pozná, čo je pod ňou: pultovú rovinu strechy aj
          s jej stúpaním, plný rám okolo pásma lamiel, krytie lamely podľa jej
          uhla — otvorenou medzerou prejde na zem, na zatvorenej sa zastaví —
@@ -1200,7 +1322,7 @@ function kvAdresa(kluc, zaloha) {
       gl.uniform3f(U(p,'eye'),context.L/2-sa*ce*camera.DIST,context.W/2+ca*ce*camera.DIST,context.H/2+se*camera.DIST);
       gl.uniform3fv(U(p,'paint'),(PAINTS[state.paint]||PAINTS.graphite).rgb);
       gl.uniform1f(U(p,'overcast'),state.weather==='sun'?0:.85);
-      gl.uniform1f(U(p,'alpha'),1);
+      gl.uniform1f(U(p,'alpha'),1);gl.uniform1f(U(p,'roofZ'),context.roofZ||context.H);
       const ob=camera.obloha;
       const uSky=place(p,'skyOn');
       if(uSky){
@@ -1222,8 +1344,12 @@ function kvAdresa(kluc, zaloha) {
         else gl.uniform1f(U(p,'sunOn'),0);
       }
       gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);
+      /* Prvé auto má zvolený lak, ďalšie iný — dve rovnaké vedľa seba splývali. */
+      const LAKY=[state.paint].concat(['silver','white'].includes(state.paint)?['graphite','blue']:['silver','white']);
+      let autoC=0;
       for(const item of currentPlan.items) {
         const data=loaded.get(item.key);if(!data)continue;
+        if(CARS.includes(item.key))gl.uniform3fv(U(p,'paint'),(PAINTS[LAKY[autoC++%LAKY.length]]||PAINTS.graphite).rgb);
         let m=gpu.meshes.get(item.key);if(!m){m={buffer:gl.createBuffer(),count:data.byteLength/16};gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gpu.meshes.set(item.key,m);}
         gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
         for(const [name,size,type,norm,offset] of [['p',3,gl.SHORT,false,0],['n',3,gl.SHORT,true,6],['c',3,gl.UNSIGNED_BYTE,true,12],['material',1,gl.UNSIGNED_BYTE,false,15]]) {
@@ -1231,6 +1357,7 @@ function kvAdresa(kluc, zaloha) {
         }
         gl.uniform3f(U(p,'offset'),item.x,item.y,item.z);
         gl.uniform2f(U(p,'spin'),Math.cos(item.rotation||0),Math.sin(item.rotation||0));
+        gl.uniform1f(U(p,'jeAuto'),CARS.includes(item.key)?1:0);
         gl.uniform1f(U(p,'paintVar'),models[item.key]&&models[item.key].rozptylLaku!==undefined?models[item.key].rozptylLaku:1);
         gl.drawArrays(gl.TRIANGLES,0,m.count);
       }

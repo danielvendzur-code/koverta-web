@@ -365,7 +365,11 @@
       body.push('Rozmer: ' + configuredSize + (configuredHeight ? ', výška ' + configuredHeight : '') + '.');
     }
     body.push('Umiestnenie: ' + placement.label + (placement.quoteOnly ? ' (na nacenenie)' : '') + '.');
-    if (frameColor) body.push('Farba konštrukcie: ' + frameColor + ' (cenový dopad na nacenenie).');
+    if (frameColor) {
+      var vzorka = root.querySelector('[data-sp-frame-color][aria-pressed="true"]');
+      var ral = vzorka && /RAL\s*\d{4}/.exec(vzorka.title || '');
+      body.push('Farba konštrukcie: ' + frameColor + (ral && frameColor.indexOf(ral[0]) < 0 ? ' ' + ral[0] : '') + ' (v cene).');
+    }
     if (rows.length) {
       body.push('Zostava:');
       rows.forEach(function (row) {
@@ -418,7 +422,12 @@
         var tichy = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         ciel.scrollIntoView({ behavior: tichy ? 'auto' : 'smooth', block: 'start' });
       }
-      window.setTimeout(function () { sprava.focus({ preventScroll: true }); }, 700);
+      window.setTimeout(function () {
+        /* Nad stránkou je otvorené okno dopytu: kurzor patrí do poľa Meno.
+           Dovtedy preskočil do skrytej správy a meno sa písalo tam. */
+        if (document.documentElement.classList.contains('kvx-sf-open')) return;
+        sprava.focus({ preventScroll: true });
+      }, 700);
       return true;
     }
 
@@ -876,30 +885,93 @@
 
   /* Ďalší model v poradí tlačidiel, ktorý má v danom rozmere viac než
      aktuálny. Berú sa len modely s voľnou šírkou/dĺžkou (SL má šírku pevnú). */
-  function vacsiModel(rozmer) {
+  function vacsiModel(rozmer, ciel) {
     var d = data(), kluc = POLE[rozmer];
     if (!d || !d.models || !kluc) return null;
     var tlacidla = [].slice.call(document.querySelectorAll(ROOT + ' [data-sp-model]'));
     var aktivne = tlacidla.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0];
     var sucasny = aktivne && d.models[aktivne.dataset.spModel];
     if (!sucasny || !Array.isArray(sucasny[kluc])) return null;
-    var max = Math.max.apply(null, sucasny[kluc]);
+    var max = Math.max.apply(null, sucasny[kluc]), prvy = null;
+    /* Pri napísanom čísle treba model, ktorý ho naozaj zvládne, nie iba
+       najbližší väčší: pergola 5 000 mm skončila na SL 170/36 (do 4 300 mm)
+       bez ceny, hoci SL 240/60 ju v cenníku má. */
     for (var i = tlacidla.indexOf(aktivne) + 1; i < tlacidla.length; i++) {
       var m = d.models[tlacidla[i].dataset.spModel];
       if (m && Array.isArray(m[kluc]) && Math.max.apply(null, m[kluc]) > max && !tlacidla[i].disabled) {
-        return { tlacidlo: tlacidla[i], nazov: m.label || tlacidla[i].dataset.spModel, max: Math.max.apply(null, m[kluc]),
+        var kand = { tlacidlo: tlacidla[i], nazov: m.label || tlacidla[i].dataset.spModel, max: Math.max.apply(null, m[kluc]),
           rady: m[kluc].slice().sort(function (x, y) { return x - y; }), staryMax: max };
+        if (!ciel || kand.max >= ciel) return kand;
+        if (!prvy || kand.max > prvy.max) prvy = kand;
       }
     }
-    return null;
+    return prvy;
   }
+
+  /* Model, z ktorého sa pre väčší rozmer prešlo na drahší. Keď sa zákazník
+     vráti na rozmer, ktorý zvládne aj ten pôvodný, ponúkne sa návrat —
+     dovtedy ostal na dvojnásobne drahšom modeli bez vysvetlenia. */
+  var mensi = null;
+  function nastavPosuvnik(r, mm) {
+    var pole = r.closest('.sp-field'), text = pole && pole.querySelector('input.kvx-big');
+    /* Cez pole s číslom: posuvník by rozmer zaokrúhlil na bod cenníka. */
+    if (text) { text.value = String(mm); text.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    r.value = String(mm);
+    r.dispatchEvent(new Event('input', { bubbles: true }));
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function ponukniMensi() {
+    if (!mensi) return;
+    var akt = document.querySelector(ROOT + ' [data-sp-model][aria-pressed="true"]');
+    if (!akt || akt.dataset.spModel === mensi.kluc) { zrusMensi(); return; }
+    var hodnoty = {}, vojde = ['w', 'l'].every(function (k) {
+      var r = posuvnik(k), rady = mensi.model[POLE[k]];
+      if (!r || !Array.isArray(rady) || !rady.length) return true;
+      var text = r.closest('.sp-field') && r.closest('.sp-field').querySelector('input.kvx-big');
+      hodnoty[k] = Number(String(text ? text.value : r.value).replace(/\D/g, ''));
+      return hodnoty[k] <= Math.max.apply(null, rady) && hodnoty[k] >= Math.min.apply(null, rady);
+    });
+    var stare = document.querySelector(ROOT + ' .kv-hranica[data-druh="spat"]');
+    if (!vojde) { if (stare) oznam(stare.closest('.sp-field').querySelector('[data-sp-w]') ? 'w' : 'l', ''); return; }
+    ['w', 'l'].forEach(function (k) { if (posuvnik(k)) oznam(k, ''); });
+    var os = posuvnik('w') ? 'w' : 'l';
+    oznam(os, 'Na tento rozmer stačí aj menší model. <button type="button" class="kvx-link" data-kv-spat-model>Späť na ' + mensi.nazov + '</button>', 'spat');
+    var b = document.querySelector(ROOT + ' [data-kv-spat-model]');
+    b.addEventListener('click', function () {
+      var tl = document.querySelector(ROOT + ' [data-sp-model="' + mensi.kluc + '"]');
+      zrusMensi();
+      if (!tl) return;
+      tl.click();
+      ['w', 'l'].forEach(function (k, i) {
+        window.setTimeout(function () {
+          var r = posuvnik(k);
+          if (r && hodnoty[k]) nastavPosuvnik(r, hodnoty[k]);
+        }, 250 + i * 120);
+      });
+    });
+  }
+  function zrusMensi() {
+    mensi = null;
+    ['w', 'l'].forEach(function (k) {
+      var r = posuvnik(k), p = r && r.closest('.sp-field') && r.closest('.sp-field').querySelector('.kv-hranica');
+      if (p && (p.dataset.druh === 'spat' || p.dataset.druh === 'model')) oznam(k, '');
+    });
+  }
+  var ponukaCas = 0;
+  function ponukaPlan() { window.clearTimeout(ponukaCas); ponukaCas = window.setTimeout(ponukniMensi, 700); }
 
   function chceViac(rozmer, ciel) {
     var r = posuvnik(rozmer);
     if (!r) return false;
-    var vacsi = vacsiModel(rozmer);
+    var vacsi = vacsiModel(rozmer, ciel);
     if (vacsi) {
-      var hodnota = ciel || Number(r.max) + 1;
+      /* Druhý rozmer si zákazník nemenil, prepnutie modelu ho nesmie posunúť. */
+      var druhy = rozmer === 'w' ? 'l' : 'w', dr = posuvnik(druhy), druhaHodnota = dr ? Number(dr.value) : null;
+      if (!mensi) {
+        var akt = document.querySelector(ROOT + ' [data-sp-model][aria-pressed="true"]'), dm = data();
+        var mm = akt && dm && dm.models && dm.models[akt.dataset.spModel];
+        if (mm) mensi = { kluc: akt.dataset.spModel, model: mm, nazov: mm.label || akt.dataset.spModel };
+      }
       vacsi.tlacidlo.click();
       /* Po prepnutí modelu runtime nastaví nové hranice posuvníka; až potom
          sa dá ísť o krok vyššie. */
@@ -915,6 +987,8 @@
           n.dispatchEvent(new Event('input', { bubbles: true }));
           n.dispatchEvent(new Event('change', { bubbles: true }));
         }
+        var n2 = posuvnik(druhy);
+        if (n2 && druhaHodnota >= Number(n2.min) && druhaHodnota <= Number(n2.max)) nastavPosuvnik(n2, druhaHodnota);
         oznam(rozmer, 'Na väčšiu ' + NAZOV[rozmer] + ' sme prepli na model <b>' + vacsi.nazov
           + '</b> (do ' + MM(vacsi.max) + ').', 'model');
         vyznacHranice();
@@ -936,6 +1010,7 @@
     }
     if (e.target.closest && e.target.closest(ROOT + ' [data-sp-model], ' + ROOT + ' [data-sp-nudge]')) {
       window.setTimeout(vyznacHranice, 60);
+      if (mensi) ponukaPlan();
     }
   }, true);
 
@@ -956,12 +1031,13 @@
     var pole = vstup.closest('.sp-field');
     var r = pole && pole.querySelector('input[type="range"][data-sp-w], input[type="range"][data-sp-l]');
     if (!r) return;
-    var chce = parseInt(String(vstup.value).replace(/\D/g, ''), 10);
-    if (chce > Number(r.max)) chceViac(r.hasAttribute('data-sp-w') ? 'w' : 'l', chce);
+    var os = r.hasAttribute('data-sp-w') ? 'w' : 'l';
+    var chce = window.kvRozmerZPola ? window.kvRozmerZPola(vstup.value, os) : parseInt(String(vstup.value).replace(/\D/g, ''), 10);
+    if (chce > Number(r.max)) chceViac(os, chce);
   }, true);
 
   document.addEventListener('input', function (e) {
-    if (e.target.matches && e.target.matches(ROOT + ' input[type="range"]')) vyznacHranice();
+    if (e.target.matches && e.target.matches(ROOT + ' input[type="range"]')) { vyznacHranice(); if (mensi) ponukaPlan(); }
   });
 
   function start() { window.setTimeout(vyznacHranice, 600); }

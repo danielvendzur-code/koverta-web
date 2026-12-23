@@ -826,8 +826,8 @@ function kvAdresa(kluc, zaloha) {
         // Shade a hex colour towards white (amt > 0) or black (amt < 0).
         /* a fixed hash, so a board keeps its tone from one render to the next */
         const grain = (i) => { const s = Math.sin(i * 12.9898 + 4.137) * 43758.5453; return s - Math.floor(s); };
-        const LARCH = '#b08b61';
-        const COURSE = 74;     // "wood rhomb 70x24" plus the shadow gap
+        const LARCH = '#c09765';
+        const COURSE = 88;     // lamela 20 × 70 mm a medzera 20 mm (cenník 2026, str. 78)
         /* Jedna stena rombového smrekovca má 33 radov a šesť plôch na rad —
            tieň, dva skosy, líce a dve kresby dreva — a stojí za to. Šestnásť
            posuvných krídel cez deväť metrov je päťsto radov a tri tisíc plôch;
@@ -1011,7 +1011,6 @@ function kvAdresa(kluc, zaloha) {
           led: 0,
           anchor: 'none',
           box: { on: false, w: 0, d: 0, fin: 'iso' },
-          boxColor: null,          // null = the box follows the frame
           ceiling: 'none',
           ledSet: { on: false, type: 'warm', len: 1, qty: 2 },
           sensors: { wind: false, rain: false, temp: false, snow: false, presence: false },
@@ -1816,8 +1815,21 @@ function kvAdresa(kluc, zaloha) {
           state.load = ll ? Math.max(0, Math.min(state.load, ll.length - 1)) : 0;
         };
 
+        /* Výplň na strane, ktorú celú zakryje zadný box, sa sama zruší: box
+           má vlastnú stenu a do ceny ani dopytu výplň nepatrí. */
+        const zrusVyplnPodBoxom = () => {
+          let zrusene = false;
+          ['front', 'rear', 'left', 'right'].forEach((side) => {
+            if (state.sides[side] === 'open' || !boxNaStrane(side) || sideSpan(side) >= 200) return;
+            state.sides[side] = 'open';
+            state.sideOpen[side] = 0;
+            zrusene = true;
+          });
+          return zrusene;
+        };
         const priceLines = () => {
           clampIdx();
+          zrusVyplnPodBoxom();
           const m = model();
           const lines = [];
           const base = isLoad()
@@ -1834,6 +1846,13 @@ function kvAdresa(kluc, zaloha) {
           const baseOk = Number.isFinite(zaklad) && !jeNaMieru();
           lines.push({ k: `${m.label} · ${money.format(widthMM())} × ${money.format(lengthMM())} mm` + (jeNaMieru() ? ' · rozmer na mieru' : '') + (hasLoads() ? ` · ${loadKg()} kg/m²` : '') + (panelom ? ' · sendvičová strecha' : ''), v: baseOk ? zaklad : null, sum: baseOk ? zaklad : 0, naMieru: jeNaMieru() });
           let open = !baseOk;
+          /* Sklo ani zelenú strechu radu G cenník neoceňuje („cena sa určuje
+             individuálne pre každý projekt“). Súhrn to musí povedať, inak sa
+             cena konštrukcie číta ako cena s krytinou. */
+          if (roofSkin()) {
+            open = true;
+            lines.push({ k: `Krytina strechy: ${roofSkin().label.toLowerCase()}`, v: null, sum: 0 });
+          }
           /* Cenník Soltec: „Štyri stĺpy so zvoleným kotvením sú v cene, každý
              ďalší stĺp sa účtuje podľa cenníka.“ Dlhšie zostavy a vyššia
              záťaž stoja na šiestich a viac stĺpoch — tie navyše sa pripočítajú. */
@@ -2242,6 +2261,7 @@ function kvAdresa(kluc, zaloha) {
           if ((face.kulisa || face.stena) && face.mat3d && M[face.mat3d]) return M[face.mat3d];
           if (face.bg) return M.dlazba;
           if (face.material === 'zinc') return M.zinok;
+          if (face.material === 'zincmat') return M.zinokMat || M.zinok;
           if (face.material === 'latka') return M.latka || M.lak;
           /* Lemovanie je dlhá zvislá plocha natretá tou istou farbou ako
              rám. S leskom laku zrkadlila svetlý opar pri horizonte a spredu
@@ -2873,7 +2893,7 @@ function kvAdresa(kluc, zaloha) {
             const hit = colours.get(fill);
             if (hit) return hit;
             let text = fill;
-            if (text.startsWith('url(')) text = (state.boxColor || state.frameColor).hex;
+            if (text.startsWith('url(')) text = state.frameColor.hex;
             let value;
             if (text[0] === '#') { const n = parseInt(text.slice(1), 16); value = [(n >> 16 & 255)/255, (n >> 8 & 255)/255, (n & 255)/255, 1]; }
             else { const m = text.match(/[\d.]+/g) || [];
@@ -3053,7 +3073,7 @@ function kvAdresa(kluc, zaloha) {
           const L = lengthMM(), W = widthMM(), H = state.height;
           const frame = state.frameColor.hex, louv = state.louverColor.hex;
           const sideHex = (state.sideColor && state.sideColor.hex) || frame;
-          [frame, louv, sideHex, (state.boxColor || {}).hex].forEach((t) => { if (t) lakoveTony.add(String(t)); });
+          [frame, louv, sideHex].forEach((t) => { if (t) lakoveTony.add(String(t)); });
           const post = state.model.indexOf('240') === 0 || String(state.model).indexOf('240') > -1 ? 150 : 120;
           /* Výška obvodového profilu. Soltec ju má v kľúči modelu (170 alebo
              240), oceľová Koverta ju má v cenníku ako prievlak — na fotkách
@@ -3092,10 +3112,9 @@ function kvAdresa(kluc, zaloha) {
             if (Math.abs(view.az - vf.az) > 1e-6) { view.az = vf.az; view.el = vf.el; }
           }
           const meshPatternId = `sp-mesh-${String(state.model).replace(/[^a-z0-9]/gi, '-').toLowerCase()}`;
-          /* The catalogue prices the box panels in the same palette as the
-             frame but as a separate item, so the store can be picked out or
-             matched. null keeps it following the frame. */
-          const boxFillColor = () => ({ hex: (state.boxColor || state.frameColor).hex });
+          /* Box má vždy farbu konštrukcie, ako na realizáciách Soltec
+             (pokyn majiteľa, 23. 12. 2026). */
+          const boxFillColor = () => ({ hex: state.frameColor.hex });
           /* The fall each model is built to. F170 and F240 are both specified at
              2 % in the current 2026 canopy material. Their P1/P5/P3 water exits
              sit along one long side, so the integrated F plane drains across the
@@ -3380,7 +3399,12 @@ function kvAdresa(kluc, zaloha) {
           const geometryViewKey = model().kvGeom
             ? [se > 0.01, fromAbove, Math.sign(VIEWDIR[0]), Math.sign(VIEWDIR[1])]
             : [];
-          const geometryKey = JSON.stringify(state) + '|'
+          const geometryKey = JSON.stringify(state, (k, v) => {
+            /* Doplnky mimo kresby (stĺp či dvere navyše, ovládanie) model nemenia. */
+            if (k === 'extrasOpen' || k === 'extrasQty') return undefined;
+            if (k === 'extras' && v) return Object.keys(v).filter((id) => /^kv-/.test(id));
+            return v;
+          }) + '|'
             + [overcast, stupenDetailu, krokPrahu].concat(geometryViewKey).join(',');
           if (!(cachedGeometry && cachedGeometry.key === geometryKey) && geometryPamat.has(geometryKey)) {
             cachedGeometry = geometryPamat.get(geometryKey);
@@ -3761,38 +3785,16 @@ function kvAdresa(kluc, zaloha) {
             put('+x', [B[1],B[2],T[2],T[1]], [1,0,0]);
           };
 
-          /* A strip lamp: a dark channel, a near-white core, and spill that
-             fades outward across the soffit. Widened only across the narrow
-             axis, so a two-metre strip does not bloom into a two-metre pool. */
-          const LED_TINT = {
-            warm:    { core: 'rgba(255,247,229,.98)', spill: '255,206,138' },
-            neutral: { core: 'rgba(250,252,255,.98)', spill: '221,234,255' },
-            /* RGBW sa na pohľad nesmie rovnať neutrálnej: jadro ide do modra
-               rovnako ako jeho rozptyl, inak sú dve z troch volieb tá istá. */
-            rgb:     { core: 'rgba(214,230,255,.98)', spill: '146,182,255' }
-          };
-          const ledRect = (x0, x1, y0, y1, z, tint) => {
-            const c = LED_TINT[tint] || LED_TINT.warm;
-            const alongX = x1 - x0 >= y1 - y0;
-            const put = (m, fill, bias, drop = 0) => quad(
-              [[x0 - (alongX ? 0 : m), y0 - (alongX ? m : 0), z - drop],
-               [x1 + (alongX ? 0 : m), y0 - (alongX ? m : 0), z - drop],
-               [x1 + (alongX ? 0 : m), y1 + (alongX ? m : 0), z - drop],
-               [x0 - (alongX ? 0 : m), y1 + (alongX ? m : 0), z - drop]],
-              fill, { normal: [0,0,-1], cull: true, edge: false, raw: true, bias: bias });
-            const n = Math.min(x1 - x0, y1 - y0);
-            /* Rozliate svetlo. Poznámka nad tabuľkou ho sľubuje a odtieň naň
-               má pripravený, ale nakreslené nikdy nebolo: z pásu ostal holý
-               svetlý obdĺžnik. A keďže farba svetla je v rozptyle a nie
-               v jadre, líšili sa tri ponúkané odtiene len odtieňom bielej —
-               teda na pohľad vôbec. Tri prstence sa rozširujú a slabnú;
-               rozširujú sa iba naprieč, takže dvojmetrový pás nerozkvitne do
-               dvojmetrovej kaluže. */
-            put(n * 5.0, `rgba(${c.spill},.13)`, 384, 0.15);
-            put(n * 2.6, `rgba(${c.spill},.22)`, 388, 0.25);
-            put(n * 1.1, `rgba(${c.spill},.34)`, 392, 0.35);
-            put(2, '#35393b', 396, 0.5);
-            put(0, c.core.replace('.98', '1'), 400, 1.2);
+          /* LED pásik nesvieti: v dennej scéne je to hliníkový profil s mliečnym
+             krytom (pokyn majiteľa, 23. 12. 2026). Farba svetla je v súhrne. */
+          const LED_PROFIL = '#8f9496', LED_KRYT = '#fbfaf4';
+          const ledRect = (x0, x1, y0, y1, z) => {
+            const put = (m, fill, bias, drop) => quad(
+              [[x0 - m, y0 - m, z - drop], [x1 + m, y0 - m, z - drop],
+               [x1 + m, y1 + m, z - drop], [x0 - m, y1 + m, z - drop]],
+              fill, { normal: [0,0,-1], cull: true, edge: false, bias: bias });
+            put(4, LED_PROFIL, 384, 0.6);
+            put(0, LED_KRYT, 392, 1.4);
           };
 
           /* bias: a member laid on a face that is drawn as one long quad sorts
@@ -4558,10 +4560,10 @@ function kvAdresa(kluc, zaloha) {
                     continue;
                   }
                   const span = b - a;
-                  const gap = Math.min(9, Math.max(3, span * 0.13));
+                  const gap = span * 0.2;
                   // A board has a real 24 mm section on a fixed track. Empty
                   // joints are gaps, not dark paint under a coplanar face.
-                  memb(t0, t1, a + gap, b - 2, depth - 12, depth + 12, tone, [], SHAFT);
+                  memb(t0, t1, a + gap, b, depth - 10, depth + 10, tone, [], SHAFT);
 
                 }
               };
@@ -4590,12 +4592,13 @@ function kvAdresa(kluc, zaloha) {
                   const a = od + KV_SLAT.pitch * i;
                   const tone = mat === 'drevo' ? boardTone(i, KV_TONE.drevo)
                     : mat === 'wpc' ? boardTone(i * 7, KV_TONE.wpc)
-                    : shade(sideHex, 0.10 + (i % 2 ? 0.03 : 0));
+                    : sideHex;
                   memb(slatT0, slatT1, a, a + KV_SLAT.vyska, depth - d / 2, depth + d / 2, tone, [], SHAFT);
                 }
               };
 
-              const headTop = kind === 'zip' ? Math.round(gw * 1.55) : gw;
+              /* ZIP K130 (cenník 2026, str. 72): kazeta 120 × 130 mm. */
+              const headTop = kind === 'zip' ? 130 : gw;
               const gt = gw / Math.max(1, uLen);
               const startEnd = axis === 'x' ? ['-x', '+z'] : ['-y', '+z'];
               const finishEnd = axis === 'x' ? ['+x', '+z'] : ['+y', '+z'];
@@ -4633,7 +4636,7 @@ function kvAdresa(kluc, zaloha) {
                 // guides down both sides of the bay and the head over the top
                 memb(0, gt, 0, zHead, 0, gw, railHex, bayI === 0 ? startEnd : ['+z'], SHAFT);
                 memb(1 - gt, 1, 0, zHead, 0, gw, railHex, bayI === bays.length - 1 ? finishEnd : ['+z'], SHAFT);
-                memb(0, 1, zHead - headTop, zHead, 0, kind === 'zip' ? Math.round(gw * 1.15) : gw, railHex, endsX, SHAFT);
+                memb(0, 1, zHead - headTop, zHead, 0, kind === 'zip' ? Math.min(120, post) : gw, railHex, endsX, SHAFT);
 
                 zTop = zHead - headTop;
                 /* A door runs to the floor - it is the way out. Only the fixed
@@ -4644,12 +4647,26 @@ function kvAdresa(kluc, zaloha) {
                 if (kind !== 'zip') memb(gt, 1 - gt, 0, zBase, 0, gw, shade(sideHex, -0.14), endsX, SHAFT);
               }
 
-              const leaves = sideLeaves(kind, sideSpan(side));
+              /* Krídla z ponuky sa rozdelia medzi polia podľa ich šírky. Kým sa
+                 do každého poľa kreslil celý počet, mal prístrešok so
+                 stredným stĺpom krídel dvakrát toľko. */
+              const leaves = (() => {
+                const spolu = sideLeaves(kind, sideSpan(side));
+                if (!spolu || bays.length < 2) return spolu;
+                const sirky = bays.map((b) => b[1] - b[0]);
+                const pocty = sirky.map(() => 2);
+                for (let k = spolu - 2 * bays.length; k > 0; k--) {
+                  let kam = 0;
+                  sirky.forEach((s, q) => { if (s / pocty[q] > sirky[kam] / pocty[kam]) kam = q; });
+                  pocty[kam]++;
+                }
+                return pocty[bayI];
+              })();
 
               if (kind === 'zip') {
                 /* the screen rolls into its own cassette: the fabric shortens
                    from the bottom and the weighted bar rides up with it */
-                const barH = Math.round(gw * 0.42);
+                const barH = 53;
                 const travel = zTop - barH;
                 const barZ = travel * open;
                 if (barZ < travel - 1) {
@@ -4658,18 +4675,20 @@ function kvAdresa(kluc, zaloha) {
                      bočnej stene sa v axonometrii premietali ako šikmé linky
                      a pôsobili ako vzor na látke. Ostáva rovná priesvitná
                      plocha, cez ktorú presvitá konštrukcia za ňou. */
-                  /* Tkanina ZIP (screen) je zvonka takmer nepriehľadná, matná
-                     sivá plocha. Kým mala farbu s priehľadnosťou 0,78, 3D
-                     vykresľovač ju zaradil medzi sklo a roleta vyzerala ako
-                     číre okno — spustená roleta nebola vidieť vôbec. */
-                  pane(gt, 1 - gt, barZ + barH, zTop, back, 'rgb(74,79,84)', { raw: true, seamless: true, material: 'latka' });
+                  /* Tkanina ZIP podľa našich realizácií (Lučenec, Vieska nad
+                     Žitavou): aj k antracitovému rámu je svetlosivá, matná
+                     a zvonka nepriehľadná. */
+                  pane(gt, 1 - gt, barZ + barH, zTop, back, 'rgb(152,153,154)', { raw: true, seamless: true, material: 'latka' });
                 }
                 memb(gt, 1 - gt, barZ, barZ + barH, back - 14, back + 16, shade(sideHex, -0.42), endsX, SHAFT);
               } else if (leaves) {
                 const glazed = kind === 'g1' || kind === 'g2';
-                const fr = Math.max(0.006, gt * 0.55);
-                const frD = Math.round(gw * 0.34);
+                /* H50: rám krídla 50 × 40 mm (cenník 2026, str. 78 – 79). */
+                const h50 = kind === 'h50l' || kind === 'h50a';
+                const fr = h50 ? 50 / uLen : Math.max(0.006, gt * 0.55);
+                const frD = h50 ? 20 : Math.round(gw * 0.34);
                 const track = Math.round(gw * 0.30);
+                const HRANA_SKLA = '#a9bcbb';
                 memb(gt, 1 - gt, zBase, zBase + track, back - frD, back + frD, shade(sideHex, -0.18), endsX, SHAFT);
                 const zA = zBase + track, zB = zTop;
                 const w = (1 - 2 * gt) / leaves;
@@ -4695,8 +4714,12 @@ function kvAdresa(kluc, zaloha) {
                   // the hinge stiles, each square to the opening at its own depth
                   for (let j = 0; j <= leaves; j++) {
                     const d = dAt(j), t = tAt(j);
-                    memb(Math.max(0, t - fr / 2), t + fr / 2, zA, zB, d - frD, d + frD,
-                         shade(sideHex, 0.04), [], SHAFT);
+                    /* Medzi krídlami je len hrana skla s priehľadným tesnením
+                       (cenník str. 88 – 89), profil je iba pri stĺpoch. */
+                    const kraj = j === 0 || j === leaves;
+                    const s2 = (kraj ? 22 : 5) / Math.max(1, uLen);
+                    memb(Math.max(0, t - s2), t + s2, zA, zB, kraj ? d - frD : d - 5, kraj ? d + frD : d + 5,
+                         kraj ? shade(sideHex, 0.04) : HRANA_SKLA, [], SHAFT);
                   }
                   return;
                 }
@@ -4734,7 +4757,15 @@ function kvAdresa(kluc, zaloha) {
                   const home = gt + w * i;
                   /* Krídlo, ktoré ide najďalej, končí navrchu balíka; posledné
                      stojí na svojom mieste a nehýbe sa. */
-                  const rest = parked - (leaves - 1 - i) * fan;
+                  /* H50 podľa schémy v cenníku (str. 78): dve, pri viac krídlach
+                     tri vodiace lišty, krídla odchádzajú na obe strany a balík
+                     nie je hrubší než 90, resp. 140 mm. */
+                  const lisy = leaves <= 4 ? 2 : 3;
+                  const vlavo = leaves <= 2 ? 0 : Math.ceil(leaves / 2);
+                  const poradie = i < vlavo ? i : leaves - 1 - i;
+                  const lista = poradie % lisy, miesto = Math.floor(poradie / lisy);
+                  const rest = !h50 ? parked - (leaves - 1 - i) * fan
+                    : i < vlavo ? gt + w * miesto : gt + w * (leaves - 1 - miesto);
                   const t0 = home + (rest - home) * open, t1 = t0 + w;
                   /* Each leaf has its own track, but shut they close into one
                      plane - stepping them in depth at rest doubled every stile
@@ -4747,8 +4778,21 @@ function kvAdresa(kluc, zaloha) {
                      odsadený von. Kým každé ďalšie krídlo išlo o celú hrúbku
                      ďalej, pri šiestich krídlach stál posledný rám ďaleko pred
                      stĺpom. */
-                  const dOff = (i - (leaves - 1) / 2) * (2 * frD + 2);
+                  const dOff = h50 ? ((lisy - 1) / 2 - lista) * 50 : (i - (leaves - 1) / 2) * (2 * frD + 2);
                   const p0 = back - frD + dOff, p1 = back + frD + dOff;
+                  if (glazed) {
+                    /* G1 (cenník str. 84 – 85): 10 mm kalené sklo bez zvislých
+                       rámov, medzi krídlami iba hrana skla. Profil je hore
+                       45 mm a dolu 62 mm, zámok má len krajné krídlo. */
+                    const sk = (p0 + p1) / 2, hr = 5 / Math.max(1, uLen);
+                    memb(t0, t0 + hr, zA + 62, zB - 45, sk - 5, sk + 5, HRANA_SKLA, [], SHAFT);
+                    memb(t1 - hr, t1, zA + 62, zB - 45, sk - 5, sk + 5, HRANA_SKLA, [], SHAFT);
+                    memb(t0, t1, zA, zA + 62, p0, p1, shade(sideHex, 0.04), endsX, SHAFT);
+                    memb(t0, t1, zB - 45, zB, p0, p1, shade(sideHex, 0.04), endsX, SHAFT);
+                    pane(t0 + hr, t1 - hr, zA + 62, zB - 45, sk, 'rgba(181,205,214,.42)', { raw: true, seamless: true });
+                    if (i === 0) memb(t0 + 28 / uLen, t0 + 58 / uLen, zA + 980, zA + 1110, sk + 5, sk + 24, shade(sideHex, -0.2), [], SHAFT);
+                    continue;
+                  }
                   memb(t0, t0 + fr, zA, zB, p0, p1, shade(sideHex, 0.04), [], SHAFT);
                   /* Zatvorené krídla sa dotýkajú, takže pravá zvislica jedného
                      stojí tesne vedľa ľavej zvislice suseda a spolu vyzerajú ako
@@ -4757,28 +4801,41 @@ function kvAdresa(kluc, zaloha) {
                   {
                     memb(t1 - fr, t1, zA, zB, p0, p1, shade(sideHex, 0.04), [], SHAFT);
                   }
-                  memb(t0, t1, zA, zA + fr * 0.9, p0, p1, shade(sideHex, 0.04), endsX, SHAFT);
-                  memb(t0, t1, zB - fr * 0.9, zB, p0, p1, shade(sideHex, 0.04), endsX, SHAFT);
+                  memb(t0, t1, zA, zA + (h50 ? 50 : fr * 0.9), p0, p1, shade(sideHex, 0.04), endsX, SHAFT);
+                  memb(t0, t1, zB - (h50 ? 50 : fr * 0.9), zB, p0, p1, shade(sideHex, 0.04), endsX, SHAFT);
                   const mid = (p0 + p1) / 2;
-                  if (glazed) {
-                    pane(t0 + fr, t1 - fr, zA + fr, zB - fr, mid, 'rgba(181,205,214,.42)', { raw: true, seamless: true });
-                  } else if (kind === 'h50l') {
-                    boards(t0 + fr, t1 - fr, zA + fr, zB - fr, mid);
+                  if (kind === 'h50l') {
+                    boards(t0 + fr, t1 - fr, zA + 50, zB - 50, mid);
                   } else {
                     // "alu slat 10/50 mm": narrower course, and barely any variation
-                    clad(t0 + fr, t1 - fr, zA + fr, zB - fr, mid, ALU_COURSE, shade(sideHex, 0.12));
+                    /* ALU lamela 10 × 50 mm s medzerou, vo farbe rámu. */
+                    for (let z = zA + 50, k = 0; z + 20 < zB - 50 && k < 60; z += 66, k++) {
+                      memb(t0 + fr, t1 - fr, z + 18, Math.min(zB - 50, z + 66), mid - 5, mid + 5, shade(sideHex, 0.06), [], SHAFT);
+                    }
                   }
-                  // the handle, on the stile that meets its neighbour
-                  const hz = zA + (zB - zA) * 0.46;
-                  memb(t1 - fr * 1.6, t1 - fr * 0.6, hz, hz + 190, p1, p1 + 16, shade(sideHex, -0.3), [], SHAFT);
                 }
               } else if (kind === 'e300') {
-                const nb = Math.max(3, Math.round(uLen / 300));
-                const bw = ((1 - 2 * gt) / nb) * 0.66;
-                const bd = Math.round(gw * 0.62);
+                /* E300 (cenník str. 90 – 91): elipsovitá zvislá lamela
+                   300 × 50 mm s rozstupom 295 mm, otáča sa ručne. Kreslí sa
+                   pootočená, aby bolo vidno, že nejde o plnú stenu. */
+                const pole = uLen * (1 - 2 * gt), nb = Math.max(2, Math.round(pole / 295));
+                const krok = pole / nb, uhol = 0.62, ca = Math.cos(uhol), sa = Math.sin(uhol), FAZ = 14;
+                const lam = shade(sideHex, 0.05), smer = out < 0 ? -1 : 1;
+                const obrys = Array.from({ length: FAZ }, (_, j) => {
+                  const f = (j / FAZ) * 2 * Math.PI, ex = 150 * Math.cos(f), ey = 25 * Math.sin(f);
+                  const nx = Math.cos(f) / 150, ny = Math.sin(f) / 25, nn = Math.hypot(nx, ny);
+                  return [ex * ca - ey * sa, ex * sa + ey * ca, (nx * ca - ny * sa) / nn, (nx * sa + ny * ca) / nn];
+                });
+                const P = (u, v, z) => (axis === 'x' ? [u, v, z] : [v, u, z]);
                 for (let i = 0; i < nb; i++) {
-                  const t0 = gt + ((1 - 2 * gt) * i) / nb;
-                  memb(t0, t0 + bw, zBase, zTop, back - bd / 2, back + bd / 2, shade(sideHex, 0.08), ['+z', '-z'], SHAFT);
+                  const uc = u0 + gt * uLen + krok * (i + 0.5), vc = vSpan(back, back)[0];
+                  const bod = obrys.map((o) => ({ u: uc + o[0], v: vc + o[1] * smer, n: P(o[2], o[3] * smer, 0) }));
+                  for (let j = 0; j < FAZ; j++) {
+                    const q1 = bod[j], q2 = bod[(j + 1) % FAZ];
+                    const nn = q1.n.map((x, k) => (x + q2.n[k]) / 2), ln = Math.hypot(...nn) || 1;
+                    quad([P(q1.u, q1.v, zBase + 8), P(q2.u, q2.v, zBase + 8), P(q2.u, q2.v, zTop), P(q1.u, q1.v, zTop)], lam,
+                         { normal: nn.map((x) => x / ln), vertexNormals: [q1.n, q2.n, q2.n, q1.n], cull: true, edge: false, seamless: true });
+                  }
                 }
               } else if (kind === 'l44es') {
                 pane(gt, 1 - gt, zBase, zTop, back, shade(sideHex, -0.34), { raw: true });
@@ -4795,10 +4852,13 @@ function kvAdresa(kluc, zaloha) {
               } else if (kind === 'fw25') {
                 boards(gt, 1 - gt, zBase, zTop, back);
               } else {
-                pane(gt, 1 - gt, zBase, zTop, back, shade(sideHex, 0.10));
-                for (let i = 1; i < 11; i++) {
-                  const z = zBase + ((zTop - zBase) * i) / 11;
-                  pane(gt, 1 - gt, z, z + 7, back - 1, 'rgba(16,16,16,.10)', { raw: true, bias: ON_SKIN });
+                /* FI30: vodorovné drážky po 50 mm striedavo jemné a výrazné,
+                   škára medzi panelmi po 1 000 mm — rovnako ako na boxe. */
+                const fi = shade(sideHex, 0.06), tien = shade(sideHex, -0.34);
+                pane(gt, 1 - gt, zBase, zTop, back, fi);
+                for (let z = zBase + 50, k = 1; z < zTop - 12; z += 50, k++) {
+                  const s1 = k % 20 === 0 ? 9 : k % 2 ? 2 : 4;
+                  pane(gt, 1 - gt, z, z + s1, back - 1, tien, { bias: ON_SKIN });
                 }
               }
             });
@@ -4825,11 +4885,16 @@ function kvAdresa(kluc, zaloha) {
               const inset = Math.round(frameY * 0.42);
               const skin = boxFillColor().hex;
               const wood = state.box.fin === 'wood';
-              const jointHex = shade(frame, -0.16);
-              const panelHex = wood ? LARCH : shade(skin, 0.34);
-              const panelCount = 3;
-              /* Sendvičový panel sa vyrába v module 1 000 mm; po tom sa plášť delí. */
-              const PANEL_MODULE = 1000;
+              const panelHex = wood ? LARCH : skin;
+              /* Podľa fotiek realizácií Soltec (Trenčín SL240 s boxom, box pri
+                 pergole): ISO panel leží naležato medzi stĺpmi, drážky má po
+                 50 mm striedavo výrazné a jemné, po výške 1 000 mm je škára
+                 medzi panelmi a pri stĺpe úzka lišta. Drevo sú smrekovcové
+                 laty s medzerou. */
+              const DRAZKA = 50, PANEL_VYSKA = 1000;
+              const LISTA = 26, POLE_MAX = 3500;
+              const roh = Math.min(120, post);
+              const PANEL_MODULE = 6000;
 
               const fitX = (x, dx) => Math.min(Math.max(x - dx / 2, 0), Math.max(0, bd - dx));
               const fitY = (y, dy) => Math.min(Math.max(y - dy / 2, 0), Math.max(0, bw - dy));
@@ -4838,10 +4903,8 @@ function kvAdresa(kluc, zaloha) {
                  and their centroids sit far from the member, so without this a
                  rail on the far wall punches through the near one. */
               const faceBias = (n) => (facing(n) > 0 ? 900 : -900);
-              const boxPost = (x, y, jamb = false, bias) => {
-                const dx = jamb ? frameY : frameX;
-                const dy = jamb ? frameX : frameY;
-                boxFaces(fitX(x, dx), fitY(y, dy), 0, dx, dy, bodyTop, frame, ['+z', '-z'], SHAFT, bias || 0);
+              const boxPost = (x, y, bias) => {
+                boxFaces(fitX(x, roh), fitY(y, roh), 0, roh, roh, bodyTop, frame, ['+z', '-z'], SHAFT, bias || 0);
               };
               const fillFace = (pts, normal, kind = state.box.fin) => {
                 const at=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
@@ -4855,12 +4918,25 @@ function kvAdresa(kluc, zaloha) {
                   }
                 };
                 if(kind==='wood'||kind==='l44alu'){
-                  const z0=pts[0][2],z1=pts[3][2],pitch=kind==='wood'?82:115;
+                  const z0=pts[0][2],z1=pts[3][2],pitch=kind==='wood'?85:115;
                   for(let z=z0,k=0;z<z1;z+=pitch,k++){
-                    const top=Math.min(z1,z+(kind==='wood'?70:46));
+                    const top=Math.min(z1,z+(kind==='wood'?65:46));
                     const q=[[pts[0][0],pts[0][1],z],[pts[1][0],pts[1][1],z],
                       [pts[1][0],pts[1][1],top],[pts[0][0],pts[0][1],top]];
-                    solid(q,kind==='wood'?24:35,kind==='wood'?boardTone(k):skin);
+                    solid(q,kind==='wood'?24:35,kind==='wood'?boardTone(k,'#d1af86'):skin);
+                  }
+                  return;
+                }
+                if(kind==='iso'){
+                  const z0=pts[0][2],z1=pts[3][2];
+                  const pas=(a,b,hlbka)=>pts.map((p,i)=>[p[0]-normal[0]*hlbka,p[1]-normal[1]*hlbka,i<2?a:b]);
+                  /* Jadro drží drážky nepriehľadné, lamely panelu ležia na ňom.
+                     Hrana výraznej drážky chytá svetlo, jemná je len tieň. */
+                  solid(pas(z0,z1,4),26,shade(skin,-0.34));
+                  for(let z=z0,k=0;z<z1-1;z+=DRAZKA,k++){
+                    const skara=!k?0:(k*DRAZKA)%PANEL_VYSKA===0?9:k%2?2:4;
+                    quad(pas(z+skara,Math.min(z1,z+DRAZKA),0),skin,{normal,edge:false,cull:true});
+                    if(k&&k%2===0) quad(pas(z+skara,Math.min(z1,z+skara+4),-1),shade(skin,0.20),{normal,edge:false,cull:true});
                   }
                   return;
                 }
@@ -4873,34 +4949,18 @@ function kvAdresa(kluc, zaloha) {
                 }
               };
 
-              // Four primary corners and continuous top rails.
+              /* Rohy majú rovnaký stĺp ako konštrukcia a výplň sadá medzi ne. */
               boxPost(0,0); boxPost(0,bw); boxPost(bd,0); boxPost(bd,bw);
               boxFaces(0, 0, bodyTop - frameY, bd, frameY, frameY, frame, [], SHAFT);
               boxFaces(0, bw - frameY, bodyTop - frameY, bd, frameY, frameY, frame, [], SHAFT);
               boxFaces(0, 0, bodyTop - frameY, frameY, bw, frameY, frame, [], SHAFT);
               boxFaces(bd - frameY, 0, bodyTop - frameY, frameY, bw, frameY, frame, [], SHAFT);
 
-              // Rear wall: exactly three broad infill panels with visible module rails.
-              const rearRail = bw / panelCount;
-              for (let i=0;i<panelCount;i++) {
-                const y0=i*rearRail+frameY/2, y1=(i+1)*rearRail-frameY/2;
-                fillFace([[inset,y0,inset],[inset,y1,inset],[inset,y1,bodyTop-frameY],[inset,y0,bodyTop-frameY]], [-1,0,0]);
-                if (i>0) boxPost(0,i*rearRail,false,faceBias([-1,0,0]));
-              }
-
-              /* Both flanks and the wall towards the covered bay are one
-                 continuous clad field between the corner posts. The catalogue
-                 drawings show no intermediate rail on a flank - the only line
-                 across it is the door - and the middle pair of carport posts
-                 stands at the far end of the box, which is what P5 is. */
-              fillFace([[frameX/2,inset,0],[bd-frameX/2,inset,0],[bd-frameX/2,inset,bodyTop-frameY],[frameX/2,inset,bodyTop-frameY]], [0,-1,0]);
-              fillFace([[bd-frameX/2,bw-inset,0],[frameX/2,bw-inset,0],[frameX/2,bw-inset,bodyTop-frameY],[bd-frameX/2,bw-inset,bodyTop-frameY]], [0,1,0]);
-              fillFace([[bd-inset,frameY/2,0],[bd-inset,bw-frameY/2,0],[bd-inset,bw-frameY/2,bodyTop-frameY],[bd-inset,frameY/2,bodyTop-frameY]], [1,0,0]);
-
               /* "Integrirana ena vrata" - one door, and both + lopa drawings put
                  it in the outward flank, not in the wall facing the covered bay.
-                 The cladding runs on across the leaf, so the opening reads the
-                 way it does on the drawing: two jambs, a head and a handle.
+                 The cladding runs on across the leaf. The carport catalogue
+                 (2024, p. 32) hangs the leaf on a post of the box and opens it
+                 outwards, and so do the photographs.
                  Where the box runs the full width both flanks are outward, so
                  the door takes the one the views actually look at; where the box
                  is narrower than the structure, the outward flank is the one
@@ -4914,35 +4974,66 @@ function kvAdresa(kluc, zaloha) {
               const inFlank = bd >= bw;
               const doorRun = inFlank ? bd : bw;
               const doorWidth = Math.min(1000, Math.max(820, doorRun * 0.26));
-              const d0 = Math.max(frameX, doorRun / 2 - doorWidth / 2);
-              const d1 = Math.min(doorRun - frameX, d0 + doorWidth);
-              const doorH = Math.min(bodyTop - frameY * 2, 2150);
-              /* The frame stands on the cladding rather than in it: a member that
-                 straddles the boarded plane gets half of itself painted over,
-                 which left one jamb showing only its lower stub. faceBias settles
-                 it against the long quads the cladding is drawn as, and turns
-                 negative on a wall the camera is behind so the frame stays inside
-                 the box instead of punching out through the near wall. */
-              const doorHead = bodyTop * 0.40;
-              if (inFlank) {
-                let far = bw >= W - 1;
-                if (far && walled.indexOf('front') > -1) far = false;
-                else if (!far && walled.indexOf('rear') > -1) far = true;
-                const y0 = far ? bw - inset : 0;
-                const B = faceBias(far ? [0,1,0] : [0,-1,0]);
-                const jamb = (x) => boxFaces(fitX(x, frameX), y0, 0, frameX, inset, bodyTop - frameY, frame, ['+z','-z'], SHAFT, B);
-                jamb(d0); jamb(d1);
-                boxFaces(d0, y0, doorH - frameY, d1 - d0, inset, frameY, frame, [], SHAFT, B);
-                const hx = d1 - Math.min(190, (d1 - d0) * 0.2);
-                boxFaces(hx - 13, far ? bw - inset : -26, doorHead, 26, 26, 190, jointHex, [], SHAFT, B + Math.sign(B) * 120);
-              } else {
-                const B = faceBias([-1,0,0]);
-                const jamb = (y) => boxFaces(0, fitY(y, frameX), 0, inset, frameX, bodyTop - frameY, frame, ['+z','-z'], SHAFT, B);
-                jamb(d0); jamb(d1);
-                boxFaces(0, d0, doorH - frameY, inset, d1 - d0, frameY, frame, [], SHAFT, B);
-                const hy = d1 - Math.min(190, (d1 - d0) * 0.2);
-                boxFaces(-26, hy - 13, doorHead, 26, 26, 190, jointHex, [], SHAFT, B + Math.sign(B) * 120);
+              /* Krídlo visí na rohovom stĺpe a ide až pod nosník. */
+              const doorPole = doorRun / Math.max(1, Math.ceil(doorRun / POLE_MAX));
+              const d0 = roh;
+              const d1 = Math.min(d0 + doorWidth, doorPole - roh - 60);
+              const doorH = bodyTop - frameY;
+              const far = inFlank && (bw >= W - 1 ? walled.indexOf('front') < 0 : walled.indexOf('rear') > -1);
+              const von = inFlank ? [0, far ? 1 : -1, 0] : [-1, 0, 0];
+
+              /* Jedna stena boxu: polia výplne medzi stĺpmi, pri dĺžke nad
+                 3,5 m s jedným medzistĺpom, pri každom stĺpe úzka lišta. */
+              const stena = (dlzka, bod, normal, opacne) => {
+                const poli = Math.max(1, Math.ceil(dlzka / POLE_MAX));
+                for (let i = 0; i < poli; i++) {
+                  const a = (dlzka * i) / poli + (i ? roh / 2 : roh), b = (dlzka * (i + 1)) / poli - (i < poli - 1 ? roh / 2 : roh);
+                  if (b - a < 40) continue;
+                  const plocha = (p, q, dnu, z0, z1) => {
+                    const A = bod(opacne ? q : p, dnu), B = bod(opacne ? p : q, dnu);
+                    return [[A[0], A[1], z0], [B[0], B[1], z0], [B[0], B[1], z1], [A[0], A[1], z1]];
+                  };
+                  const vrch = bodyTop - frameY;
+                  /* Drevené laty sú v škáre dverí naozaj prerezané. */
+                  if (wood && !i && normal.every((v, n) => v === von[n])) {
+                    fillFace(plocha(a, d1 - 3, inset, 20, vrch), normal);
+                    fillFace(plocha(d1 + 3, b, inset, 20, vrch), normal);
+                  } else fillFace(plocha(a, b, inset, 20, vrch), normal);
+                  if (!wood) quad(plocha(a, a + LISTA, inset - 5, 20, vrch), shade(skin, 0.05), { normal, edge: false, cull: true });
+                  if (!wood) quad(plocha(b - LISTA, b, inset - 5, 20, vrch), shade(skin, 0.05), { normal, edge: false, cull: true });
+                  if (i) {
+                    const s = bod((dlzka * i) / poli, roh / 2);
+                    boxPost(s[0], s[1], faceBias(normal));
+                  }
+                }
+              };
+              stena(bw, (s, d) => [d, s], [-1, 0, 0], false);
+              stena(bw, (s, d) => [bd - d, s], [1, 0, 0], false);
+              stena(bd, (s, d) => [s, d], [0, -1, 0], false);
+              stena(bd, (s, d) => [s, bw - d], [0, 1, 0], true);
+
+              /* Dvere sú v rovine steny: na ISO paneli len tenká škára, na
+                 dreve prerezané laty a za nimi oceľový stĺpik krídla. Kľučka je
+                 strieborná so zámkom, pánty na stĺpe sú tmavé (fotky boxov
+                 z Trenčína a dreveného boxu z Drive). */
+              const kluckaZ = 1000, KOV = '#c3c7c9', skaraHex = shade(skin, -0.6);
+              /* s = poloha po stene, hr = o koľko diel vystupuje pred výplň */
+              const naDvere = (s0, s1, z0, z1, hr, hrubka, hex) => {
+                const p = inset - hr;
+                if (!inFlank) boxFaces(p, s0, z0, hrubka, s1 - s0, z1 - z0, hex, [], SHAFT, faceBias(von));
+                else boxFaces(s0, far ? bw - p - hrubka : p, z0, s1 - s0, hrubka, z1 - z0, hex, [], SHAFT, faceBias(von));
+              };
+              if (wood) naDvere(d1 - 30, d1 + 30, 20, doorH, -26, 30, shade(skin, -0.2));
+              else {
+                naDvere(d0 + LISTA, d0 + LISTA + 6, 20, doorH, 3, 3, skaraHex);
+                naDvere(d1 - 3, d1 + 3, 20, doorH, 3, 3, skaraHex);
               }
+              [0.09, 0.27, 0.73, 0.91].forEach((v) => naDvere(d0 - 6, d0 + 14, doorH * v - 45, doorH * v + 45, 14, 14, shade(skin, -0.35)));
+              naDvere(d1 - 70, d1 - 34, kluckaZ - 105, kluckaZ + 40, 8, 8, KOV);
+              naDvere(d1 - 172, d1 - 42, kluckaZ - 10, kluckaZ + 10, 52, 16, KOV);
+              naDvere(d1 - 62, d1 - 42, kluckaZ - 9, kluckaZ + 9, 52, 48, KOV);
+              naDvere(d1 - 58, d1 - 46, kluckaZ - 84, kluckaZ - 60, 11, 4, '#3b3f41');
+
             }
           }
           // roof
@@ -5073,7 +5164,7 @@ function kvAdresa(kluc, zaloha) {
                prečítať. Kým mali obe presne ten istý tón, splynuli a z
                podhľadu ostal jeden plochý obdĺžnik. Odtieň je chladná kovová
                strieborná; teplá sivá z pozinku robila plast. */
-            const zinok = shade(model().rimSoffitHex || '#c2c7cb', -0.14);
+            const zinok = shade(model().rimSoffitHex ? '#c6c9ca' : '#c2c7cb', -0.26);
             const zBot = H, zTop = zBot + LEM_H;
             /* Obvodový rám začína 2 mm nad spodkom lemovania. Kým mali obe
                spodné líca tú istú rovinu, triedil ich BSP ako splynuté a rám
@@ -5487,7 +5578,7 @@ function kvAdresa(kluc, zaloha) {
                strieborná — nie teplá sivá farba steny. Odtieň smie prísť z
                dát stránky, aby sa dal doladiť bez zásahu do rendereru. */
             const kvPanel = kvPanelVolba() && state.kvStrecha === 'panel';
-            const spodHex = kvPanel ? '#d7d5c8' : maIzolaciu ? '#c7c4bb' : (model().trapezSoffitHex || '#cfd6dc');
+            const spodHex = kvPanel ? '#d7d5c8' : maIzolaciu ? '#c7c4bb' : shade(model().trapezSoffitHex || '#cfd6dc', -0.12);
             const vrchHex = model().trapezTopHex || frame;
             /* Plech musí dobehnúť až k zvislému ramenu lemovania. Kým medzi
                nimi ostávala medzera, bolo cez bočné lemovanie vidieť rez
@@ -5601,7 +5692,7 @@ function kvAdresa(kluc, zaloha) {
                   /* Podhľad trapézu je ten istý pozinkovaný plech ako C
                      profily pod ním. Kým sa tieňoval ako náter, bol z neho
                      zdola plochý sivý obdĺžnik, hoci vlna má tvar. */
-                  material: upward ? undefined : 'zinc',
+                  material: upward ? undefined : 'zincmat',
                   normal: surfaceNormal,
                   cull: true,
                   edge: false,
@@ -5691,21 +5782,22 @@ function kvAdresa(kluc, zaloha) {
                116 mm, takže hliníkový profil má na čom držať a svetlo padá
                do stredu prístrešku, nie po jeho okraji.
 
-               Profil má rozmery bežného nábytkového/vonkajšieho LED profilu
-               (asi 40 mm široký a 22 mm vysoký). Predtým bol 8-14 × 4-8 mm a
+               Profil má rozmery bežného vonkajšieho LED profilu
+               (asi 30 mm široký a 12 mm vysoký). Predtým bol 8-14 × 4-8 mm a
                na modeli z neho ostal vlások — majiteľ to vytkol ako „moc
                tenké". Rozmery ostávajú vizuálnou proporciou, nie výrobnou
                kótou konkrétneho profilu. */
             if (Boolean(state.extras['kv-led'])) {
               kvAccessoryGeometry.led.enabled = true;
               kvAccessoryGeometry.led.blockedPosts = [];
-              const ledW = Math.max(26, Math.min(46, VAZ_W * 2 * 0.34));
-              const ledT = Math.max(14, Math.min(26, VAZ_H * 0.12));
-              const diffT = Math.max(3, ledT * 0.28);
+              const ledW = Math.max(24, Math.min(32, VAZ_W * 2 * 0.26));
+              const ledT = Math.max(10, Math.min(14, VAZ_H * 0.08));
+              const diffT = 2;
               const zVazBot = ramTop - VAZ_H;
               const ledZ = zVazBot - ledT;
-              const ledProfile = shade(zinok, -0.18);
-              const ledLight = '#f5e8c5';
+              /* Rovnaký pásik ako pri Soltecu: hliník a mliečny kryt, bez žiary. */
+              const ledProfile = LED_PROFIL;
+              const ledLight = LED_KRYT;
 
               const ledSurface = (x, y, dx, dy) => {
                 /* Geometry is calculated at every camera angle so resize/contact
@@ -5719,7 +5811,7 @@ function kvAdresa(kluc, zaloha) {
                 boxFaces(lx, ly, ledZ - diffT, ldx, ldy, diffT, ledLight, ['-z'], SHAFT);
                 quad([[lx, ly, ledZ - diffT], [lx + ldx, ly, ledZ - diffT],
                       [lx + ldx, ly + ldy, ledZ - diffT], [lx, ly + ldy, ledZ - diffT]],
-                     ledLight, { normal: [0, 0, -1], cull: true, raw: true, edge: false, fit: false });
+                     ledLight, { normal: [0, 0, -1], cull: true, edge: false, fit: false });
               };
 
               const ledRun = (side, x, y, dx, dy) => {
@@ -6194,10 +6286,20 @@ function kvAdresa(kluc, zaloha) {
                  boundary. They always exist; the roof and BSP decide whether
                  they are visible from the current view. */
               const lit = state.ledSet && state.ledSet.on;
-              beamRuns.forEach((run) => {
+              /* Toľko pásikov a tak dlhých, koľko si zákazník vybral. */
+              const ledKs = Math.min(beamRuns.length, Math.max(1, (state.ledSet || {}).qty || 1));
+              const ledDl = [500, 1000, 1500][(state.ledSet || {}).len == null ? 1 : state.ledSet.len] || 1000;
+              const ledNosniky = new Set();
+              if (lit) for (let q = 0; q < ledKs; q++) ledNosniky.add(Math.round(((beamRuns.length - 1) * (q + 0.5)) / ledKs));
+              beamRuns.forEach((run, poradie) => {
                 const z = integratedFall ? integratedSecTop : secTop(run.center);
                 drawSec(run.a, run.b, z, model().secHex || frame);
-                if (lit) ledRect(run.a + rw * 0.32, run.a + rw * 0.68, inY0 + 40, inY1 - 40, z - rd, (state.ledSet || {}).type);
+                if (!ledNosniky.has(poradie)) return;
+                const os = (run.a + run.b) / 2, stred = (inY0 + inY1) / 2;
+                const pol = Math.min((inY1 - inY0) / 2 - 40, ledDl / 2);
+                const podStrop = state.ceiling !== 'none' && ceilingOptions().length
+                  ? Math.max(bz + 2, z - rd - (state.ceiling === 'wood' ? 20 : 30)) : z - rd;
+                ledRect(os - 10, os + 10, stred - pol, stred + pol, podStrop);
               });
             }
 
@@ -6317,8 +6419,41 @@ function kvAdresa(kluc, zaloha) {
               quad([[inX1,inY0,panelTopZ(inX1,inY0)],[inX1,inY1,panelTopZ(inX1,inY1)],[inX1,inY1,panelBottomZ(inX1,inY1)],[inX1,inY0,panelBottomZ(inX1,inY0)]], edgeHex, { normal:[1,0,0], cull:true, edge:false, bias:-600 });
             }
 
-            // ISO sandwich soffits are smooth: only real module joints and
-            // secondary profiles divide them, never decorative transverse ribs.
+            /* ISO panel má na spodku jemné pozdĺžne drážky (fotky realizácií):
+               pri F bežia rovnobežne s nosníkmi, pri SL kolmo na ne. */
+            const strop = state.ceiling !== 'none' && ceilingOptions().length > 0;
+            if (!glass && !trapez && !strop) {
+              const dr = shade(roofFinish.bottomHex, -0.22);
+              const pas = (xa, xb, ya, yb) => {
+                const z = (x, y) => panelBottomZ(x, y) - 0.8;
+                quad([[xa, yb, z(xa, yb)], [xb, yb, z(xb, yb)], [xb, ya, z(xb, ya)], [xa, ya, z(xa, ya)]], dr,
+                     { normal: [0, 0, -1], cull: true, edge: false, fit: false });
+              };
+              const sirka = (k) => (k % 10 === 0 ? 8 : 4);
+              if (slSendvic) {
+                for (let y = inY0 + 100, k = 1; y < inY1 - 30; y += 100, k++) pas(inX0, inX1, y, y + sirka(k));
+              } else {
+                for (let x = inX0 + 100, k = 1; x < inX1 - 30; x += 100, k++) {
+                  if (!beamRuns.some((n) => x + 6 > n.a && x < n.b)) pas(x, x + sirka(k), inY0, inY1);
+                }
+              }
+            }
+            /* Dekoratívny strop (cenník str. 96 – 97): smrekovec 20 × 70 mm
+               s medzerou 20 mm alebo ALU lišta 30 × 50 mm s medzerou 30 mm.
+               Lamely bežia cez kratšiu stranu a zakryjú nosníky. */
+            if (strop) {
+              const drevo = state.ceiling === 'wood';
+              const ls = drevo ? 70 : 50, lh = drevo ? 20 : 30, krokS = ls + (drevo ? 20 : 30);
+              const zs = Math.max(bz + 2, Math.min(...beamRuns.map((n) => (integratedFall ? integratedSecTop : secTop(n.center)) - rd)) - lh);
+              const poX = (inX1 - inX0) >= (inY1 - inY0);
+              const od = poX ? inX0 : inY0, po = poX ? inX1 : inY1;
+              const n = Math.max(1, Math.floor((po - od + krokS - ls) / krokS)), kus = (po - od - ls) / Math.max(1, n - 1);
+              for (let i = 0; i < n; i++) {
+                const u = od + kus * i, ton = drevo ? boardTone(i, '#d1af86') : frame;
+                if (poX) boxFaces(u, inY0, zs, ls, inY1 - inY0, lh, ton, ['-y', '+y'], SHAFT);
+                else boxFaces(inX0, u, zs, inX1 - inX0, ls, lh, ton, ['-x', '+x'], SHAFT);
+              }
+            }
 
           } else {
             mitreRing(0, 0, L, W, bz, post, beam, frame);
@@ -6385,10 +6520,9 @@ function kvAdresa(kluc, zaloha) {
                glow was drawn over the top of the blades as well. */
             const ledOn = state.ledSet && state.ledSet.on;
             const ledQty = Math.min(n, Math.max(1, (state.ledSet || {}).qty || 1));
-            const ledLen = [500, 1000, 1500][(state.ledSet || {}).len || 1] || 1000;
+            const ledLen = [500, 1000, 1500][(state.ledSet || {}).len == null ? 1 : state.ledSet.len] || 1000;
             const ledLit = new Set();
             if (ledOn) for (let q = 0; q < ledQty; q++) ledLit.add(Math.round(((n - 1) * (q + 0.5)) / ledQty));
-            const ledCol = LED_TINT[(state.ledSet || {}).type] || LED_TINT.warm;
 
               const skin = Math.min(2.5, t * 0.08);
               const left = -fullHalf;
@@ -6488,12 +6622,9 @@ function kvAdresa(kluc, zaloha) {
                 const strip = (w, fill, bias, gap = 0) => quad([
                   [cx + gap * bladeUz - bladeUx * w, yc - hy, cz - gap * bladeUx - bladeUz * w], [cx + gap * bladeUz + bladeUx * w, yc - hy, cz - gap * bladeUx + bladeUz * w],
                   [cx + gap * bladeUz + bladeUx * w, yc + hy, cz - gap * bladeUx + bladeUz * w], [cx + gap * bladeUz - bladeUx * w, yc + hy, cz - gap * bladeUx - bladeUz * w]
-                ], fill, { normal: [bladeUz, 0, -bladeUx], cull: true, edge: false, raw: true, bias: bias });
-                /* To isté na lamele: bez rozptylu svietil pás ako nálepka. */
-                strip(62, `rgba(${ledCol.spill},.13)`, 386, 0.2);
-                strip(32, `rgba(${ledCol.spill},.24)`, 391, 0.45);
-                strip(11, '#35393b', 396);
-                strip(8, ledCol.core.replace('.98', '1'), 400, 0.7);
+                ], fill, { normal: [bladeUz, 0, -bladeUx], cull: true, edge: false, bias: bias });
+                strip(14, LED_PROFIL, 396, 0.4);
+                strip(10, LED_KRYT, 400, 1.2);
               }
             }
 
@@ -6957,7 +7088,7 @@ function kvAdresa(kluc, zaloha) {
           });
           /* Ľubovoľný odtieň sa ponúka len tam, kde má príplatok v cenníku
              (Soltec). Koverta má svojich štrnásť farieb. */
-          if (attr !== 'spBoxColor' && BIO.surcharge && BIO.surcharge[attr === 'spLouverColor' ? 'louver' : 'frame']) buildInaFarba(host, current, attr === 'spLouverColor' ? 'louver' : 'frame');
+          if (BIO.surcharge && BIO.surcharge[attr === 'spLouverColor' ? 'louver' : 'frame']) buildInaFarba(host, current, attr === 'spLouverColor' ? 'louver' : 'frame');
         };
         const buildRoofFinishes = () => {
           let wrap = cfgRoot.querySelector('[data-sp-roof-colors-wrap]');
@@ -7451,7 +7582,7 @@ function kvAdresa(kluc, zaloha) {
                 addChips('Šírka boxu', ws.map((o) => ({ t: mm(o.v), s: o.ok ? '' : 'širší ako prístrešok', off: !o.ok })), bp.wi, 'boxw'),
                 addChips('Hĺbka boxu', ds.map((o) => ({ t: mm(o.v), s: o.ok ? '' : (o.overBay ? 'nad pole P1–P5' : 'dlhší ako prístrešok'), off: !o.ok })), bp.di, 'boxd'),
                 addChips('Výplň', boxFinishOptions().map((o) => ({ t: o.label })), Math.max(0, boxFinishOptions().findIndex((o) => o.key === state.box.fin)), 'boxf'),
-                `<div class="sp-add__lab">Farba boxu</div><div class="sp-colorrow sp-colorrow--sm" data-sp-box-colors></div>`,
+                `<p class="sp-add__note">${state.box.fin === 'wood' ? 'Rám boxu' : 'Box'} má farbu konštrukcie: ${state.frameColor.name}.</p>`,
                 `<p class="sp-add__note">Box stojí pod strechou na jednom konci, takže sa zmestí do ${mm(widthMM())} šírky prístrešku${boxBayMax() < Infinity ? `, a jeho hĺbku cenník obmedzuje na ${mm(boxBayMax())} (pole P1–P5)` : ` a ${mm(lengthMM())} dĺžky`}. Väčší box otvoríte zväčšením prístrešku v kroku 2.</p>`
               ].join(''), !fits);
           } else if (add.box) {
@@ -7584,8 +7715,6 @@ function kvAdresa(kluc, zaloha) {
           });
 
           host.innerHTML = html.join('');
-          const boxColorHost = host.querySelector('[data-sp-box-colors]');
-          if (boxColorHost) buildColors(boxColorHost, state.boxColor || state.frameColor, 'spBoxColor');
           const badge = q('[data-sp-add-count]');
           /* „žiadne" hovorilo nepravdu: krok nesie aj kotvenie a odkvap, ktoré
              zvolené vždy sú. Keď zákazník nepridal žiadny doplnok, ukáže sa
@@ -7842,11 +7971,15 @@ function kvAdresa(kluc, zaloha) {
           hold = requestAnimationFrame(holdStep);
         };
 
+        /* Doplnok, ktorý v modeli nevidno, mení len cenu a zoznam: 3D sa
+           neprekresľuje, takže sa na ňom nemôže pohnúť ani odtieň. */
+        let bezKresby = false;
         const renderAll = () => {
           /* Horná lišta webu hovorí o vlastnej výrobe. Pri Soltecu to neplatí,
              tak ju podľa zvoleného modelu prepne CSS (data-kv-znacka). */
           if (model().kvGeom) delete cfgRoot.dataset.kvZnacka; else cfgRoot.dataset.kvZnacka = 'soltec';
           clampIdx();
+          if (zrusVyplnPodBoxom()) { bezKresby = false; buildSideOpts(); }
           const m = model();
           cfgRoot.querySelectorAll('[data-sp-model]').forEach((b) => {
             b.setAttribute('aria-pressed', String(b.dataset.spModel === state.model));
@@ -7964,7 +8097,8 @@ function kvAdresa(kluc, zaloha) {
             chartMarker.querySelector('[data-sp-mc]').setAttribute('cy', cy);
           }
           planujZapisZostavy();
-          drawStage();
+          if (!bezKresby) drawStage();
+          bezKresby = false;
         };
 
         /* ---------------------------------------------------------- events */
@@ -8080,8 +8214,6 @@ function kvAdresa(kluc, zaloha) {
             state.kvStrecha = t.dataset.spKvStrecha === 'panel' ? 'panel' : 'trapez';
           } else if (t.dataset.spRoofSkin) {
             /* spracované vyššie */
-          } else if (t.dataset.spBoxColor) {
-            state.boxColor = BIO.colors[Number(t.dataset.spBoxColor)];
           } else if (t.dataset.spLouverColor) {
             state.louverColor = BIO.colors[Number(t.dataset.spLouverColor)];
           } else if (t.dataset.spRefStep) {
@@ -8122,6 +8254,7 @@ function kvAdresa(kluc, zaloha) {
             (BIO.roofOpt || []).forEach((it) => { if (it.id === id) cap = 40; });
             const q = Math.max(0, Math.min(cap, (state.extras[id] || 0) + Number(t.dataset.spXd)));
             if (q) state.extras[id] = q; else delete state.extras[id];
+            bezKresby = !/^kv-/.test(id);
           } else if (t.dataset.spLed) {
             state.ledSet.qty = Math.max(1, Math.min(12, (state.ledSet.qty || 1) + Number(t.dataset.spLed)));
             state.ledSet.on = true;
@@ -8166,7 +8299,7 @@ function kvAdresa(kluc, zaloha) {
                  nemá, tak by veta tvrdila niečo, čo zákazník nevybral. */
               ONE_MODEL ? '' : `Umiestnenie: ${placement().tip == null ? '' : 'TYP ' + placement().tip + ', '}${placement().label}.`,
               chosen.length ? `Strany: ${chosen.join('; ')}.` : 'Všetky strany otvorené.',
-              state.box.on && boxPrice() ? `Zadný box: ${mm(boxPrice().w)} × ${mm(boxPrice().d)}, ${boxFinishLabel()}, ${(state.boxColor || state.frameColor).name} (${(state.boxColor || state.frameColor).ral}).` : '',
+              state.box.on && boxPrice() ? `Zadný box: ${mm(boxPrice().w)} × ${mm(boxPrice().d)}, ${boxFinishLabel()}, ${state.frameColor.name} (${state.frameColor.ral}).` : '',
               state.ceiling !== 'none' && ceilingOptions().length
                 ? `Dekoratívny strop: ${state.ceiling === 'wood' ? 'drevené lamely' : 'ALU lamely'}, ${area1.format(ceilingArea())} m².` : '',
               state.ledSet.on
@@ -8378,6 +8511,7 @@ function kvAdresa(kluc, zaloha) {
            entry in the price list makes the product look like a bike shelter. */
         const openingSize = () => {
           state.naMieru = null;
+          cfgRoot.setAttribute('data-sp-mieru-obnova', '');
           const m = model();
           if (m.widths) {
             const wanted = m.widths.findIndex((v) => v >= 2500);
@@ -8709,7 +8843,7 @@ function kvAdresa(kluc, zaloha) {
           v: ZOSTAVA_VERZIA, p: BIO.page || '', m: state.model, pl: state.placement,
           w: state.widthValue, l: state.lengthValue, h: state.height, ld: state.load,
           lt: Math.round(state.louverT * 100) / 100,
-          fc: ralFarby(state.frameColor), lc: ralFarby(state.louverColor), bc: ralFarby(state.boxColor),
+          fc: ralFarby(state.frameColor), lc: ralFarby(state.louverColor),
           rf: state.roofFinish, rs: state.roofSkin, ks: state.kvStrecha, s: state.sides, c: state.car, x: state.extras,
           a: state.anchor, b: state.box, ce: state.ceiling, ls: state.ledSet, sn: state.sensors, pk: state.picks,
           nm: state.naMieru, rv: rozmerVybrany ? 1 : 0
@@ -8731,14 +8865,14 @@ function kvAdresa(kluc, zaloha) {
           if (d.nm && typeof d.nm === 'object') {
             const nw = cislo(d.nm.w, 1000, 12000), nl = cislo(d.nm.l, 1000, 15000);
             state.naMieru = (nw !== null || nl !== null) ? { w: nw !== null ? Math.round(nw) : null, l: nl !== null ? Math.round(nl) : null } : null;
+            /* Pre pole s číslom (kv-ui.js): vie, že rozmer je na mieru aj po obnovení. */
+            cfgRoot.setAttribute('data-sp-mieru-obnova', state.naMieru ? (state.naMieru.w || '') + 'x' + (state.naMieru.l || '') : '');
           }
           if (d.rv === 1) rozmerVybrany = true;
           const ld = cislo(d.ld, 0, 50); if (ld !== null) state.load = Math.round(ld);
           const lt = cislo(d.lt, 0, 1); if (lt !== null) state.louverT = lt;
           const fc = farbaPodlaRal(d.fc); if (fc) state.frameColor = fc;
           const lc = farbaPodlaRal(d.lc); if (lc) state.louverColor = lc;
-          if (d.bc === null) state.boxColor = null;
-          else { const bc = farbaPodlaRal(d.bc); if (bc) state.boxColor = bc.std ? bc : null; }
           const rf = cislo(d.rf, 0, ROOF_FINISHES.length - 1); if (rf !== null) state.roofFinish = Math.round(rf);
           const rs = cislo(d.rs, 0, ROOF_SKINS.length - 1); if (rs !== null) state.roofSkin = Math.round(rs);
           if (d.ks === 'panel' || d.ks === 'trapez') state.kvStrecha = d.ks;

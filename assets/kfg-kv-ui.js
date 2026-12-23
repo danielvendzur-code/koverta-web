@@ -93,6 +93,8 @@
 
     /* Výber prístrešku je prvý krok konfigurátora (rovnaké odkazy ako
        v pôvodnom prepínači nad konfigurátorom). */
+    var prenosRozmeru = null;
+    root.addEventListener('kvx:prenos', function (e) { prenosRozmeru = e.detail; });
     var uvodEl = el('div', { class: 'sp-step kvx-uvod' });
     uvodEl.appendChild(el('div', { class: 'kvx-uvod__head' }, '<h2 class="kvx-uvod__title">Čo chcete prestrešiť?</h2>'));
     document.querySelectorAll('.kv-cfg__skupina').forEach(function (sk) {
@@ -320,6 +322,15 @@
       window.addEventListener('resize', viacPlan, { passive: true });
       new MutationObserver(viacPlan).observe(scrollBox, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
       if (window.ResizeObserver) new ResizeObserver(viacPlan).observe(scrollBox);
+      /* Koliesko nad tlačidlom, cenou či krokmi posúva zoznam v paneli, kým
+         je kam. Dovtedy sa hýbala celá stránka a panel stál. */
+      panel.addEventListener('wheel', function (e) {
+        if (e.ctrlKey || !e.deltaY || scrollBox.contains(e.target)) return;
+        var kam = scrollBox.scrollHeight - scrollBox.clientHeight, y = scrollBox.scrollTop;
+        if (kam < 2 || (e.deltaY > 0 ? y >= kam - 1 : y <= 0)) return;
+        e.preventDefault();
+        scrollBox.scrollTop = y + e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? scrollBox.clientHeight : 1);
+      }, { passive: false });
       viac.addEventListener('click', function () {
         scrollBox.scrollBy({ top: Math.round(scrollBox.clientHeight * 0.7), behavior: REDUCED.matches ? 'auto' : 'smooth' });
       });
@@ -350,6 +361,7 @@
       if (!a) return;
       if (a.getAttribute('data-kvx-produkt') === page) { e.preventDefault(); nastavUvod(false); return; }
       try { sessionStorage.setItem('kvx-zvoleny', '1'); } catch (er) {}
+      if (prenosRozmeru) prenosRozmeru(a);
     });
 
     /* ------------------------------------------------- nástroje nad 3D */
@@ -586,6 +598,17 @@
      Hĺbka má to isté pole ako šírka. Napísaný rozmer mimo
      katalógu sa pošle konfigurátoru ako rozmer na mieru (udalosť sp:namieru). */
   function fmt(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+  /* Napísaný rozmer: „3,2“ alebo „4 m“ sú metre, inak milimetre. */
+  function cisloRozmeru(t) {
+    var m = /^\s*(\d{1,2})(?:[.,](\d{1,3}))?\s*m?\s*$/i.exec(String(t || ''));
+    return m && Number(m[1]) <= 20 ? Math.round(parseFloat(m[1] + '.' + (m[2] || '0')) * 1000) : cislo(t);
+  }
+  /* Rovnaké hranice prijíma konfigurátor (soltec-premium.js, sp:namieru). */
+  var MEDZE = { w: [1000, 12000], l: [1000, 15000] };
+  window.kvRozmerZPola = function (t, k) {
+    var n = cisloRozmeru(t);
+    return n != null && n >= MEDZE[k][0] && n <= MEDZE[k][1] ? n : null;
+  };
   function cislo(t) { var d = String(t || '').replace(/[^\d]/g, ''); return d ? parseInt(d, 10) : null; }
 
   function rozmer(root, page, cenaPopis) {
@@ -615,6 +638,61 @@
     var posliNaMieru = function () {
       root.dispatchEvent(new CustomEvent('sp:namieru', { detail: { w: naMieru.w, l: naMieru.l } }));
     };
+
+    /* Obnovená zostava (odkaz, obnovenie stránky) alebo „začať odznova“:
+       rozmer na mieru prevezme aj toto pole. Dovtedy o ňom nevedelo a pri
+       ďalšej zmene druhý rozmer prepísalo na cenníkový. */
+    var prevezmi = function () {
+      var o = root.closest('[data-sp-mieru-obnova]') || root.querySelector('[data-sp-mieru-obnova]');
+      if (!o) return;
+      var c = o.getAttribute('data-sp-mieru-obnova').split('x');
+      naMieru.w = Number(c[0]) || null;
+      naMieru.l = Number(c[1]) || null;
+      polia.forEach(function (p) { p.obnov(); });
+    };
+
+    /* Dotyk: posuvník reaguje len na posúvanie do boku. Kto roluje nadol
+       a prst mu padne na čiarky, tomu sa rozmer ani cena nezmenia. Platí pre
+       všetky posuvníky v paneli; ťuknutie na čiarku ďalej funguje. */
+    var dotyk = null, vlastna = false;
+    var jePosuvnik = function (t) { return t && t.matches && t.matches('input[type="range"]') && root.contains(t); };
+    var oznamZmenu = function (t) {
+      vlastna = true;
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      t.dispatchEvent(new Event('change', { bubbles: true }));
+      vlastna = false;
+    };
+    window.addEventListener('pointerdown', function (e) {
+      dotyk = e.pointerType === 'touch' && e.isPrimary && jePosuvnik(e.target)
+        ? { t: e.target, x: e.clientX, y: e.clientY, bola: e.target.value, chce: null, smer: '' } : null;
+    }, true);
+    window.addEventListener('pointermove', function (e) {
+      if (!dotyk || dotyk.smer || e.target !== dotyk.t) return;
+      var dx = Math.abs(e.clientX - dotyk.x), dy = Math.abs(e.clientY - dotyk.y);
+      if (Math.max(dx, dy) < 6) return;
+      dotyk.smer = dx > dy ? 'bok' : 'zvisle';
+      if (dotyk.smer === 'bok' && dotyk.chce != null) { dotyk.t.value = dotyk.chce; oznamZmenu(dotyk.t); }
+    }, true);
+    ['input', 'change'].forEach(function (u) {
+      window.addEventListener(u, function (e) {
+        if (!dotyk || vlastna || e.target !== dotyk.t || dotyk.smer === 'bok') return;
+        e.stopImmediatePropagation();
+        if (dotyk.t.value !== dotyk.bola) dotyk.chce = dotyk.t.value;
+        dotyk.t.value = dotyk.bola;
+      }, true);
+    });
+    window.addEventListener('pointerup', function (e) {
+      if (!dotyk || e.target !== dotyk.t) return;
+      var d = dotyk;
+      if (!d.smer && d.chce != null) { d.t.value = d.chce; oznamZmenu(d.t); d.smer = 'bok'; }
+      setTimeout(function () { if (dotyk === d) dotyk = null; }, 60);
+    }, true);
+    window.addEventListener('pointercancel', function (e) {
+      if (!dotyk || e.target !== dotyk.t) return;
+      var d = dotyk;
+      if (d.smer !== 'bok') { d.smer = 'zvisle'; d.t.value = d.bola; }
+      setTimeout(function () { if (dotyk === d) dotyk = null; }, 60);
+    }, true);
 
     var polia = [];
     ['w', 'l'].forEach(function (k) {
@@ -751,6 +829,12 @@
           + (aktModel().kvTriAuta ? '<span class="kvx-zona" data-z="3"><span>3 autá</span></span>' : '');
         rl.classList.toggle('kvx-rl--zony3', Boolean(aktModel().kvTriAuta));
         rl.appendChild(zony);
+        /* Klik na nápis nastaví bežný rozmer pre toľko áut (šírka 3, 6 a 9 m). */
+        zony.addEventListener('click', function (e) {
+          var z = e.target.closest && e.target.closest('.kvx-zona');
+          if (!z || z.classList.contains('is-on')) return;
+          nastav(najblizsi({ 1: 3000, 2: 6000, 3: 9000 }[z.dataset.z]));
+        });
       }
       var mieru = el('p', { class: 'kvx-mieru', hidden: '' });
       var vyzva = el('p', { class: 'kvx-vlastny' }, 'Nevyhovuje rozmer z posuvníka? <strong>Napíšte vlastný</strong> do čísla hore — vyrobíme ho na mieru.');
@@ -922,9 +1006,20 @@
         }
         setTimeout(obnov, 30);
       };
+      /* Rozmer mimo možností sa nesmie tváriť ako prijatý: číslo sa vráti
+         a pod poľom ostane, čo sa dá zadať. */
+      var mimo = el('p', { class: 'kvx-mieru kvx-mimo', role: 'status', hidden: '' });
+      field.appendChild(mimo);
+      var skontroluj = function (text) {
+        var n = window.kvRozmerZPola(text, k), zle = n == null && cislo(text) != null;
+        mimo.hidden = !zle;
+        if (zle) mimo.textContent = 'Zadajte rozmer od ' + fmt(MEDZE[k][0]) + ' do ' + fmt(MEDZE[k][1]) + ' mm.';
+        return n;
+      };
+      slider.addEventListener('input', function () { mimo.hidden = true; });
       var potvrd = function () {
-        var n = cislo(big.value);
-        if (n == null || n < 500) { obnov(); big.value = fmt(cislo(out && out.textContent) || Number(slider.value)); return; }
+        var n = skontroluj(big.value);
+        if (n == null) { obnov(); big.value = fmt(cislo(out && out.textContent) || Number(slider.value)); return; }
         nastav(n);
         big.value = fmt(n);
       };
@@ -970,9 +1065,57 @@
         new MutationObserver(obnovPevnu).observe(pevnyObal, { attributes: true, attributeFilter: ['hidden'] });
         obnovPevnu();
       }
-      polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov, nastav: nastav, big: big, nazov: nazov });
+      polia.push({ k: k, field: field, vyzva: vyzva, obnov: obnov, nastav: nastav, big: big, skontroluj: skontroluj, nazov: nazov, snap: snap, najblizsi: najblizsi });
       obnov();
     });
+
+    prevezmi();
+    new MutationObserver(prevezmi).observe(root, { attributes: true, subtree: true, attributeFilter: ['data-sp-mieru-obnova'] });
+
+    /* Porovnanie prístreškov (oceľ ↔ hliník): rozmer ide so zákazníkom a pri
+       návrate sa obnoví jeho pôvodná zostava. Dovtedy prepnutie zo 6 × 6 m
+       skočilo na najmenší rozmer. Platí len v tomto okne (sessionStorage). */
+    if (polia.length) {
+      var KLUC = 'kvx-zostavy';
+      var citaj = function () { try { return JSON.parse(sessionStorage.getItem(KLUC)) || {}; } catch (e) { return {}; } };
+      var uloz = function (d) { try { sessionStorage.setItem(KLUC, JSON.stringify(d)); } catch (e) {} };
+      var rozmer = function () {
+        var r = {};
+        polia.forEach(function (p) { r[p.k] = cislo(p.big.value); });
+        return r;
+      };
+      var rovnake = function (a, b) { return Boolean(a && b) && a.w === b.w && a.l === b.l; };
+      var stav = citaj(), prenos = stav.prenos && stav.prenos.do === page ? stav.prenos : null;
+      delete stav.prenos;
+      uloz(stav);
+      var pristal = null, chcel = null;
+      setTimeout(function () { if (!prenos && !/[?&](z|w|l)=/.test(START_Q)) pristal = rozmer(); }, 900);
+      if (prenos) {
+        chcel = { w: prenos.w, l: prenos.l };
+        polia.forEach(function (p, i) {
+          setTimeout(function () {
+            var mm = prenos[p.k];
+            if (!mm || p.big.readOnly) return;
+            if (p.snap()) mm = p.najblizsi(mm);
+            if (cislo(p.big.value) === mm) return;
+            p.big.value = fmt(mm);
+            p.big.dispatchEvent(new Event('change', { bubbles: true }));
+          }, 150 + i * 750);
+        });
+        setTimeout(function () { pristal = rozmer(); }, 150 + polia.length * 750 + 300);
+      }
+      root.dispatchEvent(new CustomEvent('kvx:prenos', { detail: function (a) {
+        var ciel = a.getAttribute('data-kvx-produkt'), d = citaj(), teraz = rozmer();
+        if (window.kvZapisZostavu) window.kvZapisZostavu();
+        /* Zákazník rozmer nemenil: platí ten, s ktorým prišiel (alebo nič). */
+        var chce = rovnake(teraz, pristal) ? chcel : teraz;
+        d[page] = { q: location.search, w: teraz.w, l: teraz.l };
+        var bol = d[ciel];
+        if (bol && bol.q) a.setAttribute('href', bol.q);
+        if (chce && !rovnake(chce, bol)) d.prenos = { do: ciel, w: chce.w, l: chce.l };
+        uloz(d);
+      } }));
+    }
 
     /* Jedna výzva pod posledným posuvníkom: odkaz „Iný rozmer? Zadajte ho“
        otvorí dve polia v mm (šírka, dĺžka). Písanie do čísla hore ľudia
@@ -991,10 +1134,11 @@
         lab.appendChild(inp);
         lab.appendChild(el('span', { class: 'kvx-big__unit', text: 'mm' }));
         var potvrdIny = function () {
-          var mm = cislo(inp.value);
-          if (mm == null || mm < 500) { inp.value = ''; return; }
           if (pl.big.readOnly) return;
+          var mm = pl.skontroluj(inp.value);
+          if (mm == null) { inp.value = pl.big.value; return; }
           pl.nastav(mm);
+          inp.value = fmt(mm);
         };
         inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); potvrdIny(); } });
         inp.addEventListener('change', potvrdIny);
@@ -1014,6 +1158,12 @@
         });
         var prve = vstupy.filter(function (v) { return !v.pl.big.readOnly; })[0];
         if (prve) prve.inp.focus({ preventScroll: true });
+      });
+      /* Dolné polia ukazujú vždy to isté číslo ako hore. */
+      polia.forEach(function (pl, i) {
+        pl.big.addEventListener('change', function () {
+          if (!polaIny.hidden) setTimeout(function () { vstupy[i].inp.value = pl.big.value; }, 60);
+        });
       });
       vyzvaIny.appendChild(odkazIny);
       vyzvaIny.appendChild(polaIny);
@@ -1272,7 +1422,8 @@
       rowsEl.textContent = '';
       if (!data.length) return;
       var base = data[0];
-      var rest = data.slice(1);
+      var krytina = data.filter(function (d) { return /^Krytina strechy:/i.test(d.k); })[0];
+      var rest = data.slice(1).filter(function (d) { return d !== krytina; });
       var boky = rest.filter(function (d) { return STRANY.test(d.k) || /^Konštrukcia pre steny/i.test(d.k); });
       var farbaL = rest.filter(function (d) { return /RAL|farb|odtie/i.test(d.k) && boky.indexOf(d) < 0; });
       var vcene = rest.filter(function (d) { return d.vCene && boky.indexOf(d) < 0 && farbaL.indexOf(d) < 0; });
@@ -1289,6 +1440,12 @@
       if (h) sub.push('výška ' + fmt(h) + ' mm');
       if (root.hasAttribute('data-sp-na-mieru')) sub.push('rozmer na mieru');
       riadok('Rozmer', 'Rozmer', (w && l) ? fmt(w) + ' × ' + fmt(l) + ' mm' : base.k, sub.join(' · '), root.hasAttribute('data-sp-na-mieru') ? 'na vyžiadanie' : base.n != null ? eur(base.n) : (base.v || 'na nacenenie'));
+
+      /* Krytina radu G: konštrukcia má cenu, krytina ide na nacenenie. */
+      if (krytina) {
+        var kn = rozdelNazov(krytina.k.replace(/^Krytina strechy:\s*/i, ''))[0];
+        riadok('Strecha', 'Strecha', kn.charAt(0).toUpperCase() + kn.slice(1), 'cena podľa projektu', 'na nacenenie');
+      }
 
       /* Farba */
       var chip = root.querySelector('[data-sp-frame-colors] [aria-pressed="true"]');
@@ -1481,7 +1638,10 @@
       }).filter(Boolean);
       back.querySelector('.kvx-sf__zt span').textContent = casti.join(' · ');
       var mini = root.querySelector('[data-sp-mini-total]');
-      back.querySelector('.kvx-sf__zc').textContent = mini ? mini.textContent.trim() : '';
+      var zc = back.querySelector('.kvx-sf__zc');
+      zc.textContent = mini ? mini.textContent.trim() : '';
+      /* Pri sume vždy stojí, čo v nej je: Soltec je bez DPH a montáže. */
+      if (/\d/.test(zc.textContent)) zc.appendChild(el('small', { text: koverta ? 's DPH, dopravou a montážou' : 'konštrukcia, bez DPH a montáže' }));
     }
     function otvor() {
       if (faza !== 'zavrete') return;
@@ -1509,8 +1669,9 @@
     back.querySelector('.kvx-sf__x').addEventListener('click', zavri);
     back.querySelector('.kvx-sf__hotovo').addEventListener('click', function () { if (hotovoResolve) hotovoResolve(); });
     back.addEventListener('mousedown', function (e) { if (e.target === back) zavri(); });
+    /* Esc musí fungovať, aj keď zákazník klikol mimo poľa. */
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !back.hidden) zavri(); });
     back.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { zavri(); return; }
       if (e.key !== 'Tab') return;
       var f = Array.prototype.slice.call(card.querySelectorAll('a[href], button, input')).filter(function (x) { return x.offsetParent !== null && !x.disabled; });
       if (!f.length) return;
