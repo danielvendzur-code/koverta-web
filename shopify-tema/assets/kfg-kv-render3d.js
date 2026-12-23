@@ -152,6 +152,8 @@
        vyšiel podhľad Koverty tmavý a hliníkový rám Soltecu zdola prepálený
        do biela. */
     zinok:    { kov: 0.72, drsnost: 0.40, odraz: 1.35 },  /* žiarový zinok */
+    /* Podhľad Koverta má na pozinku matnú antikondenzačnú vrstvu. */
+    zinokMat: { kov: 0.10, drsnost: 0.88, odraz: 1.05 },
     hlinik:   { kov: 0.88, drsnost: 0.28, odraz: 0.44 },  /* holý hliník, lemovanie */
     /* Sklo sa nesvieti ako plocha. Nemá takmer žiadne rozptýlené svetlo:
        čo naň dopadne, buď sa odrazí, alebo prejde. Kým sa počítalo ako
@@ -2035,7 +2037,7 @@ void main() {
              ku kraju. Dvojica voľných súradníc unesie polohu na ploche
              bez ďalších vrcholov či viditeľnej uhlopriečky. */
           const lak = mat === MATERIALY.lak || mat === MATERIALY.elox || mat === MATERIALY.lakMat;
-          let povrch = mat === MATERIALY.drevo ? 2048 : mat === MATERIALY.zinok ? 4096
+          let povrch = mat === MATERIALY.drevo ? 2048 : mat === MATERIALY.zinok || mat === MATERIALY.zinokMat ? 4096
             : mat === MATERIALY.latka ? 8192 : lak ? 16384 : 0;
           /* Tmavé odtiene laku tónovacia krivka stlačí takmer do čiernej:
              antracit RAL 7016 (56, 62, 66) vychádzal na slnku (34, 38, 40) a

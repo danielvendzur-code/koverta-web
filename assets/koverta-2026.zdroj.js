@@ -3866,6 +3866,28 @@ if (typeof window !== 'undefined' && !window.kvChat
       ram.appendChild(plocha);
       ram.appendChild(popis);
       ram.appendChild(pocitadlo);
+      /* Z fotky rovno k ponuke: okno dopytu otvorí spoločný obslužný kód
+         (data-k-dopyt-open), do správy sa dopíše, o ktorú realizáciu ide. */
+      if (document.querySelector('.kh-modal')) {
+        const chcem = document.createElement('button');
+        chcem.type = 'button';
+        chcem.className = 'kv-lupa__chcem';
+        chcem.textContent = 'Chcem podobný';
+        chcem.setAttribute('data-k-dopyt-open', '');
+        chcem.addEventListener('click', () => {
+          const fotka = plocha.querySelector('.kv-lupa__foto.je-aktualna');
+          const nazov = popis.textContent.trim();
+          chcem.dataset.kDopyt = `Páči sa mi realizácia na fotke: ${nazov}. Chcem podobnú.`;
+          const druh = [[/^Bioklim/i, 'Pergola'], [/^Prístrešky pre aut|^Boxy/i, 'Prístrešok pre auto'],
+            [/^Záhradn/i, 'Záhradný prístrešok'], [/^Pevné/i, 'Pevné prestrešenie'],
+            [/^Tienenie/i, 'Tienenie'], [/^Vonkajšie/i, 'Vonkajšia kuchyňa']].find((d) => d[0].test(nazov));
+          chcem.dataset.kDopytZaujem = druh ? druh[1] : 'Neviem, poraďte';
+          chcem.dataset.kDopytKontext = `Chcem podobný · ${nazov.replace(/ · /g, ', ')}`;
+          if (fotka) chcem.dataset.kDopytObrazok = fotka.src;
+          zavri();
+        });
+        ram.appendChild(chcem);
+      }
       vrstva.appendChild(ram);
       vrstva.addEventListener('click', (e) => { if (e.target === vrstva) zavri(); });
       vrstva.addEventListener('touchstart', (e) => {

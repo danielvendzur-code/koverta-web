@@ -2099,7 +2099,8 @@ html.kvx .kvx-sf__logo img, html.kvx .kvx-sf__logo svg { width: 56px; height: au
 html.kvx .kvx-sf__zt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 18px; }
 html.kvx .kvx-sf__zt b { font-size: 14px; font-weight: 700; }
 html.kvx .kvx-sf__zt span { font-size: 12.5px; color: var(--kvx-muted); }
-html.kvx .kvx-sf__zc { padding-right: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+html.kvx .kvx-sf__zc small { display: block; font-size: 11.5px; font-weight: 500; line-height: 1.3; opacity: .72; }
+html.kvx .kvx-sf__zc { text-align: right; padding-right: 8px; font-size: 15px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 html.kvx .kvx-sf__pola { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 html.kvx .kvx-sf__f { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 13px; font-weight: 700; color: var(--kvx-ink); }
 html.kvx .kvx-sf__f i { font-style: normal; color: #B3261E; }
@@ -2553,6 +2554,9 @@ html.kvx #SoltecPremium .kvx-velke-spat { display: none; }
    rozmerom (3 autá, 9 m) končí presne pod svojím bodom. */
 html.kvx #SoltecPremium .kvx-zona { white-space: nowrap; overflow: visible; }
 html.kvx #SoltecPremium .kvx-zona[hidden] { display: none; }
+/* Nápis „2 autá“ sa dá kliknúť; pás nad ním ostáva posuvníku. */
+html.kvx #SoltecPremium .kvx-zona span { pointer-events: auto; cursor: pointer; }
+html.kvx #SoltecPremium .kvx-zona:not(.is-on) span:hover { color: var(--kvx-ink); }
 html.kvx #SoltecPremium .kvx-zona--bod { width: 44px; justify-content: flex-end; }
 
 /* Mobil: na scéne ostáva len zmena scény (štítok hore) a pohyb doplnkov.

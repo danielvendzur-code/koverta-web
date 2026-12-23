@@ -8256,6 +8256,11 @@ footer.kf { background: var(--k-ink); color: #fff; }
 .kv-lupa__sipka svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; }
 .kv-lupa__sipka:hover { background:var(--k-amber); }
 .kv-lupa__sipka:focus-visible { outline:2px solid var(--k-white); outline-offset:3px; }
+/* Pod fotkou je popis (najviac dva riadky), počítadlo a tlačidlo: 134 px. */
+.kv-lupa__ram:has(.kv-lupa__chcem) .kv-lupa__plocha { height:calc(100dvh - 2 * clamp(16px, 3vw, 44px) - 134px); }
+.kv-lupa__chcem { flex:none; min-height:44px; padding:0 22px; border:0; border-radius:999px; background:var(--k-amber); color:var(--k-ink); font-family:var(--k-head); font-size:15px; font-weight:700; cursor:pointer; }
+.kv-lupa__chcem:hover { background:var(--k-white); }
+.kv-lupa__chcem:focus-visible { outline:2px solid var(--k-white); outline-offset:3px; }
 .kv-lupa__pocitadlo { font-size:12px; font-weight:700; letter-spacing:.08em; color:rgba(255,255,255,.72); }
 @media (max-width: 719px) {
   #realGrid.kh-work__grid {
@@ -8266,6 +8271,7 @@ footer.kf { background: var(--k-ink); color: #fff; }
   #realGrid.kh-work__grid::-webkit-scrollbar { display:none; }
   #realGrid .kh-work__item { flex:0 0 min(86vw,420px); scroll-snap-align:center; }
   .kv-lupa { padding:12px 12px max(12px, env(safe-area-inset-bottom)); }
+  .kv-lupa__ram:has(.kv-lupa__chcem) .kv-lupa__plocha { height:calc(100dvh - 158px); }
   .kv-lupa__sipka { width:42px; height:42px; }
   .kv-lupa__sipka--pred { left:6px; }
   .kv-lupa__sipka--dalsi { right:6px; }

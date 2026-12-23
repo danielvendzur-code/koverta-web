@@ -365,7 +365,11 @@
       body.push('Rozmer: ' + configuredSize + (configuredHeight ? ', výška ' + configuredHeight : '') + '.');
     }
     body.push('Umiestnenie: ' + placement.label + (placement.quoteOnly ? ' (na nacenenie)' : '') + '.');
-    if (frameColor) body.push('Farba konštrukcie: ' + frameColor + ' (cenový dopad na nacenenie).');
+    if (frameColor) {
+      var vzorka = root.querySelector('[data-sp-frame-color][aria-pressed="true"]');
+      var ral = vzorka && /RAL\s*\d{4}/.exec(vzorka.title || '');
+      body.push('Farba konštrukcie: ' + frameColor + (ral && frameColor.indexOf(ral[0]) < 0 ? ' ' + ral[0] : '') + ' (v cene).');
+    }
     if (rows.length) {
       body.push('Zostava:');
       rows.forEach(function (row) {
@@ -418,7 +422,12 @@
         var tichy = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         ciel.scrollIntoView({ behavior: tichy ? 'auto' : 'smooth', block: 'start' });
       }
-      window.setTimeout(function () { sprava.focus({ preventScroll: true }); }, 700);
+      window.setTimeout(function () {
+        /* Nad stránkou je otvorené okno dopytu: kurzor patrí do poľa Meno.
+           Dovtedy preskočil do skrytej správy a meno sa písalo tam. */
+        if (document.documentElement.classList.contains('kvx-sf-open')) return;
+        sprava.focus({ preventScroll: true });
+      }, 700);
       return true;
     }
 
@@ -876,28 +885,33 @@
 
   /* Ďalší model v poradí tlačidiel, ktorý má v danom rozmere viac než
      aktuálny. Berú sa len modely s voľnou šírkou/dĺžkou (SL má šírku pevnú). */
-  function vacsiModel(rozmer) {
+  function vacsiModel(rozmer, ciel) {
     var d = data(), kluc = POLE[rozmer];
     if (!d || !d.models || !kluc) return null;
     var tlacidla = [].slice.call(document.querySelectorAll(ROOT + ' [data-sp-model]'));
     var aktivne = tlacidla.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0];
     var sucasny = aktivne && d.models[aktivne.dataset.spModel];
     if (!sucasny || !Array.isArray(sucasny[kluc])) return null;
-    var max = Math.max.apply(null, sucasny[kluc]);
+    var max = Math.max.apply(null, sucasny[kluc]), prvy = null;
+    /* Pri napísanom čísle treba model, ktorý ho naozaj zvládne, nie iba
+       najbližší väčší: pergola 5 000 mm skončila na SL 170/36 (do 4 300 mm)
+       bez ceny, hoci SL 240/60 ju v cenníku má. */
     for (var i = tlacidla.indexOf(aktivne) + 1; i < tlacidla.length; i++) {
       var m = d.models[tlacidla[i].dataset.spModel];
       if (m && Array.isArray(m[kluc]) && Math.max.apply(null, m[kluc]) > max && !tlacidla[i].disabled) {
-        return { tlacidlo: tlacidla[i], nazov: m.label || tlacidla[i].dataset.spModel, max: Math.max.apply(null, m[kluc]),
+        var kand = { tlacidlo: tlacidla[i], nazov: m.label || tlacidla[i].dataset.spModel, max: Math.max.apply(null, m[kluc]),
           rady: m[kluc].slice().sort(function (x, y) { return x - y; }), staryMax: max };
+        if (!ciel || kand.max >= ciel) return kand;
+        if (!prvy || kand.max > prvy.max) prvy = kand;
       }
     }
-    return null;
+    return prvy;
   }
 
   function chceViac(rozmer, ciel) {
     var r = posuvnik(rozmer);
     if (!r) return false;
-    var vacsi = vacsiModel(rozmer);
+    var vacsi = vacsiModel(rozmer, ciel);
     if (vacsi) {
       var hodnota = ciel || Number(r.max) + 1;
       vacsi.tlacidlo.click();

@@ -1344,8 +1344,12 @@ function kvAdresa(kluc, zaloha) {
         else gl.uniform1f(U(p,'sunOn'),0);
       }
       gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);
+      /* Prvé auto má zvolený lak, ďalšie iný — dve rovnaké vedľa seba splývali. */
+      const LAKY=[state.paint].concat(['silver','white'].includes(state.paint)?['graphite','blue']:['silver','white']);
+      let autoC=0;
       for(const item of currentPlan.items) {
         const data=loaded.get(item.key);if(!data)continue;
+        if(CARS.includes(item.key))gl.uniform3fv(U(p,'paint'),(PAINTS[LAKY[autoC++%LAKY.length]]||PAINTS.graphite).rgb);
         let m=gpu.meshes.get(item.key);if(!m){m={buffer:gl.createBuffer(),count:data.byteLength/16};gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gpu.meshes.set(item.key,m);}
         gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);
         for(const [name,size,type,norm,offset] of [['p',3,gl.SHORT,false,0],['n',3,gl.SHORT,true,6],['c',3,gl.UNSIGNED_BYTE,true,12],['material',1,gl.UNSIGNED_BYTE,false,15]]) {
