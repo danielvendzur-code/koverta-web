@@ -4886,12 +4886,12 @@ function kvAdresa(kluc, zaloha) {
                   }
                 };
                 if(kind==='wood'||kind==='l44alu'){
-                  const z0=pts[0][2],z1=pts[3][2],pitch=kind==='wood'?80:115;
+                  const z0=pts[0][2],z1=pts[3][2],pitch=kind==='wood'?85:115;
                   for(let z=z0,k=0;z<z1;z+=pitch,k++){
-                    const top=Math.min(z1,z+(kind==='wood'?60:46));
+                    const top=Math.min(z1,z+(kind==='wood'?65:46));
                     const q=[[pts[0][0],pts[0][1],z],[pts[1][0],pts[1][1],z],
                       [pts[1][0],pts[1][1],top],[pts[0][0],pts[0][1],top]];
-                    solid(q,kind==='wood'?24:35,kind==='wood'?boardTone(k,LARCH):skin);
+                    solid(q,kind==='wood'?24:35,kind==='wood'?boardTone(k,'#d1af86'):skin);
                   }
                   return;
                 }
@@ -4924,36 +4924,11 @@ function kvAdresa(kluc, zaloha) {
               boxFaces(0, 0, bodyTop - frameY, frameY, bw, frameY, frame, [], SHAFT);
               boxFaces(bd - frameY, 0, bodyTop - frameY, frameY, bw, frameY, frame, [], SHAFT);
 
-              /* Jedna stena boxu: polia výplne medzi stĺpmi, pri dĺžke nad
-                 3,5 m s jedným medzistĺpom, pri každom stĺpe úzka lišta. */
-              const stena = (dlzka, bod, normal, opacne) => {
-                const poli = Math.max(1, Math.ceil(dlzka / POLE_MAX));
-                for (let i = 0; i < poli; i++) {
-                  const a = (dlzka * i) / poli + (i ? roh / 2 : roh), b = (dlzka * (i + 1)) / poli - (i < poli - 1 ? roh / 2 : roh);
-                  if (b - a < 40) continue;
-                  const plocha = (p, q, dnu, z0, z1) => {
-                    const A = bod(opacne ? q : p, dnu), B = bod(opacne ? p : q, dnu);
-                    return [[A[0], A[1], z0], [B[0], B[1], z0], [B[0], B[1], z1], [A[0], A[1], z1]];
-                  };
-                  const vrch = bodyTop - frameY;
-                  fillFace(plocha(a, b, inset, 20, vrch), normal);
-                  quad(plocha(a, a + LISTA, inset - 5, 20, vrch), shade(skin, 0.05), { normal, edge: false, cull: true });
-                  quad(plocha(b - LISTA, b, inset - 5, 20, vrch), shade(skin, 0.05), { normal, edge: false, cull: true });
-                  if (i) {
-                    const s = bod((dlzka * i) / poli, roh / 2);
-                    boxPost(s[0], s[1], faceBias(normal));
-                  }
-                }
-              };
-              stena(bw, (s, d) => [d, s], [-1, 0, 0], false);
-              stena(bw, (s, d) => [bd - d, s], [1, 0, 0], false);
-              stena(bd, (s, d) => [s, d], [0, -1, 0], false);
-              stena(bd, (s, d) => [s, bw - d], [0, 1, 0], true);
-
               /* "Integrirana ena vrata" - one door, and both + lopa drawings put
                  it in the outward flank, not in the wall facing the covered bay.
-                 The cladding runs on across the leaf, so the opening reads the
-                 way it does on the drawing: two jambs, a head and a handle.
+                 The cladding runs on across the leaf. The carport catalogue
+                 (2024, p. 32) hangs the leaf on a post of the box and opens it
+                 outwards, and so do the photographs.
                  Where the box runs the full width both flanks are outward, so
                  the door takes the one the views actually look at; where the box
                  is narrower than the structure, the outward flank is the one
@@ -4967,27 +4942,66 @@ function kvAdresa(kluc, zaloha) {
               const inFlank = bd >= bw;
               const doorRun = inFlank ? bd : bw;
               const doorWidth = Math.min(1000, Math.max(820, doorRun * 0.26));
-              const d0 = Math.max(frameX, doorRun / 2 - doorWidth / 2);
-              const d1 = Math.min(doorRun - frameX, d0 + doorWidth);
-              const doorH = Math.min(bodyTop - frameY * 2, 2150);
-              /* Dvere sú v rovine steny ako na fotke z Trenčína: len škára po
-                 obvode, strieborná páka a pod ňou vložka zámku. */
-              const kluckaZ = 1000, KOV = '#c3c7c9', skaraHex = shade(skin, -0.6);
+              /* Krídlo visí na rohovom stĺpe a ide až pod nosník. */
+              const doorPole = doorRun / Math.max(1, Math.ceil(doorRun / POLE_MAX));
+              const d0 = roh;
+              const d1 = Math.min(d0 + doorWidth, doorPole - roh - 60);
+              const doorH = bodyTop - frameY;
               const far = inFlank && (bw >= W - 1 ? walled.indexOf('front') < 0 : walled.indexOf('rear') > -1);
               const von = inFlank ? [0, far ? 1 : -1, 0] : [-1, 0, 0];
+
+              /* Jedna stena boxu: polia výplne medzi stĺpmi, pri dĺžke nad
+                 3,5 m s jedným medzistĺpom, pri každom stĺpe úzka lišta. */
+              const stena = (dlzka, bod, normal, opacne) => {
+                const poli = Math.max(1, Math.ceil(dlzka / POLE_MAX));
+                for (let i = 0; i < poli; i++) {
+                  const a = (dlzka * i) / poli + (i ? roh / 2 : roh), b = (dlzka * (i + 1)) / poli - (i < poli - 1 ? roh / 2 : roh);
+                  if (b - a < 40) continue;
+                  const plocha = (p, q, dnu, z0, z1) => {
+                    const A = bod(opacne ? q : p, dnu), B = bod(opacne ? p : q, dnu);
+                    return [[A[0], A[1], z0], [B[0], B[1], z0], [B[0], B[1], z1], [A[0], A[1], z1]];
+                  };
+                  const vrch = bodyTop - frameY;
+                  /* Drevené laty sú v škáre dverí naozaj prerezané. */
+                  if (wood && !i && normal.every((v, n) => v === von[n])) {
+                    fillFace(plocha(a, d1 - 3, inset, 20, vrch), normal);
+                    fillFace(plocha(d1 + 3, b, inset, 20, vrch), normal);
+                  } else fillFace(plocha(a, b, inset, 20, vrch), normal);
+                  if (!wood) quad(plocha(a, a + LISTA, inset - 5, 20, vrch), shade(skin, 0.05), { normal, edge: false, cull: true });
+                  if (!wood) quad(plocha(b - LISTA, b, inset - 5, 20, vrch), shade(skin, 0.05), { normal, edge: false, cull: true });
+                  if (i) {
+                    const s = bod((dlzka * i) / poli, roh / 2);
+                    boxPost(s[0], s[1], faceBias(normal));
+                  }
+                }
+              };
+              stena(bw, (s, d) => [d, s], [-1, 0, 0], false);
+              stena(bw, (s, d) => [bd - d, s], [1, 0, 0], false);
+              stena(bd, (s, d) => [s, d], [0, -1, 0], false);
+              stena(bd, (s, d) => [s, bw - d], [0, 1, 0], true);
+
+              /* Dvere sú v rovine steny: na ISO paneli len tenká škára, na
+                 dreve prerezané laty a za nimi oceľový stĺpik krídla. Kľučka je
+                 strieborná so zámkom, pánty na stĺpe sú tmavé (fotky boxov
+                 z Trenčína a dreveného boxu z Drive). */
+              const kluckaZ = 1000, KOV = '#c3c7c9', skaraHex = shade(skin, -0.6);
               /* s = poloha po stene, hr = o koľko diel vystupuje pred výplň */
               const naDvere = (s0, s1, z0, z1, hr, hrubka, hex) => {
                 const p = inset - hr;
                 if (!inFlank) boxFaces(p, s0, z0, hrubka, s1 - s0, z1 - z0, hex, [], SHAFT, faceBias(von));
                 else boxFaces(s0, far ? bw - p - hrubka : p, z0, s1 - s0, hrubka, z1 - z0, hex, [], SHAFT, faceBias(von));
               };
-              naDvere(d0 - 5, d0 + 5, 20, doorH, 3, 3, skaraHex);
-              naDvere(d1 - 5, d1 + 5, 20, doorH, 3, 3, skaraHex);
-              naDvere(d0 - 5, d1 + 5, doorH - 5, doorH + 5, 3, 3, skaraHex);
-              naDvere(d1 - 84, d1 - 50, kluckaZ - 17, kluckaZ + 17, 8, 8, KOV);
-              naDvere(d1 - 178, d1 - 58, kluckaZ - 9, kluckaZ + 9, 48, 16, KOV);
-              naDvere(d1 - 75, d1 - 59, kluckaZ - 8, kluckaZ + 8, 48, 48, KOV);
-              naDvere(d1 - 84, d1 - 50, kluckaZ - 97, kluckaZ - 53, 8, 8, KOV);
+              if (wood) naDvere(d1 - 30, d1 + 30, 20, doorH, -26, 30, shade(skin, -0.2));
+              else {
+                naDvere(d0 + LISTA, d0 + LISTA + 6, 20, doorH, 3, 3, skaraHex);
+                naDvere(d1 - 3, d1 + 3, 20, doorH, 3, 3, skaraHex);
+              }
+              [0.09, 0.27, 0.73, 0.91].forEach((v) => naDvere(d0 - 6, d0 + 14, doorH * v - 45, doorH * v + 45, 14, 14, shade(skin, -0.35)));
+              naDvere(d1 - 70, d1 - 34, kluckaZ - 105, kluckaZ + 40, 8, 8, KOV);
+              naDvere(d1 - 172, d1 - 42, kluckaZ - 10, kluckaZ + 10, 52, 16, KOV);
+              naDvere(d1 - 62, d1 - 42, kluckaZ - 9, kluckaZ + 9, 52, 48, KOV);
+              naDvere(d1 - 58, d1 - 46, kluckaZ - 84, kluckaZ - 60, 11, 4, '#3b3f41');
+
             }
           }
           // roof
