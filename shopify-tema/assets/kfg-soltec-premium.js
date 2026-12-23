@@ -1834,6 +1834,13 @@ function kvAdresa(kluc, zaloha) {
           const baseOk = Number.isFinite(zaklad) && !jeNaMieru();
           lines.push({ k: `${m.label} · ${money.format(widthMM())} × ${money.format(lengthMM())} mm` + (jeNaMieru() ? ' · rozmer na mieru' : '') + (hasLoads() ? ` · ${loadKg()} kg/m²` : '') + (panelom ? ' · sendvičová strecha' : ''), v: baseOk ? zaklad : null, sum: baseOk ? zaklad : 0, naMieru: jeNaMieru() });
           let open = !baseOk;
+          /* Sklo ani zelenú strechu radu G cenník neoceňuje („cena sa určuje
+             individuálne pre každý projekt“). Súhrn to musí povedať, inak sa
+             cena konštrukcie číta ako cena s krytinou. */
+          if (roofSkin()) {
+            open = true;
+            lines.push({ k: `Krytina strechy: ${roofSkin().label.toLowerCase()}`, v: null, sum: 0 });
+          }
           /* Cenník Soltec: „Štyri stĺpy so zvoleným kotvením sú v cene, každý
              ďalší stĺp sa účtuje podľa cenníka.“ Dlhšie zostavy a vyššia
              záťaž stoja na šiestich a viac stĺpoch — tie navyše sa pripočítajú. */

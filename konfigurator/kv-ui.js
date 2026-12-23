@@ -1272,7 +1272,8 @@
       rowsEl.textContent = '';
       if (!data.length) return;
       var base = data[0];
-      var rest = data.slice(1);
+      var krytina = data.filter(function (d) { return /^Krytina strechy:/i.test(d.k); })[0];
+      var rest = data.slice(1).filter(function (d) { return d !== krytina; });
       var boky = rest.filter(function (d) { return STRANY.test(d.k) || /^Konštrukcia pre steny/i.test(d.k); });
       var farbaL = rest.filter(function (d) { return /RAL|farb|odtie/i.test(d.k) && boky.indexOf(d) < 0; });
       var vcene = rest.filter(function (d) { return d.vCene && boky.indexOf(d) < 0 && farbaL.indexOf(d) < 0; });
@@ -1289,6 +1290,12 @@
       if (h) sub.push('výška ' + fmt(h) + ' mm');
       if (root.hasAttribute('data-sp-na-mieru')) sub.push('rozmer na mieru');
       riadok('Rozmer', 'Rozmer', (w && l) ? fmt(w) + ' × ' + fmt(l) + ' mm' : base.k, sub.join(' · '), root.hasAttribute('data-sp-na-mieru') ? 'na vyžiadanie' : base.n != null ? eur(base.n) : (base.v || 'na nacenenie'));
+
+      /* Krytina radu G: konštrukcia má cenu, krytina ide na nacenenie. */
+      if (krytina) {
+        var kn = rozdelNazov(krytina.k.replace(/^Krytina strechy:\s*/i, ''))[0];
+        riadok('Strecha', 'Strecha', kn.charAt(0).toUpperCase() + kn.slice(1), 'cena podľa projektu', 'na nacenenie');
+      }
 
       /* Farba */
       var chip = root.querySelector('[data-sp-frame-colors] [aria-pressed="true"]');
