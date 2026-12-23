@@ -213,7 +213,8 @@ if (typeof window !== 'undefined' && !window.kvChat
     var UDALOSTI = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart', 'wheel'];
     function nacitaj() {
       if (!nacitanie) {
-        UDALOSTI.forEach(function (u) { window.removeEventListener(u, nacitaj, { passive: true }); });
+        UDALOSTI.forEach(function (u) { window.removeEventListener(u, neskor, { passive: true }); });
+        window.clearTimeout(casovac);
         nacitanie = new Promise(function (ok, zle) {
           var s = document.createElement('script');
           s.src = SRC;
@@ -228,7 +229,21 @@ if (typeof window !== 'undefined' && !window.kvChat
       }
       return nacitanie;
     }
-    UDALOSTI.forEach(function (u) { window.addEventListener(u, nacitaj, { passive: true }); });
+    /* Spustenie skriptu uprostred prvého scrollovania bolo cítiť ako
+       zaseknutie. Automatické načítanie preto počká, kým sa stránka upokojí
+       (najviac osem sekúnd); klik na chat ho stiahne hneď. */
+    var casovac = 0, prvy = 0;
+    function neskor() {
+      var teraz = Date.now();
+      if (!prvy) prvy = teraz;
+      window.clearTimeout(casovac);
+      casovac = window.setTimeout(function () {
+        if (nacitanie) return;
+        if (window.requestIdleCallback) window.requestIdleCallback(nacitaj, { timeout: 1500 });
+        else nacitaj();
+      }, Math.max(0, Math.min(700, prvy + 8000 - teraz)));
+    }
+    UDALOSTI.forEach(function (u) { window.addEventListener(u, neskor, { passive: true }); });
     document.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('[data-koverta-chat]') : null;
       // Po načítaní kliky vybavuje chat sám.
@@ -658,16 +673,8 @@ if (typeof window !== 'undefined' && !window.kvChat
     kroky: {
       draha: 0.52,
       stopy: [ { sel: '.kh-kfg__cislo', od: 0.08, do: 0.26, krok: 0.22 } ]
-    },
-    /* Fotografia sa v ráme posúva po celý čas, čo je rám na obrazovke —
-       preto spojitá dráha od spodnej po hornú hranu okna. */
-    parallax: { spojite: true, stopy: [] }
+    }
   };
-
-  /* Rámy, ktoré dostanú posun obrazu bez toho, aby to bolo treba písať do
-     HTML. Sú to všetko rámy s `overflow: hidden`, takže obraz sa má kam
-     posunúť a rozloženie sa nemení. */
-  const PARALAX = '.kh-mat__media, .kh-cat__media, .kh-work__media';
 
   function initScrub(root) {
     const bloky = [];
@@ -681,16 +688,13 @@ if (typeof window !== 'undefined' && !window.kvChat
           ciele.push({ el: el, od: stopa.od + posun, do: stopa.do + posun });
         });
       });
-      if (!ciele.length && !plan.spojite) return;
+      if (!ciele.length) return;
       bloky.push({ blok: blok, plan: plan, ciele: ciele, posledne: -1 });
     };
 
     root.querySelectorAll('[data-k-scrub]').forEach((blok) => {
       const plan = CHOREO[blok.getAttribute('data-k-scrub')];
       if (plan) pridaj(blok, plan);
-    });
-    root.querySelectorAll(PARALAX).forEach((ram) => {
-      if (ram.querySelector('img')) pridaj(ram, CHOREO.parallax);
     });
     if (!bloky.length) return;
 
@@ -741,9 +745,7 @@ if (typeof window !== 'undefined' && !window.kvChat
            spodnej hrane, a v strede obrazovky už len stáli. Zadávateľ ju
            preto nevidel ani raz — a meranie premenných to neodhalilo, lebo
            tie sa menili správne, len na nesprávnom mieste obrazovky. */
-        const p = b.plan.spojite
-          ? orez((vh - r.top) / (vh + r.height))
-          : orez((vh * 0.95 - r.top) / (vh * 0.80));
+        const p = orez((vh * 0.95 - r.top) / (vh * 0.80));
         const pk = dno ? 1 : p;
         if (Math.abs(pk - b.posledne) < 0.004) return;
         b.posledne = pk;
@@ -775,7 +777,7 @@ if (typeof window !== 'undefined' && !window.kvChat
     window.addEventListener('scroll', naplanuj, { passive: true });
     window.addEventListener('resize', naplanuj);
     /* Fotografie sa načítavajú lenivo; keď dorazia, rám má inú výšku. */
-    root.querySelectorAll(PARALAX + ', .kh-rev__foto').forEach((ram) => {
+    root.querySelectorAll('.kh-rev__foto').forEach((ram) => {
       const img = ram.querySelector('img');
       if (img && !img.complete) img.addEventListener('load', naplanuj, { once: true });
     });
@@ -3754,7 +3756,8 @@ if (typeof window !== 'undefined' && !window.kvChat
       const plocha = tl.classList.contains('kh-mapa__nahlad') && tl.closest('[data-k-mapa]');
       if (plocha) return [].slice.call(plocha.querySelectorAll('.kh-mapa__nahlad[data-k-lupa]'));
       if (!tl.classList.contains('kh-work__item')) return [tl];
-      return galerie.filter((item) => !item.hidden && item.getClientRects().length);
+      return galerie.filter((item) => !item.hidden
+        && (item.classList.contains('je-neskor') || item.getClientRects().length));
     };
 
     /* Pri listovaní v lupe sa na mape vyberie tá istá realizácia, takže po
@@ -4955,8 +4958,70 @@ if (typeof window !== 'undefined' && !window.kvChat
       if (img.complete && !img.naturalWidth) nahrad();
     });
   }
+  /* --- Galéria po riadkoch ---------------------------------------------------
+     Tristo kariet naraz prehliadač obsluhuje v každom snímku scrollovania,
+     aj keď ich vidno deväť, a na slabšom počítači sa stránka sekala. Karty
+     hlboko pod oknom sa preto vynechajú a riadok sa pridá dve obrazovky
+     vopred. Výška galérie ostáva po celý čas presne rovnaká (odmeria sa
+     s úplným zoznamom), takže posuvník ani odkaz na mapu neposkočia.
+     Karty nad oknom sa už neskrývajú. Na telefóne je galéria rad do strany
+     a ostáva celá. */
+  function initGaleriaPoRiadkoch(root) {
+    const grid = root.querySelector('#realGrid');
+    if (!grid || !window.MutationObserver) return;
+    const karty = [].slice.call(grid.querySelectorAll('.kh-work__item'));
+    if (karty.length < 60) return;
+    let zvysne = [];
+    let caka = false;
+    let sirka = 0;
+
+    const uvolni = () => {
+      zvysne.forEach((z) => z.el.classList.remove('je-neskor'));
+      zvysne = [];
+      grid.style.minHeight = '';
+      grid.style.alignContent = '';
+    };
+    const hranica = () => window.innerHeight + Math.max(2000, window.innerHeight * 2);
+    const pridaj = () => {
+      caka = false;
+      if (!zvysne.length) return;
+      const po = hranica() - grid.getBoundingClientRect().top;
+      let n = 0;
+      while (n < zvysne.length && zvysne[n].hore < po) n += 1;
+      if (!n) return;
+      if (n === zvysne.length) { uvolni(); return; }
+      zvysne.splice(0, n).forEach((z) => z.el.classList.remove('je-neskor'));
+    };
+    const rozloz = () => {
+      uvolni();
+      sirka = window.innerWidth;
+      if (getComputedStyle(grid).display !== 'grid') return;
+      /* Najprv všetko odmerať, až potom skrývať. */
+      const g = grid.getBoundingClientRect();
+      if (!g.height) return;
+      const po = hranica() - g.top;
+      zvysne = karty.filter((el) => !el.hidden)
+        .map((el) => ({ el, hore: el.getBoundingClientRect().top - g.top }))
+        .filter((z) => z.hore >= po);
+      if (!zvysne.length) return;
+      grid.style.minHeight = g.height + 'px';
+      grid.style.alignContent = 'start';
+      zvysne.forEach((z) => z.el.classList.add('je-neskor'));
+    };
+    const naplan = () => {
+      if (caka || !zvysne.length) return;
+      caka = true;
+      window.requestAnimationFrame(pridaj);
+    };
+    rozloz();
+    window.addEventListener('scroll', naplan, { passive: true });
+    window.addEventListener('resize', () => { if (window.innerWidth !== sirka) rozloz(); else naplan(); });
+    window.addEventListener('beforeprint', uvolni);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(rozloz);
+    new MutationObserver(rozloz).observe(grid, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  }
   const HNED = [initFotoNahrada, initPohyb, initReveal, initHeadline, initAnchors, initVideo];
-  const POTOM = [initRail, initFilters, initFaq, initTyp, initProcess, initShots,
+  const POTOM = [initRail, initFilters, initGaleriaPoRiadkoch, initFaq, initTyp, initProcess, initShots,
                  initMatTabs, initVyberRozmeru, initSelect, initSubory, initScrub, initPrelet,
                  initDopyt, initDopytModal, predvyplnHladane, initMapa, initKatalogAut, initLupa, initVrstvy, initSlucka, initKviz, initBrandDialog, initTyp2];
 

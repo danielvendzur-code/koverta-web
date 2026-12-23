@@ -1030,7 +1030,8 @@
 @media (min-width: 900px) { .kh-work__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 .kh-work__item { position: relative; }
-.kh-work__item[hidden] { display: none; }
+.kh-work__item[hidden],
+.kh-work__item.je-neskor { display: none; }
 .kh-work__item:has([role="button"]), .kh-work__item [role="button"] { cursor: zoom-in; }
 /* Tlačidlom je fotografia v karte (rola na <figure> nie je povolená), rámik
    fokusu však patrí celej karte — tak ako predtým. Bez :has() ostane rámik
@@ -4627,21 +4628,6 @@ a.kh-cta__row:hover { color: var(--k-amber); padding-left: 6px; box-shadow: none
 
   /* Prelet fotografie z celej obrazovky do karty rieši skript — pozri
      vrstvu 37 nižšie. Orezávanie vnútri karty je zrušené. */
-
-  /* --- Fotografia sa v ráme posúva -------------------------------------
-     Rám stojí, obraz v ňom putuje o pár percent, kým rám prechádza oknom. */
-  .k-js .kh-cat__media.je-scrub img,
-  .k-js .kh-work__media.je-scrub img {
-    transform: translate3d(0, calc((var(--k-p, 0.5) - 0.5) * -9%), 0) scale(1.12);
-    will-change: transform;
-  }
-  /* V materiáloch je fotografia najväčšia a sekcia je o nej — tam sa oplatí
-     posunúť viac, aby bol pohyb naozaj vidieť. Zväčšenie musí rásť s dráhou,
-     inak by sa pri krajnej polohe odkryl okraj rámu. */
-  .k-js .kh-mat__media.je-scrub img {
-    transform: translate3d(0, calc((var(--k-p, 0.5) - 0.5) * -16%), 0) scale(1.2);
-    will-change: transform;
-  }
 }
 
 
@@ -5781,9 +5767,9 @@ footer.kf { background: var(--k-ink); color: #fff; }
 .k-js .kh-cat__media.k-reveal img,
 .k-js .kh-cat__item .kh-cat__media img,
 .k-js .kh-cat__item.is-in .kh-cat__media img,
-.k-js .kh-cat__media.je-scrub img,
-.k-js .kh-work__media.je-scrub img,
-.k-js .kh-mat__media.je-scrub img {
+.k-js .k .kh-cat__media img,
+.k-js .k .kh-work__media img,
+.k-js .k .kh-mat__media img {
   transform: none;
 }
 /* Prelínačka pri výmene kroku ostáva — mení sa priehľadnosť, nie mierka. */

@@ -577,6 +577,10 @@ koverta-hero.webm	assets/koverta-hero.webm
 koverta-ikona-192.png	assets/koverta-ikona-192.png
 koverta-ikona-512.png	assets/koverta-ikona-512.png
 koverta-ikona-apple.png	assets/koverta-ikona-apple.png
+koverta-konfigurator-pri-dome-w1000.webp	assets/koverta-konfigurator-pri-dome-w1000.webp
+koverta-konfigurator-pri-dome-w1600.webp	assets/koverta-konfigurator-pri-dome-w1600.webp
+koverta-konfigurator-pri-dome-w640.webp	assets/koverta-konfigurator-pri-dome-w640.webp
+koverta-konfigurator-pri-dome.jpg	assets/koverta-konfigurator-pri-dome.jpg
 koverta-logo-1200.png	assets/koverta-logo-1200.png
 koverta-logo-email.png	assets/koverta-logo-email.png
 koverta-logo.svg	assets/koverta-logo.svg

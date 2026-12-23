@@ -56,7 +56,7 @@ assert.equal(plan({L:6000,W:6000,H:2400,post:150,boxDepth:0},'car','2').items.le
   assert.equal(new Set(two.items.map(i=>i.key)).size,2,'dve autá majú byť dva modely');
   // Aj tak musia stáť celé pod strechou a nie jedno v druhom.
   const b=two.items.map(footprint);
-  assert(b[0][3]<b[1][1]||b[1][3]<b[0][1],'zmiešaná dvojica sa prekrýva');
+  assert(b[0][2]<b[1][0]||b[1][2]<b[0][0]||b[0][3]<b[1][1]||b[1][3]<b[0][1],'zmiešaná dvojica sa prekrýva');
   b.forEach(x=>{assert(x[0]>=200&&x[2]<=5800&&x[1]>=200&&x[3]<=5800,'zmiešaná dvojica vyčnieva');});
 }
 // Malé auto musí byť naozaj menšie, inak nemá zmysel ho ponúkať tam, kde sa

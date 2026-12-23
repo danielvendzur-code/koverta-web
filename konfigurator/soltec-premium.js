@@ -2462,6 +2462,11 @@ function kvAdresa(kluc, zaloha) {
              telefónu by plátno v hustote 3 so štvornásobným MSAA zabralo
              v grafickej pamäti stovky megabajtov a prehliadač by ho zhodil. */
           if (dpr > 2) dpr = Math.max(2, Math.min(dpr, Math.sqrt(1.3e6 / Math.max(1, cssW * cssH))));
+          /* Bežný monitor má hustotu 1 a pod ňu sa doteraz nešlo: slabá
+             grafika potom ťahanie sekala, aj keď všetko ostatné už bolo
+             vypnuté. Uberá sa iba počas pohybu a iba tam, kde sa naozaj seká;
+             po pustení sa obraz hneď dokreslí v plnom rozlíšení. */
+          if (vPohybe && painter3D.uber) dpr = Math.min(dpr, 1.5) * painter3D.uber;
           if (!vPohybe) { painter3D.casy.length = 0; painter3D.poslednyCas = 0; }
           const w = Math.max(2, Math.round(cssW * dpr));
           const h = Math.max(2, Math.round(cssH * dpr));
@@ -2651,6 +2656,11 @@ function kvAdresa(kluc, zaloha) {
                  Pri poklese pod 45 snímok za sekundu uberieme hneď. */
               c.length = 0;
               painter3D.rychle = m < 17 ? (painter3D.rychle || 0) + 1 : 0;
+              /* Najnižší stupeň nestačil — uberie sa rozlíšenie. Späť sa
+                 v tom istom okne nevracia, inak by obraz striedal ostrosť. */
+              if (m > 30 && painter3D.stupen === 0) {
+                painter3D.uber = !painter3D.uber ? 0.75 : 0.6;
+              }
               if (m > 22 || painter3D.rychle >= 2) {
                 const krok = m > 50 ? -2 : m > 22 ? -1 : 1;
                 painter3D.stupen = Math.max(0, Math.min(2, painter3D.stupen + krok));
