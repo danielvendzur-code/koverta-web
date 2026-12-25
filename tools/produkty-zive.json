@@ -1,5 +1,5 @@
 {
-  "overene": "2026-12-25T05:57:51.772Z",
+  "overene": "2026-12-25T13:43:54.950Z",
   "zdroj": "https://koverta.sk HEAD",
   "nove": {
     "pristresok-koverta-2500x5200": true,
@@ -41,7 +41,7 @@
     "pristresok-koverta-2500x6000": false,
     "pristresok-koverta-2800x6000": false,
     "pristresok-koverta-3000x6000": false,
-    "pristresok-koverta-3200x6000": true,
+    "pristresok-koverta-3200x6000": false,
     "pristresok-koverta-3500x6000": false,
     "pristresok-koverta-3800x6000": false,
     "pristresok-koverta-4000x6000": false,
