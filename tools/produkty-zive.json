@@ -1,5 +1,5 @@
 {
-  "overene": "2026-12-25T22:52:30.281Z",
+  "overene": "2026-12-27T13:13:33.430Z",
   "zdroj": "https://koverta.sk HEAD",
   "nove": {
     "pristresok-koverta-2500x5200": true,
@@ -54,11 +54,11 @@
     "pristresok-koverta-5800x6000": false,
     "pristresok-koverta-6000x6000": false,
     "pristresok-koverta-6200x6000": false,
-    "pristresok-koverta-6600x6000": false,
+    "pristresok-koverta-6600x6000": true,
     "pristresok-koverta-7000x6000": false,
     "zahradny-pristresok-koverta-3000x3000": false,
-    "zahradny-pristresok-koverta-4000x3000": false,
-    "zahradny-pristresok-koverta-5000x3000": false,
+    "zahradny-pristresok-koverta-4000x3000": true,
+    "zahradny-pristresok-koverta-5000x3000": true,
     "zahradny-pristresok-koverta-6000x3000": false,
     "zahradny-pristresok-koverta-7000x3000": false,
     "zahradny-pristresok-koverta-8000x3000": false,
